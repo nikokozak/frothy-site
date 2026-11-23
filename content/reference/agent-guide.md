@@ -48,10 +48,13 @@ and the [word catalog](/reference/words/) give the rest, and
 6. **Line breaks.** Inside `[ ... ]`, a line break or a `;` ends an expression.
    At the top level, one line holds one form: `a is 1; b is 2` is an error.
 7. **Integers only.** An integer is from -1073741824 to 1073741823. `3.14` gives
-   `invalid (8)`. `0x68`, `0b101` and `1_000` work. There are no bit operators:
-   `&`, `|`, `^`, `~`, `<<` and `>>` do not exist. The math operators are `+`,
-   `-`, `*`, `/` and `%`, and the math words include `abs:`, `min:`, `max:`,
-   `clamp:`, `map:`, `mod:`, `sqrt:` and `sign:`.
+   `invalid (8)`. `0x68`, `0b101` and `1_000` work. The math operators are `+`,
+   `-`, `*`, `/` and `%`. The bitwise operators are `&`, `|`, `^`, `~`, `<<` and
+   `>>`. Bitwise operators have higher precedence than comparisons, so
+   `flags & 1 = 1` groups as `(flags & 1) = 1`. Shift counts outside `0` to `30`
+   give `bad value (3)`. A left shift outside the integer range gives
+   `out of range (1)`. The math words include `abs:`, `min:`, `max:`, `clamp:`,
+   `map:`, `mod:`, `sqrt:` and `sign:`.
 8. **Text.** Write Text in double quotes. The escapes are `\n`, `\r`, `\t`, `\"`,
    `\\` and `\xHH`. `+` does not join Text: write `text.concat: "a", "b"`.
    `print:` takes an integer, Text, Bytes or a buffer. Outside an event body,
@@ -146,7 +149,7 @@ A label has 1 to 48 bytes: a letter or `_` first, then letters, digits, `_`,
 | Answer | Cause | Fix |
 | --- | --- | --- |
 | `not found (7)` | the name does not exist | check `words` and the spelling |
-| `invalid (8)`, `unexpected token` | a syntax error | look for `!=`, a bit operator, or two forms on one line |
+| `invalid (8)`, `unexpected token` | a syntax error | look for `!=`, `==`, or two forms on one line |
 | `invalid (8)`, `expected ':' before the argument to a word` | a call with no colon | write `name: arg` |
 | `invalid (8)`, `expected 3 arguments, got 1` | a call with the wrong number of arguments | give each argument; put a nested call in parentheses |
 | `wrong type (2)` | a value of the wrong kind | for example, `text.concat:` with an integer |

@@ -15,10 +15,10 @@ You can learn a surprising amount about Frothy from one line:
 2 * 3 + 4
 ```
 
-This expression evaluates to `10`. Frothy uses conventional operator
-precedence: `*`, `/`, and `%` bind tighter than `+` and `-`; comparisons come
-next; then `and`; then `or`. Operators in the same group associate from left to
-right.
+This expression evaluates to `10`. From highest to lowest, the operator
+precedence levels are `~`, `* / %`, `+ -`, `<< >>`, `&`, `^`, `|`, comparisons,
+`not`, `and`, and `or`. Other binary operators at the same precedence level
+group from left to right. Frothy rejects chained comparisons.
 
 ```frothy
 2 * 3 + 4

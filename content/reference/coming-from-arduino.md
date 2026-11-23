@@ -102,6 +102,7 @@ with no arguments still needs the colon: `millis:`.
 | `LED_BUILTIN` | `$led_builtin` | `nil` without an LED |
 | `A0` | `$a0` | |
 | `a == b`, `a != b` | `a = b`, `a <> b` | |
+| `a & b`, `a \| b`, `a ^ b`, `~a`, `a << n`, `a >> n` | `a & b`, `a \| b`, `a ^ b`, `~a`, `a << n`, `a >> n` | `n` is `0` to `30`; `<<` checks the range; `a & 1 = 1` groups as `(a & 1) = 1` |
 | `// note` | `-- note` | |
 
 `pwm.open:` gives a handle. Close the channel with `pwm.close: h`. A saved handle

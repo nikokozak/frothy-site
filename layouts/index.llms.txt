@@ -9,7 +9,7 @@ The rules in short:
 
 - Define a word with `to name with a, b [ ... ]`. Call it with `name: a, b`. Call a word with no arguments with `name:`.
 - Compare integers with `=` and `<>`, not `==` or `!=`. Start a comment with `--`.
-- Numbers are integers. There are no floats and no bit operators.
+- Numbers are integers. There are no floats. Bitwise operators (`&`, `|`, `^`, `~`, `<<`, `>>`) have higher precedence than comparisons.
 - Inside `[ ... ]`, a line break or a `;` ends an expression.
 
 ## Start here

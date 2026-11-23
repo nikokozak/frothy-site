@@ -102,12 +102,29 @@ The arithmetic operators are `+`, `-`, `*`, `/`, and `%`.
 37 % 10          -- 7
 ```
 
-`*`, `/`, and `%` bind more tightly than `+` and `-`. Operators at the same
-precedence associate from left to right. Division by zero is an error.
+`*`, `/`, and `%` have higher precedence than `+` and `-`. Arithmetic and
+bitwise operators at the same precedence level group from left to right.
+Division by zero gives `bad value (3)`.
 
-`%` and the word `mod` use C-style truncating remainder semantics. The
+`%` and the word `mod` compute a C-style truncating remainder. The
 [math module](/reference/modules/math-and-random/) also provides `abs`, `min`,
 `max`, `clamp`, `map`, and integer `sqrt`.
+
+The bitwise operators are `&`, `|`, `^`, `~`, `<<`, and `>>`. They operate on
+31-bit signed two's-complement integers.
+
+```frothy
+0xff & 0x0f      -- 15
+0xf0 | 0x05      -- 245
+0xff ^ 0x0f      -- 240
+~0               -- -1
+1 << 4           -- 16
+-3 >> 1          -- -2
+0x0f & ~0x04     -- 11
+```
+
+A shift count outside `0` to `30` gives `bad value (3)`. A left shift outside
+the integer range gives `out of range (1)`. A right shift extends the sign bit.
 
 ## Comparisons And Boolean Logic
 
@@ -133,16 +150,22 @@ A comparison cannot be chained. Write `1 < x and x < 3`, not `1 < x < 3`.
 `not` negates a complete comparison; parenthesize it when using its result
 inside arithmetic.
 
-Precedence, from tightest to loosest, is:
+Operator precedence from highest to lowest is:
 
-1. `*`, `/`, `%`
-2. `+`, `-`
-3. `<`, `>`, `<=`, `>=`, `=`, `<>`
-4. `not`
-5. `and`
-6. `or`
+1. `~`
+2. `*`, `/`, `%`
+3. `+`, `-`
+4. `<<`, `>>`
+5. `&`
+6. `^`
+7. `|`
+8. `<`, `>`, `<=`, `>=`, `=`, `<>`
+9. `not`
+10. `and`
+11. `or`
 
-Use parentheses when the grouping is not immediately obvious.
+Because `&` has higher precedence than `=`, `flags & 1 = 1` groups as
+`(flags & 1) = 1`. Add parentheses when the grouping is not clear.
 
 ## Values
 
@@ -223,7 +246,8 @@ all_my.friends!
 ```
 
 Whitespace and syntax punctuation end a name. A name cannot contain `(`, `)`,
-`[`, `]`, `,`, `:`, `;`, `+`, `*`, `/`, `%`, comparison operators, or `->`.
+`[`, `]`, `,`, `:`, `;`, `+`, `*`, `/`, `%`, `&`, `|`, `^`, `~`, comparison or
+shift operators, or `->`.
 A hyphen stays inside a name unless it is clearly subtraction or the start of a
 negative integer.
 
