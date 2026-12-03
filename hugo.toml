@@ -35,5 +35,5 @@ disableKinds = ["taxonomy", "term"]
     noClasses = false
 
 [params]
-  description = "A live lexical language for programmable devices."
-  frothyRelease = "v0.1.23"
+  description = "A live lexical language and bytecode runtime for ESP32 and RP2040 microcontrollers."
+  frothyRelease = "v0.1.24"

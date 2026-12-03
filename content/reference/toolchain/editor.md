@@ -1,52 +1,33 @@
 ---
 title: "Editor"
 weight: 3
-description: "VS Code and browser editor support for running forms and files, inspecting live words, and interrupting the board."
+description: "Browser editor (Run Line, Plot, Controls, Try A/B, and Agent pairing) and VS Code extension."
 aliases:
   - /reference/editor/
   - /reference/vscode/
-icon: pen-line
-tags: [vs code, send, inspect]
+tags: [editor, plot, controls, agents, vs code]
 ---
 
-You do not need a special editor to use Frothy. Any editor plus `frothy send file.fr` works.
+You do not need a special editor to use Frothy. Any text editor with `frothy send file.fr`, or any serial terminal at `115200 8N1`, works directly.
 
-The VS Code extension is a convenience layer over `frothy session`. It sends source, asks the device for inspection data, and leaves the live image on the board.
+## Browser Editor
 
-## Install VS Code Support
+The [browser editor](https://app.frothy.dev/editor) talks to a connected board over Web Serial in desktop Chrome, Edge, or Opera.
 
-In VS Code, open Extensions, search for **Frothy**, and install the extension
-published by **NikolaiKozak**. It updates through VS Code.
+- **Connect / Interrupt** — Connect opens the Web Serial picker and verifies the board profile. If a `forever` loop holds the prompt, **Interrupt and connect** sends Ctrl-C first. **Interrupt** stops running code without disconnecting.
+- **Run Line / Run File** — **Run Line** (`Cmd/Ctrl+Enter`) sends the selection or the form at the cursor. **Run File** sends the open file with local `include` directives resolved; running `main.fr` clears user definitions first, while other files run into the live session.
+- **Browse Words** — Queries the live board for user-defined and built-in words and displays definitions with `see`. Live device words also join autocomplete.
+- **Pin** — Saves one line or block as a one-click rerun action while you edit definitions elsewhere in the file.
+- **Plot** — Open **Plot** beside **Output** (or select **Plot** on a `print.value:` line with `Ctrl/Cmd+Alt+P`) to chart decimal lines such as `123`, `light:123`, or `light:123 temp:24.5`. Plot tracks up to four signals (4,096 samples each) with minimum, maximum, mean, count, **Hold** / **Resume**, and explicit gain/offset calibration.
+- **Live Controls** — Select **Tune** on any top-level integer binding (`cutoff is 4500`) or open **Controls** beside **Plot** to attach a live slider. Moving a slider sends `set <name> to <int>` quietly in RAM. Select **Write to code** on the control card to write the tuned number back to your `.fr` file.
+- **Try A/B Audition and AI Agent Pairing** — Select **Agent** in the header to create a project-scoped pairing token and copy the **MCP JSON** block for `tools/frothy-agent/frothy-agent.mjs`. When an agent proposes code, the editor stages **Candidate B** with an inline diff. Alternate **A: Current** and **B: Candidate** in RAM while timers and **Plot** continue running. Select **Keep B** to save into your `.fr` file, or **Discard** to restore Candidate A. The browser blocks `save`, `restore`, `wipe-user`, `dangerous.wipe`, `clear`, and library install commands on agent requests. See [Agent and MCP Guide](/agent-guide/).
+- **Local Projects** — Edits autosave locally in the browser; accounts support explicit private saves on `app.frothy.dev`, and Download exports your `.fr` files at any time.
 
-For extension development, build the VSIX and install it directly. Replace
-`VERSION` with the version in the file name that `make vsix` prints:
+## VS Code Extension
 
-```sh
-make vsix
-code --install-extension editors/vscode/frothy-VERSION.vsix
-```
+Install **Frothy** from the VS Code Marketplace (publisher: **NikolaiKozak**) for local `.fr` and `.frothy` files. The extension runs one `frothy session --records` child process and requires the `frothy` CLI on your `PATH` (or set via `frothy.binaryPath`).
 
-The extension handles `.fr` and `.frothy` files and requires the `frothy` CLI
-on your `PATH` (or at `frothy.binaryPath`).
-
-## Useful Commands
-
-- `Frothy: Connect`
-- `Frothy: Disconnect`
-- `Frothy: Run Form`
-- `Frothy: Run File`
-- `Frothy: Rerun`
-- `Frothy: Open Example`
-- `Frothy: Browse Words`
-- `Frothy: Inspect Word`
-- `Frothy: Show Status`
-- `Frothy: Memory`
-- `Frothy: Save Overlay`
-- `Frothy: Restore Overlay`
-- `Frothy: Interrupt`
-- `Frothy: Show Output`
-
-## Shortcuts
+### Shortcuts
 
 ```text
 Cmd/Ctrl+Enter          Run Form
@@ -55,41 +36,15 @@ Cmd/Ctrl+Alt+R          Rerun
 Cmd/Ctrl+Alt+.          Interrupt while running
 ```
 
-**Save to Device** uses `Frothy: Save Overlay` to persist the device's current
-definitions. `Frothy: Restore Overlay` reloads that saved state.
+### Commands And Settings
 
-## Settings
+Common commands in the Command Palette: `Frothy: Connect`, `Frothy: Run Form`, `Frothy: Run File`, `Frothy: Browse Words`, `Frothy: Inspect Word`, `Frothy: Show Status`, `Frothy: Memory`, `Frothy: Save Overlay`, `Frothy: Restore Overlay`, and `Frothy: Interrupt`.
 
-**`frothy.binaryPath`** is an optional absolute path to the `frothy` binary.
+Settings: `frothy.binaryPath`, `frothy.port`, `frothy.baud`, and `frothy.autoConnect`.
 
-**`frothy.port`** is an optional preferred serial port.
+For local development builds of the extension:
 
-**`frothy.baud`** is the serial baud rate.
-
-**`frothy.autoConnect`** controls automatic connection.
-
-## Browser Editor
-
-The [browser editor](https://app.frothy.dev/editor) uses WebSerial and runs Frothy straight from the
-page. Use Chrome or Edge on desktop.
-
-- **Examples** — the picker in the header loads any of the bundled examples into the editor. The same set is available in VS Code via `Frothy: Open Example`.
-- **Connect / Run** — Connect opens the WebSerial picker and visibly confirms the live profile. Once connected, the button opens a menu with **Browse Words** and **Disconnect**. Run Line sends the selection, or the code at the cursor: a line inside a block runs on its own, and the line that opens the block or closes it runs the whole block. A block inside a block repeats the rule. Hovering the gutter shows a play marker and highlights the exact code that button would send. Run File runs the open file with its local `include` directives spliced in, stopping at the first device error; running `main.fr` clears the board's user definitions first, while any other file runs into the live session.
-- **Indent** — Tab and Shift-Tab indent inside the source editor instead of moving focus away.
-- **Browse Words** — asks the connected device for its current vocabulary, grouped into board-defined and built-in words; choosing one shows its source in place. Device words also join autocomplete.
-- **Pin** — the pushpin in the editor's top corner (or right-clicking a line's gutter) saves one line or block as a one-click rerun button, for the edit-a-definition, rerun-the-driver loop. It pins what the play button runs.
-- **Interrupt** — sends a Ctrl-C to stop a running program (a `forever` loop), without disconnecting.
-- **Split** — toggles the MCU output between sitting below the editor and beside it; the choice is remembered.
-- **Autosaved locally** — edits are saved in this browser automatically. If storage fails, the editor says so and keeps Download available.
-- **Upload / Download** — the file navigator's upload button adds a `.fr` file to the project; Download packages the project back up.
-- **Errors** — Run File stops at the first device error, and diagnostic detail stays grouped with the error. When the device points at a token, the editor underlines that token in your code and puts the device's own sentence on hover; the mark clears on your next edit or run. A form the editor cannot finish reading is never sent: it names the line whose bracket is still open and marks that bracket.
-
-## Recovery
-
-If the board doesn't answer when you Connect, it is usually running a saved
-program (for example a `forever` boot routine): the editor offers **Interrupt
-and connect**, which sends a Ctrl-C and then connects normally. If Connect
-fails outright, close other applications using the serial port, press the
-board's **EN** button (or unplug and reconnect it), and try again. If a program
-runs away, use **Interrupt** or press Ctrl-C in a terminal session. If saved
-state is bad after reboot, use the CLI recovery commands from the [CLI reference](/reference/toolchain/cli/).
+```sh
+make vsix
+code --install-extension editors/vscode/frothy-VERSION.vsix
+```

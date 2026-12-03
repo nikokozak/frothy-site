@@ -2,8 +2,9 @@
 title: "Text, Bytes & PAD"
 weight: 6
 url: /reference/modules/text-bytes-pad/
+aliases:
+  - /guide/08-strings-and-io/
 description: "Choose Text for fixed strings, Bytes for working bytes, a buffer for a value that changes, or the 64-byte PAD."
-icon: binary
 tags: [text, bytes, pad, data]
 ---
 

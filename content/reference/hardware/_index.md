@@ -1,11 +1,12 @@
 ---
-title: "Modules"
+title: "Hardware Modules"
 weight: 3
 url: /reference/modules/
 aliases:
   - /reference/hardware/
-description: "Start with a complete example, then narrow into every built-in Frothy module and its words."
-icon: boxes
+  - /guide/09-talking-to-hardware/
+  - /guide/08-hardware-and-the-protoboard/
+description: "Complete module guides for GPIO, ADC, timing, events, math, Text/Bytes/PAD, I2C, UART, PWM, signals, console routing, Wi-Fi, BLE, and power."
 tags: [gpio, wifi, i2c, ble]
 guideTopic: true
 ---

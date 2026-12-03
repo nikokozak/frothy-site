@@ -32,9 +32,9 @@ The rules in short:
 {{ range (site.GetPage "/reference/toolchain").RegularPages.ByWeight -}}
 - [{{ .Title }}]({{ .Permalink }}){{ with .Description }}: {{ . }}{{ end }}
 {{ end -}}
-{{ with site.GetPage "/install" }}- [{{ .Title }}]({{ .Permalink }}){{ with .Description }}: {{ . }}{{ end }}
+{{ with site.GetPage "/start" }}- [{{ .Title }}]({{ .Permalink }}){{ with .Description }}: {{ . }}{{ end }}
 {{ end }}
-## Tutorials
+## Examples
 
 {{ range (site.GetPage "/tutorials").RegularPages.ByWeight -}}
 - [{{ .Title }}]({{ .Permalink }}){{ with .Description }}: {{ . }}{{ end }}

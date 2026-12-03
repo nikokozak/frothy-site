@@ -1,127 +1,34 @@
 {{ define "main" }}
-{{ $isDocsSection := or (eq .Section "guide") (eq .Section "reference") }}
-<div class="docs page">
+<div class="docs-shell">
   {{ partial "docs-sidebar" . }}
 
   <main class="docs-main">
-    {{ if not $isDocsSection }}
     <div class="crumb">
-      <a href="{{ "/" | relURL }}">Home</a> {{ partial "icon" "chevron-right" }} <b>{{ .Title }}</b>
+      <a href="{{ "/" | relURL }}">Home</a>
+      <span>/</span>
+      <span>{{ .Title }}</span>
     </div>
-    <span class="doc-kicker">{{ partial "icon" "book-open" }} {{ .Title }}</span>
-    {{ end }}
+
     <h1 class="doc-h1">{{ .Title }}</h1>
     {{ with .Description }}<p class="doc-lede">{{ . }}</p>{{ end }}
-
-    {{ if .Content }}<div class="content">{{ .Content }}</div>{{ end }}
     <hr class="doc-rule">
 
-    {{ $pages := where .RegularPages.ByWeight "Params.hidden" "!=" true }}
-
-    {{ if eq .Section "reference" }}
-    {{/* Reference is intentionally limited to the two lookup surfaces. */}}
-    <div class="ref-grid">
-      {{ range where .Pages.ByWeight "Params.referenceCatalog" true }}
-      <a class="ref-card" href="{{ .RelPermalink }}">
-        <div class="ref-card-top">
-          <span class="ref-card-ic">{{ partial "icon" (or .Params.icon "hash") }}</span>
-          {{ with .Params.weight }}<span class="ref-card-n mono">{{ printf "%02d" . }}</span>{{ end }}
-        </div>
-        <h3 class="ref-card-title">{{ .Title }}</h3>
-        <p class="ref-card-desc">{{ or .Description .Summary }}</p>
-        {{ with .Params.tags }}
-        <div class="ref-card-tags">{{ range . }}<span class="ref-tag">{{ . }}</span>{{ end }}</div>
-        {{ end }}
-      </a>
-      {{ end }}
+    {{ if .Content }}
+    <div class="content">
+      {{ .Content }}
     </div>
-
-    {{ else if and (eq .Section "guide") .Params.guideConcepts }}
-    {{/* Concepts owns the existing learning path without changing its URLs. */}}
-    {{ $guide := $.Site.GetPage "/guide" }}
-    {{ $conceptPages := where $guide.RegularPages.ByWeight "Params.hidden" "!=" true }}
-    {{ $main := where $conceptPages "Params.advanced" "!=" true }}
-    {{ $adv := where $conceptPages "Params.advanced" true }}
-    <ol class="guide-arc">
-      {{ range $main }}
-      <li><a class="arc-item" href="{{ .RelPermalink }}">
-        <span class="arc-n">{{ with .Params.weight }}{{ printf "%02d" . }}{{ else }}·{{ end }}</span>
-        <span class="arc-body">
-          <span class="arc-title">{{ .Title }}</span>
-          <span class="arc-desc">{{ or .Description .Summary }}</span>
-        </span>
-        <span class="arc-meta">
-          {{ with .Params.readTime }}<span class="arc-time">{{ partial "icon" "clock" }} {{ . }}</span>{{ end }}
-          <span class="arc-go">{{ partial "icon" "arrow-right" }}</span>
-        </span>
-      </a></li>
-      {{ end }}
-    </ol>
-    {{ if $adv }}
-    <div class="guide-adv-h">Advanced</div>
-    <ol class="guide-arc adv">
-      {{ range $adv }}
-      <li><a class="arc-item" href="{{ .RelPermalink }}">
-        <span class="arc-n">{{ with .Params.weight }}{{ printf "%02d" . }}{{ else }}·{{ end }}</span>
-        <span class="arc-body">
-          <span class="arc-title">{{ .Title }}</span>
-          <span class="arc-desc">{{ or .Description .Summary }}</span>
-        </span>
-        <span class="arc-meta">
-          {{ with .Params.readTime }}<span class="arc-time">{{ partial "icon" "clock" }} {{ . }}</span>{{ end }}
-          <span class="arc-go">{{ partial "icon" "arrow-right" }}</span>
-        </span>
-      </a></li>
-      {{ end }}
-    </ol>
     {{ end }}
 
-    {{ else if eq .Section "guide" }}
-    {{/* Guide is a directory: language first, Concepts second, focused guides after. */}}
-    {{ $reference := $.Site.GetPage "/reference" }}
-    {{ $topics := where $reference.Pages.ByWeight "Params.guideTopic" true }}
-    {{ $language := $.Site.GetPage "/reference/language" }}
-    {{ $concepts := $.Site.GetPage "/guide/concepts" }}
-    <div class="ref-grid guide-topic-grid" data-guide-cards>
-      {{ range (slice $language $concepts) }}
-      <a class="ref-card" href="{{ .RelPermalink }}">
-        <div class="ref-card-top">
-          <span class="ref-card-ic">{{ partial "icon" (or .Params.icon "book-open") }}</span>
-        </div>
-        <h3 class="ref-card-title">{{ .Title }}</h3>
-        <p class="ref-card-desc">{{ or .Description .Summary }}</p>
-      </a>
+    {{ $pages := where .RegularPages.ByWeight "Params.hidden" "!=" true }}
+    {{ if and (ne .Section "guide") (ne .Section "reference") $pages }}
+    <ul class="section-list">
+      {{ range $pages }}
+      <li>
+        <a href="{{ .RelPermalink }}"><strong>{{ .Title }}</strong></a>
+        {{ with or .Description .Summary }} — <span>{{ . }}</span>{{ end }}
+      </li>
       {{ end }}
-      {{ range $topics }}
-      {{ if ne .RelPermalink $language.RelPermalink }}
-      <a class="ref-card" href="{{ .RelPermalink }}">
-        <div class="ref-card-top">
-          <span class="ref-card-ic">{{ partial "icon" (or .Params.icon "book-open") }}</span>
-        </div>
-        <h3 class="ref-card-title">{{ .Title }}</h3>
-        <p class="ref-card-desc">{{ or .Description .Summary }}</p>
-      </a>
-      {{ end }}
-      {{ end }}
-    </div>
-
-    {{ else }}
-    {{/* Generic section index: arc list */}}
-    <ol class="guide-arc">
-      {{ range $i, $p := $pages }}
-      <li><a class="arc-item" href="{{ $p.RelPermalink }}">
-        <span class="arc-n">{{ printf "%02d" (add $i 1) }}</span>
-        <span class="arc-body">
-          <span class="arc-title">{{ $p.Title }}</span>
-          <span class="arc-desc">{{ or $p.Description $p.Summary }}</span>
-        </span>
-        <span class="arc-meta">
-          {{ with $p.Params.readTime }}<span class="arc-time">{{ partial "icon" "clock" }} {{ . }}</span>{{ end }}
-          <span class="arc-go">{{ partial "icon" "arrow-right" }}</span>
-        </span>
-      </a></li>
-      {{ end }}
-    </ol>
+    </ul>
     {{ end }}
   </main>
 

@@ -1,0 +1,94 @@
+<figure class="tech-fig">
+  <svg viewBox="0 0 880 278" width="880" height="278" role="img" aria-labelledby="fig-arch-title fig-arch-desc">
+    <title id="fig-arch-title">Frothy on-chip live redefinition and persistence architecture</title>
+    <desc id="fig-arch-desc">Host tools send source over 115200 8N1 USB serial to the on-chip compiler. The compiler updates stable slots in RAM so active cooperative events resolve new code without resetting. Prompt-only save writes atomically to A/B flash without a reboot.</desc>
+    <defs>
+      <marker id="arr-ink" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+        <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--ink)"/>
+      </marker>
+      <marker id="arr-sig" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+        <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--signal)"/>
+      </marker>
+    </defs>
+
+    <!-- HOST ZONE -->
+    <rect x="12" y="16" width="192" height="246" fill="none" stroke="var(--rule-strong)" stroke-width="1" stroke-dasharray="4 3"/>
+    <text x="24" y="34" class="svg-zone">HOST CLIENTS</text>
+
+    <rect x="24" y="50" width="168" height="52" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.2"/>
+    <text x="36" y="71" class="svg-title">Browser Editor</text>
+    <text x="36" y="89" class="svg-sub">Web Serial · Controls · Plot</text>
+
+    <rect x="24" y="116" width="168" height="52" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.2"/>
+    <text x="36" y="137" class="svg-title">Terminal / CLI</text>
+    <text x="36" y="155" class="svg-sub">frothy connect · send · tio</text>
+
+    <rect x="24" y="182" width="168" height="52" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.2"/>
+    <text x="36" y="203" class="svg-title">AI Agent (MCP)</text>
+    <text x="36" y="221" class="svg-sub">Token relay via Browser</text>
+
+    <!-- SERIAL BUS -->
+    <path d="M 192 76 L 216 76 M 192 142 L 216 142 M 192 208 L 216 208 M 216 76 L 216 208" fill="none" stroke="var(--ink)" stroke-width="1.2"/>
+    <line x1="216" y1="80" x2="311" y2="80" stroke="var(--ink)" stroke-width="1.4" marker-end="url(#arr-ink)"/>
+    <text x="256" y="68" text-anchor="middle" class="svg-wire">USB SERIAL</text>
+    <text x="256" y="96" text-anchor="middle" class="svg-sub">115200 8N1</text>
+
+    <!-- MCU RAM ZONE -->
+    <rect x="300" y="16" width="344" height="246" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="1.4"/>
+    <circle cx="300" cy="80" r="3.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.4"/>
+    <text x="316" y="34" class="svg-zone">MICROCONTROLLER RAM (ESP32 / RP2040)</text>
+
+    <!-- Compiler -->
+    <rect x="314" y="48" width="128" height="66" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.2"/>
+    <text x="325" y="69" class="svg-title">On-Chip Compiler</text>
+    <text x="325" y="87" class="svg-sub">Parser -&gt; Bytecode</text>
+    <text x="325" y="102" class="svg-sub">511 B line buffer</text>
+
+    <!-- Compiler -> Slot Table -->
+    <line x1="442" y1="80" x2="495" y2="80" stroke="var(--signal)" stroke-width="1.4" marker-end="url(#arr-sig)"/>
+    <text x="468" y="70" text-anchor="middle" class="svg-sig">rebind</text>
+
+    <!-- Stable Slot Table -->
+    <rect x="498" y="48" width="134" height="96" fill="var(--surface)" stroke="var(--signal)" stroke-width="1.4"/>
+    <text x="509" y="68" class="svg-title">Stable Slot Table</text>
+    <line x1="498" y1="76" x2="632" y2="76" stroke="var(--rule)" stroke-width="1"/>
+    <text x="509" y="94" class="svg-code">tick -&gt; [v2 code]</text>
+    <text x="509" y="111" class="svg-code">rate -&gt; 400</text>
+    <text x="509" y="131" class="svg-sub">256 slots (192 RP2040)</text>
+
+    <!-- Cooperative Events -->
+    <rect x="322" y="168" width="194" height="78" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.2"/>
+    <text x="334" y="189" class="svg-title">Cooperative Events</text>
+    <text x="334" y="207" class="svg-code">every rate [ tick: ]</text>
+    <text x="334" y="225" class="svg-sub">Reads slot on each call</text>
+    <text x="334" y="239" class="svg-sub">No reset · Prompt stays free</text>
+
+    <!-- Events -> Slot Table -->
+    <path d="M 516 207 L 562 207 L 562 147" fill="none" stroke="var(--ink)" stroke-width="1.3" marker-end="url(#arr-ink)"/>
+    <text x="570" y="182" class="svg-code">CALL_SLOT</text>
+    <text x="570" y="196" class="svg-sub">late bind</text>
+
+    <!-- RAM -> Flash save -->
+    <circle cx="644" cy="96" r="3.5" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.4"/>
+    <line x1="631" y1="96" x2="722" y2="96" stroke="var(--signal)" stroke-width="1.4" marker-end="url(#arr-sig)"/>
+    <text x="684" y="84" text-anchor="middle" class="svg-sig">save</text>
+    <text x="684" y="112" text-anchor="middle" class="svg-sub">prompt-only</text>
+
+    <!-- FLASH ZONE -->
+    <rect x="726" y="36" width="142" height="206" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.4"/>
+    <text x="738" y="55" class="svg-zone">A/B FLASH IMAGE</text>
+
+    <rect x="738" y="68" width="118" height="48" fill="var(--surface-2)" stroke="var(--rule-strong)" stroke-width="1"/>
+    <text x="748" y="88" class="svg-title">Bank A</text>
+    <text x="748" y="105" class="svg-sub">Previous overlay</text>
+
+    <rect x="738" y="126" width="118" height="48" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.2"/>
+    <text x="748" y="146" class="svg-title">Bank B (Active)</text>
+    <text x="748" y="163" class="svg-sub">Atomic commit</text>
+
+    <text x="738" y="198" class="svg-sub">Remounts with no reboot</text>
+    <text x="738" y="214" class="svg-sub">600 ms safe-boot skip</text>
+    <text x="738" y="230" class="svg-sub">Base rebuilt from ROM</text>
+  </svg>
+  <figcaption>Figure 1. Redefining a word updates its stable slot in RAM so active timers run the new body at their next safe point. Prompt-only <code>save</code> commits the overlay atomically to A/B flash with no restart.</figcaption>
+</figure>

@@ -1,104 +1,82 @@
-{{- /* Section navigation. Reference owns only lookup catalogs; longer explanatory
-      material keeps its stable URL but is presented as part of the Guide. */ -}}
 {{- $cur := .RelPermalink -}}
-<aside class="docs-side">
-{{- if and .IsPage (eq .Section "") -}}
-  {{- $base := "" }}{{ with .File }}{{ $base = .BaseFileName }}{{ end -}}
-  <div class="side-group">
-    <div class="side-h">Frothy</div>
-    {{- if eq $base "what-makes-frothy-different" }}
-    <a class="side-link active" href="{{ "what-makes-frothy-different/" | relURL }}">{{ partial "icon" "compass" }} About</a>
-    {{- else }}
-    <a class="side-link active" href="{{ "install/" | relURL }}">{{ partial "icon" "download" }} Install</a>
-    {{- end }}
-  </div>
-{{- else -}}
-  {{- $top := .FirstSection -}}
-  {{- $isGuideTopic := .Params.guideTopic -}}
-  {{- with .CurrentSection }}{{ if .Params.guideTopic }}{{ $isGuideTopic = true }}{{ end }}{{ end -}}
+{{- $modules := .Site.GetPage "/reference/hardware" -}}
+{{- $toolchain := .Site.GetPage "/reference/toolchain" -}}
+{{- $ffi := .Site.GetPage "/reference/ffi" -}}
+{{- $tutorials := .Site.GetPage "/tutorials" -}}
 
-  {{- if or (eq $top.Section "guide") $isGuideTopic -}}
-    {{- $guide := .Site.GetPage "/guide" -}}
-    {{- $reference := .Site.GetPage "/reference" -}}
-    {{- $topics := where $reference.Pages.ByWeight "Params.guideTopic" true -}}
-    {{- $language := .Site.GetPage "/reference/language" -}}
-    {{- $concepts := .Site.GetPage "/guide/concepts" -}}
+<aside class="docs-side" aria-label="Documentation navigation">
+  <details class="side-drawer" open>
+    <summary class="side-drawer-toggle">Contents</summary>
+    <div class="side-groups">
 
-    {{- if eq $top.Section "guide" -}}
-      {{- $direct := where $guide.RegularPages.ByWeight "Params.hidden" "!=" true -}}
-      {{- $main := where $direct "Params.advanced" "!=" true -}}
-      {{- $adv := where $direct "Params.advanced" true -}}
       <div class="side-group">
-        <div class="side-h">Guide</div>
-        <a class="side-link{{ if eq $guide.RelPermalink $cur }} active{{ end }}" href="{{ $guide.RelPermalink }}">{{ partial "icon" "compass" }} Overview</a>
-        <a class="side-link{{ if eq $language.RelPermalink $cur }} active{{ end }}" href="{{ $language.RelPermalink }}">{{ partial "icon" (or $language.Params.icon "braces") }} {{ $language.Title }}</a>
+        <div class="side-h">Start</div>
+        <a class="side-link{{ if eq $cur "/start/" }} active{{ end }}" href="{{ "start/" | relURL }}">Get Started</a>
+        <a class="side-link{{ if eq $cur "/boards/" }} active{{ end }}" href="{{ "boards/" | relURL }}">Supported Boards</a>
+        <a class="side-link{{ if eq $cur "/coming-from-arduino/" }} active{{ end }}" href="{{ "coming-from-arduino/" | relURL }}">Coming from Arduino</a>
       </div>
+
       <div class="side-group">
-        <div class="side-h">Frothy Concepts</div>
-        <a class="side-link{{ if eq $concepts.RelPermalink $cur }} active{{ end }}" href="{{ $concepts.RelPermalink }}">{{ partial "icon" (or $concepts.Params.icon "book-open") }} Overview</a>
-        {{- range $main }}
-        <a class="side-link{{ if eq .RelPermalink $cur }} active{{ end }}" href="{{ .RelPermalink }}">{{ partial "icon" (or .Params.icon "hash") }} {{ .Title }}</a>
+        <div class="side-h">Manual</div>
+        <a class="side-link{{ if eq $cur "/guide/" }} active{{ end }}" href="{{ "guide/" | relURL }}">Manual Overview</a>
+        <a class="side-link{{ if eq $cur "/reference/language/" }} active{{ end }}" href="{{ "reference/language/" | relURL }}">The Frothy Language</a>
+        <a class="side-link{{ if eq $cur "/reference/device/image-and-persistence/" }} active{{ end }}" href="{{ "reference/device/image-and-persistence/" | relURL }}">Image and Persistence</a>
+        <a class="side-link{{ if eq $cur "/reference/device/interactive-profile/" }} active{{ end }}" href="{{ "reference/device/interactive-profile/" | relURL }}">Prompt, Errors, and Recovery</a>
+        <a class="side-link{{ if eq $cur "/what-makes-frothy-different/" }} active{{ end }}" href="{{ "what-makes-frothy-different/" | relURL }}">Design and Tradeoffs</a>
+        <a class="side-link{{ if eq $cur "/reference/porting/" }} active{{ end }}" href="{{ "reference/porting/" | relURL }}">Porting to New Boards</a>
+      </div>
+
+      <div class="side-group">
+        <div class="side-h">Reference</div>
+        <a class="side-link{{ if eq $cur "/reference/" }} active{{ end }}" href="{{ "reference/" | relURL }}">Reference Overview</a>
+        <a class="side-link{{ if eq $cur "/reference/words/" }} active{{ end }}" href="{{ "reference/words/" | relURL }}">Word Catalog</a>
+        <a class="side-link{{ if eq $cur "/errors/" }} active{{ end }}" href="{{ "errors/" | relURL }}">Error and Notice Codes</a>
+        <a class="side-link{{ if eq $cur "/limits/" }} active{{ end }}" href="{{ "limits/" | relURL }}">Limits</a>
+        <a class="side-link{{ if eq $cur "/reference/modules/" }} active{{ end }}" href="{{ "reference/modules/" | relURL }}">Hardware Modules</a>
+        {{- if hasPrefix $cur "/reference/modules/" }}
+        <div class="side-sub">
+          {{- range $modules.RegularPages.ByWeight }}
+          <a class="side-link side-link--sub{{ if eq .RelPermalink $cur }} active{{ end }}" href="{{ .RelPermalink }}">{{ .Title }}</a>
+          {{- end }}
+        </div>
         {{- end }}
       </div>
-      {{- if $adv }}
+
       <div class="side-group">
-        <div class="side-h">Advanced</div>
-        {{- range $adv }}
-        <a class="side-link{{ if eq .RelPermalink $cur }} active{{ end }}" href="{{ .RelPermalink }}">{{ partial "icon" (or .Params.icon "plug-zap") }} {{ .Title }}</a>
+        <div class="side-h">Toolchain &amp; Extending</div>
+        <a class="side-link{{ if eq $cur "/reference/toolchain/" }} active{{ end }}" href="{{ "reference/toolchain/" | relURL }}">Toolchain Overview</a>
+        {{- range $toolchain.RegularPages.ByWeight }}
+        <a class="side-link side-link--sub{{ if eq .RelPermalink $cur }} active{{ end }}" href="{{ .RelPermalink }}">{{ .Title }}</a>
+        {{- end }}
+        <a class="side-link{{ if eq $cur "/reference/ffi/" }} active{{ end }}" href="{{ "reference/ffi/" | relURL }}">Libraries and C Words</a>
+        {{- if hasPrefix $cur "/reference/ffi/" }}
+        <div class="side-sub">
+          {{- range $ffi.RegularPages.ByWeight }}
+          <a class="side-link side-link--sub{{ if eq .RelPermalink $cur }} active{{ end }}" href="{{ .RelPermalink }}">{{ .Title }}</a>
+          {{- end }}
+        </div>
         {{- end }}
       </div>
-      {{- end }}
-    {{- else }}
-      <div class="side-group">
-        <div class="side-h">Guide</div>
-        <a class="side-link" href="{{ $guide.RelPermalink }}">{{ partial "icon" "compass" }} Overview</a>
-        <a class="side-link{{ if eq $language.RelPermalink $cur }} active{{ end }}" href="{{ $language.RelPermalink }}">{{ partial "icon" (or $language.Params.icon "braces") }} {{ $language.Title }}</a>
-        <a class="side-link" href="{{ $concepts.RelPermalink }}">{{ partial "icon" (or $concepts.Params.icon "book-open") }} {{ $concepts.Title }}</a>
-      </div>
-    {{- end }}
 
-    <div class="side-group">
-      <div class="side-h">More guides</div>
-      {{- range $topics }}
-      {{- if ne .RelPermalink $language.RelPermalink }}
-      <a class="side-link{{ if eq .RelPermalink $cur }} active{{ end }}" href="{{ .RelPermalink }}">{{ partial "icon" (or .Params.icon "book-open") }} {{ .Title }}</a>
-      {{- end }}
-      {{- end }}
+      <div class="side-group">
+        <div class="side-h">AI &amp; Agents</div>
+        <a class="side-link{{ if eq $cur "/agent-guide/" }} active{{ end }}" href="{{ "agent-guide/" | relURL }}">Agent and MCP Guide</a>
+        <a class="side-link" href="{{ "llms.txt" | relURL }}">llms.txt</a>
+        <a class="side-link" href="{{ "llms-full.txt" | relURL }}">llms-full.txt</a>
+      </div>
+
+      <div class="side-group">
+        <div class="side-h">Examples</div>
+        <a class="side-link{{ if eq $cur "/tutorials/" }} active{{ end }}" href="{{ "tutorials/" | relURL }}">All Examples</a>
+        {{- if hasPrefix $cur "/tutorials/" }}
+        <div class="side-sub">
+          {{- range where $tutorials.RegularPages.ByWeight "Params.hidden" "!=" true }}
+          <a class="side-link side-link--sub{{ if eq .RelPermalink $cur }} active{{ end }}" href="{{ .RelPermalink }}">{{ .Title }}</a>
+          {{- end }}
+        </div>
+        {{- end }}
+      </div>
+
     </div>
-
-    {{- if $isGuideTopic -}}
-      {{- $topic := .CurrentSection -}}
-      {{- if and $topic (ne $topic.RelPermalink $reference.RelPermalink) -}}
-      <div class="side-group">
-        <div class="side-h">{{ $topic.Title }}</div>
-        <a class="side-link{{ if eq $topic.RelPermalink $cur }} active{{ end }}" href="{{ $topic.RelPermalink }}">{{ partial "icon" "compass" }} Overview</a>
-        {{- range where $topic.RegularPages.ByWeight "Params.hidden" "!=" true }}
-        <a class="side-link{{ if eq .RelPermalink $cur }} active{{ end }}" href="{{ .RelPermalink }}">{{ partial "icon" (or .Params.icon "hash") }} {{ .Title }}</a>
-        {{- end }}
-      </div>
-      {{- end }}
-    {{- end }}
-  {{- else -}}
-    {{- $direct := where $top.RegularPages.ByWeight "Params.hidden" "!=" true -}}
-    {{- if eq $top.Section "reference" }}{{ $direct = where $direct "Params.referenceCatalog" true }}{{ end -}}
-    <div class="side-group">
-      <div class="side-h">{{ $top.Title }}</div>
-      <a class="side-link{{ if eq $top.RelPermalink $cur }} active{{ end }}" href="{{ $top.RelPermalink }}">{{ partial "icon" "compass" }} Overview</a>
-      {{- range $direct }}
-      <a class="side-link{{ if eq .RelPermalink $cur }} active{{ end }}" href="{{ .RelPermalink }}">{{ partial "icon" (or .Params.icon "hash") }} {{ .Title }}</a>
-      {{- end }}
-    </div>
-    {{- if ne $top.Section "reference" }}
-      {{- range $sub := $top.Sections.ByWeight }}
-      <div class="side-group">
-        <div class="side-h">{{ $sub.Title }}</div>
-        <a class="side-link{{ if eq $sub.RelPermalink $cur }} active{{ end }}" href="{{ $sub.RelPermalink }}">{{ partial "icon" "compass" }} Overview</a>
-        {{- range where $sub.RegularPages.ByWeight "Params.hidden" "!=" true }}
-        <a class="side-link{{ if eq .RelPermalink $cur }} active{{ end }}" href="{{ .RelPermalink }}">{{ partial "icon" (or .Params.icon "hash") }} {{ .Title }}</a>
-        {{- end }}
-      </div>
-      {{- end }}
-    {{- end }}
-  {{- end -}}
-{{- end -}}
+  </details>
 </aside>

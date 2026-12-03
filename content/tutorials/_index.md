@@ -1,27 +1,25 @@
 ---
-title: "Tutorials"
+title: "Examples"
 weight: 2
-description: "Small task-shaped paths for learning Frothy on an ESP32."
+aliases:
+  - /examples/
+description: "Task-shaped live hardware experiments, sensor plotting, AI candidate audition, and language exercises."
 ---
 
-Tutorials are for doing one thing end to end. The guide explains the mental model. The reference gives exact behavior. These pages start with a visible goal and stay close to the board.
+These pages start from a concrete hardware or live-coding task. Every hardware example works in both the [browser editor](https://app.frothy.dev/editor) and the `frothy` CLI.
 
-## First Sketches
+## Live Experiments And Hardware
 
-- [Blink an LED](/tutorials/blink-an-led/) proves that the board, serial port, and live prompt are working.
+- [Live Tuning and AI Candidate Audition](/tutorials/live-tuning-and-agent-audition/) — Combine `every`, live **Controls** sliders, `print.value:` **Plot** charting, and `Candidate B` audition with an AI agent in RAM.
+- [Blink an LED](/tutorials/blink-an-led/) — Start a periodic blink event, redefine its behavior while it runs, inspect with `see`, and commit with `save`.
+- [Read a Button](/tutorials/read-a-button/) — Read a digital input and trigger behavior on a press.
+- [Read a Sensor and Plot](/tutorials/read-a-sensor/) — Sample an analog pin with `adc.read:`, stream named samples with `print.value:`, and tune a live threshold.
+- [Fade an LED with PWM](/tutorials/fade-an-led/) — Open a PWM handle, shape duty cycles, and attach a live brightness slider.
 
-## Input
+## Pure Language Exercises
 
-- [Read a Button](/tutorials/read-a-button/) turns a digital input into a useful boolean.
-- [Read a Sensor](/tutorials/read-a-sensor/) reads an analog pin and maps it into behavior.
+These exercises run on any connected board or on the host build with no extra wiring:
 
-## Motion
-
-- [Fade an LED](/tutorials/fade-an-led/) uses PWM for brightness.
-
-## Language Practice
-
-- [Build a Calculator](/tutorials/build-a-calculator/) practices named state and operations without wiring more hardware.
-- [Advent of Code: Safe Dial](/tutorials/advent-of-code-safe-dial/) and [Advent of Code: Grid Scan](/tutorials/advent-of-code-grid-scan/) are small algorithm exercises.
-
-Frothy is early. If a tutorial says a hardware surface is advanced, take that seriously: start with the LED, button, and ADC paths first.
+- [Build a Calculator](/tutorials/build-a-calculator/) — Named top-level state and small arithmetic words.
+- [Advent of Code: Safe Dial](/tutorials/advent-of-code-safe-dial/) — Fixed `Cells` storage and modular arithmetic.
+- [Advent of Code: Grid Scan](/tutorials/advent-of-code-grid-scan/) — Flattened 2D `Cells` with nested `repeat` loops.

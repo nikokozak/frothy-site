@@ -1,18 +1,15 @@
 {{ define "main" }}
 {{ $isRef := eq .Section "reference" }}
-{{ $isTop := eq .Section "" }}
 {{ $isCatalog := or .Params.wordCatalog .Params.diagnosticCatalog }}
-{{ $isDocsSection := or (eq .Section "guide") $isRef }}
-{{ $isGuideTopic := .Params.guideTopic }}
-{{ with .CurrentSection }}{{ if .Params.guideTopic }}{{ $isGuideTopic = true }}{{ end }}{{ end }}
 {{ if $isCatalog }}
 {{ $noun := "code" }}{{ if .Params.wordCatalog }}{{ $noun = "word" }}{{ end }}
-<div class="docs docs-catalog page" data-reference-catalog data-catalog-noun="{{ $noun }}">
-  <aside class="docs-side catalog-side" aria-label="{{ .Title }}">
+<div class="docs-catalog" data-reference-catalog data-catalog-noun="{{ $noun }}">
+  <aside class="catalog-side" aria-label="{{ .Title }}">
     <div class="catalog-side-head">
+      <div class="catalog-crumb"><a href="{{ "reference/" | relURL }}">Reference</a> /</div>
       <h1 class="catalog-title">{{ .Title }}</h1>
       <label class="catalog-filter">
-        <span class="catalog-filter-label">Search {{ $noun }}s</span>
+        <span class="catalog-filter-label">Filter {{ $noun }}s</span>
         <input type="search" autocomplete="off" spellcheck="false" placeholder="{{ if .Params.wordCatalog }}Name, module, or purpose{{ else }}Number, label, or recovery{{ end }}" data-catalog-filter disabled>
       </label>
       <div class="catalog-meta">
@@ -23,7 +20,7 @@
     <nav class="catalog-index" aria-label="All {{ $noun }}s" data-catalog-list></nav>
   </aside>
 
-  <main class="docs-main catalog-main reference-page" aria-live="polite"{{ if .Params.wordCatalog }} data-word-catalog{{ end }}{{ if .Params.diagnosticCatalog }} data-diagnostic-catalog{{ end }}>
+  <main class="catalog-main reference-page" aria-live="polite"{{ if .Params.wordCatalog }} data-word-catalog{{ end }}{{ if .Params.diagnosticCatalog }} data-diagnostic-catalog{{ end }}>
     <button class="catalog-back" type="button" data-catalog-back hidden>← All {{ $noun }}s</button>
     <div class="content">
       {{ .Content }}
@@ -31,34 +28,31 @@
   </main>
 </div>
 {{ else }}
-<div class="docs page">
+<div class="docs-shell">
   {{ partial "docs-sidebar" . }}
 
   <main class="docs-main{{ if $isRef }} reference-page{{ end }}">
-    {{ if not $isDocsSection }}
     <div class="crumb">
       <a href="{{ "/" | relURL }}">Home</a>
-      {{ if not $isTop }}{{ partial "icon" "chevron-right" }}
-      <a href="{{ .FirstSection.RelPermalink }}">{{ .FirstSection.Title }}</a>{{ end }}
-      {{ partial "icon" "chevron-right" }} <b>{{ .Title }}</b>
+      {{- if and .FirstSection (ne .FirstSection.Kind "home") }}
+        <span>/</span>
+        <a href="{{ .FirstSection.RelPermalink }}">{{ .FirstSection.Title }}</a>
+      {{- end }}
+      <span>/</span>
+      <span>{{ .Title }}</span>
     </div>
 
-    <span class="doc-kicker">{{ partial "icon" (or .Params.icon "book-open") }} {{ if $isTop }}Frothy{{ else }}{{ .FirstSection.Title }}{{ end }}</span>
-    {{ end }}
     <h1 class="doc-h1">{{ .Title }}</h1>
     {{ with .Description }}<p class="doc-lede">{{ . }}</p>{{ end }}
-    {{ with .Params.readTime }}<p class="g-chap-time" style="margin-top:14px;color:var(--ink-3);font-size:13px;display:inline-flex;align-items:center;gap:6px">{{ partial "icon" "clock" }} {{ . }}</p>{{ end }}
     <hr class="doc-rule">
 
     <div class="content">
       {{ .Content }}
     </div>
 
-    {{/* prev / next pager within the section, by weight */}}
     {{ $section := .Parent }}
-    {{ $isDirectGuideTopic := and $isGuideTopic $section (eq $section.RelPermalink .FirstSection.RelPermalink) }}
     {{ $prev := false }}{{ $next := false }}
-    {{ if and $section (not $isDirectGuideTopic) (ne $section.Kind "home") }}
+    {{ if and $section (ne $section.Kind "home") (ne $section.RelPermalink "/reference/") }}
       {{ $sib := where $section.RegularPages.ByWeight "Params.hidden" "!=" true }}
       {{ range $i, $p := $sib }}
         {{ if eq $p.RelPermalink $.RelPermalink }}
@@ -68,17 +62,17 @@
       {{ end }}
     {{ end }}
     {{ if or $prev $next }}
-    <nav class="g-pager">
+    <nav class="doc-pager" aria-label="Adjacent pages">
       {{ with $prev }}
-      <a class="g-pager-btn prev" href="{{ .RelPermalink }}">
-        <span class="g-pager-lab">{{ partial "icon" "arrow-left" }} Previous</span>
-        <span class="g-pager-title">{{ .Title }}</span>
+      <a class="pager-link prev" href="{{ .RelPermalink }}">
+        <span class="pager-dir">← Previous</span>
+        <span class="pager-title">{{ .Title }}</span>
       </a>
       {{ else }}<span></span>{{ end }}
       {{ with $next }}
-      <a class="g-pager-btn next" href="{{ .RelPermalink }}">
-        <span class="g-pager-lab">Next {{ partial "icon" "arrow-right" }}</span>
-        <span class="g-pager-title">{{ .Title }}</span>
+      <a class="pager-link next" href="{{ .RelPermalink }}">
+        <span class="pager-dir">Next →</span>
+        <span class="pager-title">{{ .Title }}</span>
       </a>
       {{ else }}<span></span>{{ end }}
     </nav>

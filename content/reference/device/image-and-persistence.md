@@ -1,11 +1,12 @@
 ---
 title: "Image and Persistence"
 weight: 2
-description: "Base versus overlay, rebinding, `save`, `restore`, `dangerous.wipe`, and `boot`."
+description: "Base image versus user overlay, stable slot rebinding, atomic save, restore, dangerous.wipe, boot, and volatile handles."
 aliases:
   - /reference/image-and-persistence/
   - /reference/snapshot-format/
-icon: save
+  - /guide/10-snapshots-and-persistence/
+  - /guide/06-persistence-boot-and-recovery/
 tags: [save, restore, boot]
 ---
 
@@ -330,3 +331,24 @@ The important public constraints are stable:
 That is why persisted code can call `gpio.write` after restore without storing
 the C function pointer. The restored overlay resolves `gpio.write` against the
 boot-rebuilt base image.
+
+## Persist The Recipe, Not The Handle
+
+A live `Handle` (such as an open PWM, UART, I2C, or TCP resource) cannot persist across a reboot. A bare `save` writes slots that hold open handles as `nil` and reports `notice: saved; handle values stored as nil (100)` while leaving the current session open.
+
+Keep your setup words in `boot` so the board reopens each resource after a restart:
+
+```frothy
+bus is nil
+
+to init-hw [
+  set bus to i2c.open: 0, $sda, $scl, 100000
+]
+
+to boot [
+  init-hw:
+]
+```
+
+Run `init-hw:` to test interactively, then run `save` at the prompt. Do not hide `save`, `restore`, or `dangerous.wipe` inside a word; calling them inside a word returns `error: prompt only (26)`.
+

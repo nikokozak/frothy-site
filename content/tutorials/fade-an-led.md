@@ -1,93 +1,58 @@
 ---
-title: "Fade an LED"
-weight: 7
-description: "Use the ESP32 PWM surface to fade an LED with a named, current-Frothy wrapper."
-advanced: true
+title: "Fade an LED with PWM"
+weight: 5
+description: "Open an ESP32 PWM handle, drive duty cycles from 0 to 10000, and tune brightness live."
 ---
 
-This tutorial is board-specific. It uses the ESP32 PWM bindings exposed by
-the ESP32 path, not the first LED/button tutorial path. If you are using
-a first board, treat this as an advanced ESP32 exercise.
+PWM switches a pin rapidly so the eye sees average brightness. Duty ranges from `0` (off) to `10000` (fully on).
 
-PWM works by switching a pin quickly enough that your eye sees average
-brightness. Higher duty means more on-time and a brighter LED.
+## 1. Open A PWM Handle
 
-## Open a PWM Handle
-
-Open one PWM channel on the built-in LED pin at 1 kHz. `pwm.open` returns a
-handle you pass back into later calls:
+Open a 1 kHz PWM channel on `$led_builtin` (or an external LED GPIO pin):
 
 ```frothy
 led is pwm.open: $led_builtin, 1000
-```
-
-Set the duty with `pwm.write`. Duty is parts-per-ten-thousand of each cycle
-spent on: `0` is off, `5000` is half, `10000` is fully on:
-
-```frothy
-pwm.write: led, 0
 pwm.write: led, 2500
-pwm.write: led, 5000
+pwm.write: led, 7500
 ```
 
-## Fade In Software
+## 2. Tune Brightness With A Live Control
 
-Start with a simple upward fade:
+Bind a `level` slot and a periodic updater so you can adjust brightness with a slider in **Controls** or with `set` at the prompt:
 
 ```frothy
+level is 2000
+
+to apply-level [
+  pwm.write: led, clamp: level, 0, 10000
+]
+
+to pwm.watch [
+  every 50 [ apply-level: ]
+]
+
+pwm.watch:
+```
+
+In the [browser editor](https://app.frothy.dev/editor), select **Tune** on `level is 2000` and drag the slider. In a terminal, run `set level to 8000`.
+
+## 3. Fade Smoothly And Close The Handle
+
+```frothy
+cancel every 50
+
 to fade.up with handle, step, delay [
-  here duty is 0;
+  here duty is 0
   while duty <= 10000 [
-    pwm.write: handle, duty;
-    wait: delay;
+    pwm.write: handle, duty
+    wait: delay
     set duty to duty + step
   ]
 ]
-```
 
-Then the downward half:
-
-```frothy
-to fade.down with handle, step, delay [
-  here duty is 10000;
-  while duty >= 0 [
-    pwm.write: handle, duty;
-    wait: delay;
-    set duty to duty - step
-  ]
-]
-```
-
-Run both:
-
-```frothy
 fade.up: led, 200, 8
-fade.down: led, 200, 8
-```
-
-## Breathe
-
-Compose the two halves:
-
-```frothy
-to breathe with handle, count [
-  repeat count [
-    fade.up: handle, 200, 6;
-    wait: 120;
-    fade.down: handle, 200, 6;
-    wait: 240
-  ]
-]
-```
-
-Try it:
-
-```frothy
-breathe: led, 5
-```
-
-When you are done, close the handle:
-
-```frothy
 pwm.close: led
+set led to nil
 ```
+
+Because `led` holds a live `Handle`, close it and set the slot to `nil` before `save`, or reopen the handle inside `boot`.

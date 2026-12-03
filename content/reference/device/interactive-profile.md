@@ -1,25 +1,21 @@
 ---
-title: "Interactive Profile"
+title: "Prompt, Errors, and Recovery"
 weight: 1
-description: "Prompt behavior, multiline forms, interrupts, safe boot, inspection, and the tool session."
+description: "Prompt behavior, caret diagnostics, notices versus errors, Ctrl-C interrupts, safe boot, and structured tool sessions."
 aliases:
   - /reference/interactive-profile/
-icon: terminal
-tags: [repl, multiline, interrupts]
+  - /guide/07-error-handling/
+  - /guide/05-inspection-and-live-workflow/
+tags: [repl, multiline, interrupts, errors, recovery]
 ---
 
-This page covers the maintained prompt-facing and tool-facing interactive
-surface.
+Frothy treats reader errors, parser errors, type errors, arity errors, bounds errors, division by zero, and persistence rejection as recoverable. The device reports the error and returns to a usable prompt.
 
-## Prompt and Evaluation
+## Prompt And Evaluation
 
 **`REPL`** *(interactive profile)*
 
-Layer: `core`  
-Behavior: Reads top-level forms, evaluates complete input, prints the result of
-top-level expression evaluation, and keeps the prompt alive on recoverable
-errors.  
-Example:
+The prompt reads one top-level form per line, evaluates complete input, prints the expression result, and stays alive after recoverable errors.
 
 ```frothy
 1 + 1
@@ -27,92 +23,62 @@ Example:
 
 **`multiline forms`** *(interactive profile)*
 
-Layer: `core`  
-Behavior: The board reads one line at a time, and one line holds one form. The
-editor, `frothy send`, and `frothy connect` send a form with line breaks as one
-line, so a block can span lines. In another serial terminal, write the whole
-form on one line, and separate its expressions with `;`.  
-Example:
+The board reads one line at a time, and one line holds one form (up to 511 bytes). The browser editor, `frothy send`, and `frothy connect` encode a multiline form onto one line. In another serial terminal, write the whole form on one line and separate expressions with `;`:
 
 ```frothy
 to pulse with pin [ gpio.high: pin; wait: 75; gpio.low: pin ]
 ```
 
-## Interrupts and Recovery
+## Error And Notice Format
 
-**`Ctrl-C`** *(interactive profile)*
-
-Layer: `core`  
-Behavior: Interrupts the running evaluation and returns the prompt to a usable
-state. The evaluator checks for interrupts at safe points.  
-Example:
+A syntax or lookup error echoes the offending source line and places a caret under the token:
 
 ```text
-Press Ctrl-C during a loop.
+> gpio.hihg: 5
+error: not found (7)
+name: gpio.hihg
+source: gpio.hihg: 5
+        ^^^^^^^^^
+>
 ```
 
-**`safe boot`** *(interactive profile)*
-
-Layer: `core`  
-Behavior: On an ESP32 board, Ctrl-C or the BOOT button in the 600 ms after
-start skips restore and `boot`, so a bad saved program cannot keep the prompt
-closed. An RP2040 board has no such window; Ctrl-C stops a `boot` that runs.  
-Example:
+Type, domain, and range errors name the rejected value and numeric code:
 
 ```text
-Press Ctrl-C in the safe-boot window. Then run `restore` and `see boot`, or run `dangerous.wipe`.
+> "string" + 5
+error: wrong type: "string" (2)
+expected an int, got text
+>
+> set scores[9] to 10
+error: out of range: 9 (1)
+cell index 9 is past the end (length 2)
+>
 ```
+
+A notice reports status on a completed form and ends with `ok`. For example, `save` writes open handles as `nil` with `notice: saved; handle values stored as nil (100)`. See [Error and notice codes](/errors/) for every numeric code (`0` to `27` and `100`+).
+
+Use `attempt [ ... ] rescue [ ... ]` to catch runtime errors inside a word. `Ctrl-C` interrupts (`error: interrupted (10)`) are not catchable.
 
 ## Inspection Commands
 
-**`words`, `see`, `status`** *(interactive profile)*
-
-Layer: `core`  
-Behavior: Inspect the live image through prompt-facing built-ins. `words` lists
-the names that exist, `see` renders a binding's source form, and `status`
-reports the session and runtime.  
-Example:
+Use prompt built-ins to read live device state before changing or wiping flash:
 
 ```frothy
-words
-see boot
-see blink
+words     -- list all defined names
+see boot  -- print source of one word
+status    -- print release, profile hash, and integer bounds
+mem       -- print usage of each fixed table
+events    -- print registered event bindings
 ```
+
+## Interrupts And Recovery Ladder
+
+1. **Press Ctrl-C** (or select **Interrupt** in the editor) to stop a running loop or `wait:`.
+2. **Inspect the board** with `words`, `see`, `status`, `mem`, and `events`.
+3. **Revert unsaved edits** with `clear` or `restore`.
+4. **Use safe boot on ESP32** when saved `boot` code blocks the prompt: reset the board and press Ctrl-C or tap **BOOT** during the 600 ms safe-boot window. Then run `restore`, `see boot`, fix `boot`, and run `save`. On RP2040, press Ctrl-C while `boot` runs.
+5. **Reset to the base image** only when needed with `dangerous.wipe`.
 
 ## Structured Tooling Sessions
 
-**`frothy session --records`** *(tooling session)*
-
-Layer: host tool  
-Behavior: Tools use the same prompt as a person; the device has no separate
-control mode. `frothy session --records` sends source to the prompt and writes
-one NDJSON record for each event: a send, a response, a refused form, an
-interrupt.  
-Example:
-
-```text
-frothy session --records
-```
-
-**`extension-owned helper session`** *(editor path)*
-
-Layer: host tool  
-Behavior: The VS Code extension starts one `frothy session --records` child
-process, and that process owns the serial port. There is no daemon and no
-second owner of the port in the maintained Frothy editor path.
-Example:
-
-```text
-VS Code connect, send line, send file, interrupt, and simple inspection all go through that one session.
-```
-
-## Capability Layers
-
-The interactive surface is only one part of Frothy:
-
-- the core language: values, names, calls, blocks, control flow, `Cells`, and `Code`
-- the prompt: evaluation, multiline input, interrupts, inspection, `save`, and `restore`
-- tooling sessions: editor and CLI control paths over the same device-owned image
-- board words: GPIO, ADC, I2C, UART, PWM, and other hardware words when the current board firmware exposes them
-
-For day-one work, you do not need to memorize those layers. You need the prompt, `words`, `see`, `led.on:`, `led.off:`, and a willingness to try one small line at a time.
+Tools use the same prompt as a person; the device has no hidden control mode. `frothy session --records` sends source to the prompt and writes one NDJSON record per send, response, notice, refused form, or interrupt. The VS Code extension starts one `frothy session --records` child process that owns the serial port.

@@ -3,4 +3,4 @@
   {{- $url = strings.TrimSuffix ".md" $url -}}
   {{- $url = printf "%s/" $url -}}
 {{- end -}}
-<a href="{{ $url }}"{{ with .Title }} title="{{ . }}"{{ end }}>{{ .Text | safeHTML }}</a>
+<a href="{{ $url }}"{{ with .Title }} title="{{ . }}"{{ end }}>{{ .Text | safeHTML }}</a>{{- "" -}}

@@ -1,10 +1,21 @@
 ---
-title: "Frothy in Y Minutes"
+title: "The Frothy Language"
 weight: 1
-description: "The complete Frothy language in one runnable, example-first page: values, words, state, control flow, records, errors, events, persistence, and the prompt."
+description: "Complete Frothy language manual (Frothy in Y Minutes): values, bitwise arithmetic, words, stable slots, state, control flow, records, buffers, errors, events, and persistence."
 aliases:
   - /reference/ten-minutes/
-icon: braces
+  - /guide/01-what-frothy-is/
+  - /guide/01-what-is-froth/
+  - /guide/03-values-and-expressions/
+  - /guide/02-values-names-and-rebinding/
+  - /guide/03-the-stack/
+  - /guide/04-words-and-definitions/
+  - /guide/03-code-locals-and-blocks/
+  - /guide/05-locals-names-and-state/
+  - /guide/05-perm-and-named/
+  - /guide/06-blocks-and-control-flow/
+  - /guide/04-control-flow-cells-and-records/
+  - /guide/06-quotations-and-control/
 tags: [language, syntax, semantics, examples]
 guideTopic: true
 ---

@@ -1,160 +1,80 @@
 ---
 title: "Blink an LED"
-weight: 1
-description: "Connect to a board, configure the LED pin, define a blink word, change it live, and save the image."
+weight: 2
+description: "Connect to a board, start a periodic blink event, redefine the blink word while it runs, inspect it with see, and save."
 ---
 
-Blinking an LED is the hardware hello world. It proves three things at once:
-your host can talk to the board, the board can run Frothy code immediately, and
-a definition you make at the prompt becomes part of the live image.
+Blinking an LED verifies three things: your computer talks to the board over USB serial, the board runs Frothy forms immediately, and redefining a word updates a running event without resetting the chip.
 
-## Check The Board
+## 1. Connect To The Board
 
-Run the environment check first:
+- **Browser editor:** Open [app.frothy.dev/editor](https://app.frothy.dev/editor) and select **Connect**.
+- **Terminal (CLI):** Run `frothy doctor`, then `frothy connect`.
 
-```sh
-frothy doctor
-```
+If your board has no built-in LED (`$led_builtin` is `nil` on NodeMCU ESP-32S and XIAO ESP32C3), wire an external LED and resistor to a GPIO pin and use that pin number instead of `$led_builtin`.
 
-If more than one serial device is visible, pass the port explicitly:
+## 2. Toggle The LED Directly
 
-```sh
-frothy --port /dev/tty.usbserial-XXXX doctor
-```
-
-Then connect:
-
-```sh
-frothy --port /dev/tty.usbserial-XXXX connect
-```
-
-## Configure The Pin
-
-Use the board-provided pin name instead of the raw GPIO number:
+Send these lines one at a time (**Run Line** in the browser editor, or Enter at the prompt):
 
 ```frothy
-gpio.mode: $led_builtin, 1
-```
-
-Then drive it by hand:
-
-```frothy
-gpio.high: $led_builtin
+led.on:
 wait: 200
-gpio.low: $led_builtin
+led.off:
 ```
 
-If the LED does not change, stop here. Check the board, the port, and whether
-your board's built-in LED is active-high or active-low. Do not hide a wiring
-or board-selection problem inside a larger definition.
+If the LED does not change, check [Boards](/boards/) for your board's `$led_builtin` setting before continuing.
 
-## Define A Pulse
+## 3. Start A Live Periodic Event
 
-At the prompt, define one small word:
+Define a top-level slot for the interval, a `tick` word, and a starter word that registers an `every` event:
 
 ```frothy
-to pulse with pin, delay [
-  gpio.high: pin;
-  wait: delay;
-  gpio.low: pin;
-  wait: delay
+delay is 400
+
+to tick [
+  led.toggle:
+]
+
+to blink.start [
+  every delay [ tick: ]
+]
+
+blink.start:
+```
+
+The LED blinks every 400 ms while the prompt stays open.
+
+## 4. Redefine `tick` While It Runs
+
+Without stopping the timer or resetting the board, send a new `tick` definition that double-pulses the LED and prints the uptime:
+
+```frothy
+to tick [
+  led.toggle:
+  wait: 40
+  led.toggle:
+  print.value: "ms", millis:
 ]
 ```
 
-Call it once:
+Every top-level name resolves through a stable slot. The active `every` event picks up the new `tick` definition on its next pass.
+
+## 5. Inspect And Save
+
+Ask the board what it currently holds:
 
 ```frothy
-pulse: $led_builtin, 120
-```
-
-You should see the LED turn on briefly, then turn off.
-
-If the word is wrong, redefine the same name. You do not need to restart the
-session.
-
-## Build A Blink Word
-
-Now define a repeated blink:
-
-```frothy
-to blink-pin with pin [
-  repeat 3 [
-    pulse: pin, 120
-  ]
-]
-```
-
-Run it:
-
-```frothy
-blink-pin: $led_builtin
-```
-
-The important part is not the blink. The important part is that `blink-pin` lives
-in the current device image. You can inspect it and change it without reflashing
-the board.
-
-## Redefine It Live
-
-Change the timing:
-
-```frothy
-to blink-pin with pin [
-  repeat 5 [
-    pulse: pin, 50
-  ]
-]
-```
-
-Call the same name again:
-
-```frothy
-blink-pin: $led_builtin
-```
-
-The top-level slot named `blink-pin` stayed stable. Its current value changed. Any
-later call resolves through that same slot and sees the new behavior.
-
-Inspect it:
-
-```frothy
-see blink-pin
+see tick
 words
+events
 ```
 
-`see` shows the source the running image currently holds for a word, and
-`words` lists everything defined — not what you remember typing ten minutes ago.
-
-## Put It On Boot
-
-If you want the board to blink after restore, bind `boot` to a small setup
-word:
+Stop the event with `cancel every 400`. To run the blink automatically after power-on, register it in `boot` and run `save`:
 
 ```frothy
-to boot [
-  gpio.mode: $led_builtin, 1;
-  blink-pin: $led_builtin
-]
-```
-
-Use `boot` for work that must happen at start: open handles, set pin modes,
-and register events. An event keeps the prompt available while it runs. A
-`forever` loop in `boot` keeps the prompt closed until you press Ctrl-C. Use an
-event, not a loop in `boot`, when you can.
-
-## Save Or Reset
-
-When you want the overlay image to survive a reboot:
-
-```frothy
+to boot [ blink.start: ]
 save
 ```
 
-If you want to return to the base image:
-
-```frothy
-dangerous.wipe
-```
-
-Use `dangerous.wipe` intentionally. It clears the saved overlay and the live
-overlay state.
+To erase the saved overlay later and return to the base image, run `dangerous.wipe` at the prompt.
