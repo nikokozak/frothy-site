@@ -1,37 +1,26 @@
 {{ define "main" }}
-<div class="docs-shell">
-  {{ partial "docs-sidebar" . }}
+<main class="raw-main">
+  <div class="crumb"><a href="{{ "/" | relURL }}">Home</a> / {{ .Title }}</div>
+  <h1 class="raw-h1">{{ .Title }}</h1>
+  {{ with .Description }}<p class="raw-tagline">{{ . }}</p>{{ end }}
+  <hr>
 
-  <main class="docs-main">
-    <div class="crumb">
-      <a href="{{ "/" | relURL }}">Home</a>
-      <span>/</span>
-      <span>{{ .Title }}</span>
-    </div>
+  {{ if .Content }}
+  <div class="content">
+    {{ .Content }}
+  </div>
+  {{ end }}
 
-    <h1 class="doc-h1">{{ .Title }}</h1>
-    {{ with .Description }}<p class="doc-lede">{{ . }}</p>{{ end }}
-    <hr class="doc-rule">
-
-    {{ if .Content }}
-    <div class="content">
-      {{ .Content }}
-    </div>
+  {{ $pages := where .RegularPages.ByWeight "Params.hidden" "!=" true }}
+  {{ if and (ne .Section "guide") (ne .Section "reference") $pages }}
+  <ul class="section-list">
+    {{ range $pages }}
+    <li>
+      <a href="{{ .RelPermalink }}"><strong>{{ .Title }}</strong></a>
+      {{ with or .Description .Summary }} — {{ . }}{{ end }}
+    </li>
     {{ end }}
-
-    {{ $pages := where .RegularPages.ByWeight "Params.hidden" "!=" true }}
-    {{ if and (ne .Section "guide") (ne .Section "reference") $pages }}
-    <ul class="section-list">
-      {{ range $pages }}
-      <li>
-        <a href="{{ .RelPermalink }}"><strong>{{ .Title }}</strong></a>
-        {{ with or .Description .Summary }} — <span>{{ . }}</span>{{ end }}
-      </li>
-      {{ end }}
-    </ul>
-    {{ end }}
-  </main>
-
-  {{ partial "docs-toc" . }}
-</div>
+  </ul>
+  {{ end }}
+</main>
 {{ end }}

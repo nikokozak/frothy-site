@@ -28,58 +28,41 @@
   </main>
 </div>
 {{ else }}
-<div class="docs-shell">
-  {{ partial "docs-sidebar" . }}
+<main class="raw-main{{ if $isRef }} reference-page{{ end }}">
+  <div class="crumb">
+    <a href="{{ "/" | relURL }}">Home</a>
+    {{- if and .FirstSection (ne .FirstSection.Kind "home") }}
+      / <a href="{{ .FirstSection.RelPermalink }}">{{ .FirstSection.Title }}</a>
+    {{- end }}
+    / {{ .Title }}
+  </div>
 
-  <main class="docs-main{{ if $isRef }} reference-page{{ end }}">
-    <div class="crumb">
-      <a href="{{ "/" | relURL }}">Home</a>
-      {{- if and .FirstSection (ne .FirstSection.Kind "home") }}
-        <span>/</span>
-        <a href="{{ .FirstSection.RelPermalink }}">{{ .FirstSection.Title }}</a>
-      {{- end }}
-      <span>/</span>
-      <span>{{ .Title }}</span>
-    </div>
+  <h1 class="raw-h1">{{ .Title }}</h1>
+  {{ with .Description }}<p class="raw-tagline">{{ . }}</p>{{ end }}
+  <hr>
 
-    <h1 class="doc-h1">{{ .Title }}</h1>
-    {{ with .Description }}<p class="doc-lede">{{ . }}</p>{{ end }}
-    <hr class="doc-rule">
+  <div class="content">
+    {{ .Content }}
+  </div>
 
-    <div class="content">
-      {{ .Content }}
-    </div>
-
-    {{ $section := .Parent }}
-    {{ $prev := false }}{{ $next := false }}
-    {{ if and $section (ne $section.Kind "home") (ne $section.RelPermalink "/reference/") }}
-      {{ $sib := where $section.RegularPages.ByWeight "Params.hidden" "!=" true }}
-      {{ range $i, $p := $sib }}
-        {{ if eq $p.RelPermalink $.RelPermalink }}
-          {{ if gt $i 0 }}{{ $prev = index $sib (sub $i 1) }}{{ end }}
-          {{ if lt (add $i 1) (len $sib) }}{{ $next = index $sib (add $i 1) }}{{ end }}
-        {{ end }}
+  {{ $section := .Parent }}
+  {{ $prev := false }}{{ $next := false }}
+  {{ if and $section (ne $section.Kind "home") (ne $section.RelPermalink "/reference/") }}
+    {{ $sib := where $section.RegularPages.ByWeight "Params.hidden" "!=" true }}
+    {{ range $i, $p := $sib }}
+      {{ if eq $p.RelPermalink $.RelPermalink }}
+        {{ if gt $i 0 }}{{ $prev = index $sib (sub $i 1) }}{{ end }}
+        {{ if lt (add $i 1) (len $sib) }}{{ $next = index $sib (add $i 1) }}{{ end }}
       {{ end }}
     {{ end }}
-    {{ if or $prev $next }}
-    <nav class="doc-pager" aria-label="Adjacent pages">
-      {{ with $prev }}
-      <a class="pager-link prev" href="{{ .RelPermalink }}">
-        <span class="pager-dir">← Previous</span>
-        <span class="pager-title">{{ .Title }}</span>
-      </a>
-      {{ else }}<span></span>{{ end }}
-      {{ with $next }}
-      <a class="pager-link next" href="{{ .RelPermalink }}">
-        <span class="pager-dir">Next →</span>
-        <span class="pager-title">{{ .Title }}</span>
-      </a>
-      {{ else }}<span></span>{{ end }}
-    </nav>
-    {{ end }}
-  </main>
-
-  {{ partial "docs-toc" . }}
-</div>
+  {{ end }}
+  {{ if or $prev $next }}
+  <hr>
+  <nav class="raw-pager" aria-label="Adjacent pages">
+    {{ with $prev }}<span>Previous: <a href="{{ .RelPermalink }}">{{ .Title }}</a></span>{{ else }}<span></span>{{ end }}
+    {{ with $next }}<span>Next: <a href="{{ .RelPermalink }}">{{ .Title }}</a></span>{{ else }}<span></span>{{ end }}
+  </nav>
+  {{ end }}
+</main>
 {{ end }}
 {{ end }}

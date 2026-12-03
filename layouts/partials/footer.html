@@ -1,38 +1,4 @@
-<footer class="site-foot">
-  <div class="site-foot-in">
-    <div class="foot-about">
-      <div class="foot-brand">{{ partial "mascot" 20 }} <span>Frothy</span></div>
-      <p class="foot-desc">A live lexical language and bytecode runtime for ESP32 and RP2040 microcontrollers.</p>
-      <p class="foot-meta">{{ .Site.Params.frothyRelease }} · MIT License · Nikolai Kozak</p>
-    </div>
-
-    <div class="foot-col">
-      <div class="foot-h">Manual</div>
-      <a href="{{ "start/" | relURL }}">Start</a>
-      <a href="{{ "reference/language/" | relURL }}">Language</a>
-      <a href="{{ "reference/device/image-and-persistence/" | relURL }}">Image and Persistence</a>
-      <a href="{{ "reference/device/interactive-profile/" | relURL }}">Prompt and Recovery</a>
-      <a href="{{ "what-makes-frothy-different/" | relURL }}">Design and Tradeoffs</a>
-    </div>
-
-    <div class="foot-col">
-      <div class="foot-h">Reference</div>
-      <a href="{{ "reference/words/" | relURL }}">Word Catalog</a>
-      <a href="{{ "errors/" | relURL }}">Error Codes</a>
-      <a href="{{ "reference/modules/" | relURL }}">Modules</a>
-      <a href="{{ "boards/" | relURL }}">Boards</a>
-      <a href="{{ "limits/" | relURL }}">Limits</a>
-    </div>
-
-    <div class="foot-col">
-      <div class="foot-h">Tools and Machines</div>
-      <a href="https://app.frothy.dev/flash">Browser Flasher ↗</a>
-      <a href="https://app.frothy.dev/editor">Browser Editor ↗</a>
-      <a href="{{ "agent-guide/" | relURL }}">Agent and MCP Guide</a>
-      <a href="{{ "llms.txt" | relURL }}">llms.txt</a>
-      <a href="{{ "llms-full.txt" | relURL }}">llms-full.txt</a>
-      <a href="https://github.com/nikokozak/frothy" rel="noopener">GitHub ↗</a>
-      <a href="{{ "contact/" | relURL }}">Contact</a>
-    </div>
-  </div>
+<footer class="raw-foot">
+  <hr>
+  <p>Frothy {{ .Site.Params.frothyRelease }} · MIT License · Nikolai Kozak · <a href="https://github.com/nikokozak/frothy" rel="noopener">GitHub</a> · <a href="{{ "llms.txt" | relURL }}">llms.txt</a> · <a href="{{ "contact/" | relURL }}">Contact</a></p>
 </footer>

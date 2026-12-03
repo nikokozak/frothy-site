@@ -27,63 +27,19 @@
     </symbol>
   </svg>
 
-  {{- $cur := .Section -}}
-  {{- $rel := .RelPermalink -}}
-  {{- if hasPrefix $rel "/start/" }}{{ $cur = "start" }}{{ end -}}
-  {{- if hasPrefix $rel "/agent-guide/" }}{{ $cur = "agents" }}{{ end -}}
-  {{- if or (eq $rel "/reference/language/") (hasPrefix $rel "/reference/device/") (hasPrefix $rel "/reference/ffi/") (hasPrefix $rel "/reference/toolchain/") (eq $rel "/what-makes-frothy-different/") (eq $rel "/coming-from-arduino/") (eq $rel "/reference/porting/") }}{{ $cur = "guide" }}{{ end -}}
-  {{- if or (eq $rel "/reference/") (eq $rel "/reference/words/") (eq $rel "/errors/") (eq $rel "/limits/") (eq $rel "/boards/") (hasPrefix $rel "/reference/modules/") }}{{ $cur = "reference" }}{{ end -}}
-
   <a class="skip-link" href="#main-content">Skip to content</a>
 
-  <header class="site-head">
-    <div class="site-head-in">
-      <a href="{{ "/" | relURL }}" class="site-brand">
-        {{ partial "mascot" 22 }}
-        <span class="site-wordmark">Frothy</span>
-        <span class="site-ver">{{ .Site.Params.frothyRelease }}</span>
-      </a>
+  <div class="raw-layout">
+    {{ partial "docs-sidebar" . }}
 
-      <nav class="site-nav" aria-label="Primary">
-        <a href="{{ "start/" | relURL }}"{{ if eq $cur "start" }} class="active"{{ end }}>Start</a>
-        <a href="{{ "guide/" | relURL }}"{{ if eq $cur "guide" }} class="active"{{ end }}>Manual</a>
-        <a href="{{ "reference/" | relURL }}"{{ if eq $cur "reference" }} class="active"{{ end }}>Reference</a>
-        <a href="{{ "agent-guide/" | relURL }}"{{ if eq $cur "agents" }} class="active"{{ end }}>Agents</a>
-        <a href="{{ "tutorials/" | relURL }}"{{ if eq $cur "tutorials" }} class="active"{{ end }}>Examples</a>
-      </nav>
-
-      <div class="site-tools">
-        <a class="tool-link" href="https://app.frothy.dev/flash">Flasher ↗</a>
-        <a class="tool-link" href="https://app.frothy.dev/editor">Editor ↗</a>
-        <a class="tool-link tool-link--src" href="https://github.com/nikokozak/frothy" rel="noopener">GitHub ↗</a>
-        <button class="head-btn head-search" type="button" data-search-open aria-haspopup="dialog" aria-controls="site-search-dialog">
-          <span>Search</span><kbd>/</kbd>
-        </button>
-        <button class="head-btn head-theme" type="button" onclick="toggleTheme()" aria-label="Switch color theme" data-theme-toggle>Dark</button>
+    <div class="raw-column">
+      <div id="main-content">
+        {{- block "main" . }}{{- end }}
       </div>
-
-      <details class="site-menu">
-        <summary>Menu</summary>
-        <nav class="site-menu-panel" aria-label="Mobile navigation">
-          <a href="{{ "start/" | relURL }}"{{ if eq $cur "start" }} class="active"{{ end }}>Start</a>
-          <a href="{{ "guide/" | relURL }}"{{ if eq $cur "guide" }} class="active"{{ end }}>Manual</a>
-          <a href="{{ "reference/" | relURL }}"{{ if eq $cur "reference" }} class="active"{{ end }}>Reference</a>
-          <a href="{{ "agent-guide/" | relURL }}"{{ if eq $cur "agents" }} class="active"{{ end }}>Agents</a>
-          <a href="{{ "tutorials/" | relURL }}"{{ if eq $cur "tutorials" }} class="active"{{ end }}>Examples</a>
-          <hr>
-          <a href="https://app.frothy.dev/flash">Flasher ↗</a>
-          <a href="https://app.frothy.dev/editor">Editor ↗</a>
-          <a href="https://github.com/nikokozak/frothy" rel="noopener">GitHub ↗</a>
-        </nav>
-      </details>
+      {{ partial "footer" . }}
     </div>
-  </header>
-
-  <div id="main-content" class="site-body">
-    {{- block "main" . }}{{- end }}
   </div>
 
-  {{ partial "footer" . }}
   {{ partial "search.html" . }}
 
   <script>
@@ -93,7 +49,7 @@
     function paintThemeLabel() {
       var b = document.querySelector('[data-theme-toggle]');
       if (!b) return;
-      b.textContent = currentTheme() === 'dark' ? 'Light' : 'Dark';
+      b.textContent = currentTheme() === 'dark' ? 'Light mode' : 'Dark mode';
     }
     function toggleTheme() {
       if (currentTheme() === 'dark') {

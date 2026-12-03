@@ -4,79 +4,94 @@
 {{- $ffi := .Site.GetPage "/reference/ffi" -}}
 {{- $tutorials := .Site.GetPage "/tutorials" -}}
 
-<aside class="docs-side" aria-label="Documentation navigation">
-  <details class="side-drawer" open>
-    <summary class="side-drawer-toggle">Contents</summary>
-    <div class="side-groups">
+<aside class="docs-side raw-rail" aria-label="Site navigation">
+  <div class="rail-brand">
+    <a href="{{ "/" | relURL }}" class="rail-logo" title="Frothy home">
+      {{ partial "mascot" 42 }}
+    </a>
+    <div class="rail-title"><a href="{{ "/" | relURL }}">Frothy</a></div>
+    <div class="rail-ver">{{ .Site.Params.frothyRelease }}</div>
+  </div>
 
-      <div class="side-group">
-        <div class="side-h">Start</div>
-        <a class="side-link{{ if eq $cur "/start/" }} active{{ end }}" href="{{ "start/" | relURL }}">Get Started</a>
-        <a class="side-link{{ if eq $cur "/boards/" }} active{{ end }}" href="{{ "boards/" | relURL }}">Supported Boards</a>
-        <a class="side-link{{ if eq $cur "/coming-from-arduino/" }} active{{ end }}" href="{{ "coming-from-arduino/" | relURL }}">Coming from Arduino</a>
+  <details class="rail-drawer" open>
+    <summary class="rail-toggle">Navigation</summary>
+    <nav class="rail-nav">
+      <div class="rail-sec">
+        <a{{ if eq $cur "/" }} class="cur"{{ end }} href="{{ "/" | relURL }}">Home</a>
+        <a{{ if eq $cur "/start/" }} class="cur"{{ end }} href="{{ "start/" | relURL }}">Get Started</a>
+        <a{{ if eq $cur "/boards/" }} class="cur"{{ end }} href="{{ "boards/" | relURL }}">Boards (7)</a>
+        <a{{ if eq $cur "/coming-from-arduino/" }} class="cur"{{ end }} href="{{ "coming-from-arduino/" | relURL }}">From Arduino</a>
       </div>
 
-      <div class="side-group">
-        <div class="side-h">Manual</div>
-        <a class="side-link{{ if eq $cur "/guide/" }} active{{ end }}" href="{{ "guide/" | relURL }}">Manual Overview</a>
-        <a class="side-link{{ if eq $cur "/reference/language/" }} active{{ end }}" href="{{ "reference/language/" | relURL }}">The Frothy Language</a>
-        <a class="side-link{{ if eq $cur "/reference/device/image-and-persistence/" }} active{{ end }}" href="{{ "reference/device/image-and-persistence/" | relURL }}">Image and Persistence</a>
-        <a class="side-link{{ if eq $cur "/reference/device/interactive-profile/" }} active{{ end }}" href="{{ "reference/device/interactive-profile/" | relURL }}">Prompt, Errors, and Recovery</a>
-        <a class="side-link{{ if eq $cur "/what-makes-frothy-different/" }} active{{ end }}" href="{{ "what-makes-frothy-different/" | relURL }}">Design and Tradeoffs</a>
-        <a class="side-link{{ if eq $cur "/reference/porting/" }} active{{ end }}" href="{{ "reference/porting/" | relURL }}">Porting to New Boards</a>
+      <div class="rail-sec">
+        <div class="rail-h">Manual</div>
+        <a{{ if eq $cur "/guide/" }} class="cur"{{ end }} href="{{ "guide/" | relURL }}">Overview</a>
+        <a{{ if eq $cur "/reference/language/" }} class="cur"{{ end }} href="{{ "reference/language/" | relURL }}">Language</a>
+        <a{{ if eq $cur "/reference/device/image-and-persistence/" }} class="cur"{{ end }} href="{{ "reference/device/image-and-persistence/" | relURL }}">Persistence</a>
+        <a{{ if eq $cur "/reference/device/interactive-profile/" }} class="cur"{{ end }} href="{{ "reference/device/interactive-profile/" | relURL }}">Prompt &amp; Errors</a>
+        <a{{ if eq $cur "/what-makes-frothy-different/" }} class="cur"{{ end }} href="{{ "what-makes-frothy-different/" | relURL }}">Design</a>
+        <a{{ if eq $cur "/reference/porting/" }} class="cur"{{ end }} href="{{ "reference/porting/" | relURL }}">Porting</a>
       </div>
 
-      <div class="side-group">
-        <div class="side-h">Reference</div>
-        <a class="side-link{{ if eq $cur "/reference/" }} active{{ end }}" href="{{ "reference/" | relURL }}">Reference Overview</a>
-        <a class="side-link{{ if eq $cur "/reference/words/" }} active{{ end }}" href="{{ "reference/words/" | relURL }}">Word Catalog</a>
-        <a class="side-link{{ if eq $cur "/errors/" }} active{{ end }}" href="{{ "errors/" | relURL }}">Error and Notice Codes</a>
-        <a class="side-link{{ if eq $cur "/limits/" }} active{{ end }}" href="{{ "limits/" | relURL }}">Limits</a>
-        <a class="side-link{{ if eq $cur "/reference/modules/" }} active{{ end }}" href="{{ "reference/modules/" | relURL }}">Hardware Modules</a>
+      <div class="rail-sec">
+        <div class="rail-h">Reference</div>
+        <a{{ if eq $cur "/reference/" }} class="cur"{{ end }} href="{{ "reference/" | relURL }}">Index</a>
+        <a{{ if eq $cur "/reference/words/" }} class="cur"{{ end }} href="{{ "reference/words/" | relURL }}">Word Catalog</a>
+        <a{{ if eq $cur "/errors/" }} class="cur"{{ end }} href="{{ "errors/" | relURL }}">Error Codes</a>
+        <a{{ if eq $cur "/limits/" }} class="cur"{{ end }} href="{{ "limits/" | relURL }}">Limits</a>
+        <a{{ if eq $cur "/reference/modules/" }} class="cur"{{ end }} href="{{ "reference/modules/" | relURL }}">Modules</a>
         {{- if hasPrefix $cur "/reference/modules/" }}
-        <div class="side-sub">
+        <div class="rail-sub">
           {{- range $modules.RegularPages.ByWeight }}
-          <a class="side-link side-link--sub{{ if eq .RelPermalink $cur }} active{{ end }}" href="{{ .RelPermalink }}">{{ .Title }}</a>
+          <a{{ if eq .RelPermalink $cur }} class="cur"{{ end }} href="{{ .RelPermalink }}">{{ .Title }}</a>
           {{- end }}
         </div>
         {{- end }}
-      </div>
-
-      <div class="side-group">
-        <div class="side-h">Toolchain &amp; Extending</div>
-        <a class="side-link{{ if eq $cur "/reference/toolchain/" }} active{{ end }}" href="{{ "reference/toolchain/" | relURL }}">Toolchain Overview</a>
-        {{- range $toolchain.RegularPages.ByWeight }}
-        <a class="side-link side-link--sub{{ if eq .RelPermalink $cur }} active{{ end }}" href="{{ .RelPermalink }}">{{ .Title }}</a>
+        <a{{ if eq $cur "/reference/toolchain/" }} class="cur"{{ end }} href="{{ "reference/toolchain/" | relURL }}">CLI &amp; Editor</a>
+        {{- if hasPrefix $cur "/reference/toolchain/" }}
+        <div class="rail-sub">
+          {{- range $toolchain.RegularPages.ByWeight }}
+          <a{{ if eq .RelPermalink $cur }} class="cur"{{ end }} href="{{ .RelPermalink }}">{{ .Title }}</a>
+          {{- end }}
+        </div>
         {{- end }}
-        <a class="side-link{{ if eq $cur "/reference/ffi/" }} active{{ end }}" href="{{ "reference/ffi/" | relURL }}">Libraries and C Words</a>
+        <a{{ if eq $cur "/reference/ffi/" }} class="cur"{{ end }} href="{{ "reference/ffi/" | relURL }}">Libraries &amp; C</a>
         {{- if hasPrefix $cur "/reference/ffi/" }}
-        <div class="side-sub">
+        <div class="rail-sub">
           {{- range $ffi.RegularPages.ByWeight }}
-          <a class="side-link side-link--sub{{ if eq .RelPermalink $cur }} active{{ end }}" href="{{ .RelPermalink }}">{{ .Title }}</a>
+          <a{{ if eq .RelPermalink $cur }} class="cur"{{ end }} href="{{ .RelPermalink }}">{{ .Title }}</a>
           {{- end }}
         </div>
         {{- end }}
       </div>
 
-      <div class="side-group">
-        <div class="side-h">AI &amp; Agents</div>
-        <a class="side-link{{ if eq $cur "/agent-guide/" }} active{{ end }}" href="{{ "agent-guide/" | relURL }}">Agent and MCP Guide</a>
-        <a class="side-link" href="{{ "llms.txt" | relURL }}">llms.txt</a>
-        <a class="side-link" href="{{ "llms-full.txt" | relURL }}">llms-full.txt</a>
-      </div>
-
-      <div class="side-group">
-        <div class="side-h">Examples</div>
-        <a class="side-link{{ if eq $cur "/tutorials/" }} active{{ end }}" href="{{ "tutorials/" | relURL }}">All Examples</a>
+      <div class="rail-sec">
+        <div class="rail-h">Agents &amp; Examples</div>
+        <a{{ if eq $cur "/agent-guide/" }} class="cur"{{ end }} href="{{ "agent-guide/" | relURL }}">Agent &amp; MCP</a>
+        <a href="{{ "llms.txt" | relURL }}">llms.txt</a>
+        <a href="{{ "llms-full.txt" | relURL }}">llms-full.txt</a>
+        <a{{ if eq $cur "/tutorials/" }} class="cur"{{ end }} href="{{ "tutorials/" | relURL }}">Examples</a>
         {{- if hasPrefix $cur "/tutorials/" }}
-        <div class="side-sub">
+        <div class="rail-sub">
           {{- range where $tutorials.RegularPages.ByWeight "Params.hidden" "!=" true }}
-          <a class="side-link side-link--sub{{ if eq .RelPermalink $cur }} active{{ end }}" href="{{ .RelPermalink }}">{{ .Title }}</a>
+          <a{{ if eq .RelPermalink $cur }} class="cur"{{ end }} href="{{ .RelPermalink }}">{{ .Title }}</a>
           {{- end }}
         </div>
         {{- end }}
       </div>
 
-    </div>
+      <div class="rail-sec">
+        <div class="rail-h">Tools</div>
+        <a href="https://app.frothy.dev/flash">Flasher ↗</a>
+        <a href="https://app.frothy.dev/editor">Editor ↗</a>
+        <a href="https://github.com/nikokozak/frothy" rel="noopener">GitHub ↗</a>
+        <a{{ if eq $cur "/contact/" }} class="cur"{{ end }} href="{{ "contact/" | relURL }}">Contact</a>
+      </div>
+
+      <div class="rail-sec rail-controls">
+        <button class="rail-btn" type="button" data-search-open aria-haspopup="dialog" aria-controls="site-search-dialog">Search (/)</button>
+        <button class="rail-btn" type="button" onclick="toggleTheme()" data-theme-toggle>Dark mode</button>
+      </div>
+    </nav>
   </details>
 </aside>

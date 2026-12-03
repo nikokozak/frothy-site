@@ -1,32 +1,18 @@
 {{ define "main" }}
-<main class="home-sheet">
+<main class="raw-main">
 
-  <section class="home-intro">
-    <p class="mono-kicker">LIVE EMBEDDED LANGUAGE · ESP32 &amp; RP2040 · {{ .Site.Params.frothyRelease }}</p>
-    <h1 class="home-h1">A live language that runs on the microcontroller.</h1>
-    <p class="home-lede">Frothy puts its parser, bytecode compiler, and symbol table inside the board. You send source over USB serial, redefine running code without resetting hardware state, inspect active definitions with <code>see</code>, and commit the overlay to flash with <code>save</code>.</p>
-    <p class="home-sub">Start from a desktop browser with no local install, use any serial terminal, or pair a local AI agent that tunes slots and proposes live RAM candidates while you judge the hardware.</p>
+  <h1 class="raw-h1">Frothy</h1>
+  <p class="raw-tagline">A live lexical language and bytecode runtime for ESP32 and RP2040 microcontrollers ({{ .Site.Params.frothyRelease }}).</p>
 
-    <div class="home-actions">
-      <a class="act act--primary" href="{{ "start/" | relURL }}">Get started</a>
-      <a class="act" href="https://app.frothy.dev/editor">Open browser editor ↗</a>
-      <a class="act" href="{{ "reference/language/" | relURL }}">Read the language manual</a>
-      <a class="act" href="{{ "agent-guide/" | relURL }}">Agent and MCP guide</a>
-    </div>
-  </section>
+  <p>Frothy puts its parser, bytecode compiler, and symbol table inside the board. You send source over USB serial, redefine running words without resetting hardware state, inspect active definitions with <code>see</code>, and commit the overlay to flash with <code>save</code>.</p>
 
-  <section class="home-sec" id="session">
-    <div class="sec-head">
-      <span class="sec-num">01</span>
-      <h2>Live redefinition on a running board</h2>
-    </div>
-    <div class="transcript-grid">
-      <div class="code-frame">
-        <div class="code-frame-bar">
-          <span>serial session · 115200 8N1</span>
-          <span>no compile · no upload · no reset</span>
-        </div>
-<pre class="transcript"><code class="language-frothy">-- Define a slot and start a periodic event.
+  <p>Use Frothy from a desktop browser with no local install, from any serial terminal, or alongside a local AI agent that adjusts integer slots and proposes live RAM candidates while you judge the hardware. Start here: <a href="{{ "start/" | relURL }}">Get started</a> · <a href="https://app.frothy.dev/editor">Open browser editor ↗</a> · <a href="{{ "reference/language/" | relURL }}">Language manual</a> · <a href="{{ "agent-guide/" | relURL }}">Agent and MCP guide</a>.</p>
+
+  <hr>
+
+  <h2 id="session">Live Redefinition On A Running Board</h2>
+
+<pre><code class="language-frothy">-- Define a slot and start a periodic timer event.
 rate is 400
 to tick [ led.toggle: ]
 to blink.start [ every rate [ tick: ] ]
@@ -41,181 +27,85 @@ to tick [
 -- Ask the board what it runs, then commit to flash.
 see tick
 save</code></pre>
-      </div>
-      <div class="transcript-notes">
-        <dl class="plain-dl">
-          <dt>1. Start the hardware loop</dt>
-          <dd><code>blink.start:</code> registers a cooperative timer event. The serial prompt stays open while the LED blinks.</dd>
-          <dt>2. Change logic while it runs</dt>
-          <dd>Every top-level name occupies a stable slot. When you redefine <code>tick</code>, the active timer resolves the new body on its next call. State stays intact.</dd>
-          <dt>3. Inspect and persist</dt>
-          <dd><code>see tick</code> prints the definition back from the board with its parameter names. <code>save</code> writes the overlay atomically to A/B flash with no restart.</dd>
-        </dl>
-      </div>
-    </div>
-  </section>
 
-  <section class="home-sec" id="capabilities">
-    <div class="sec-head">
-      <span class="sec-num">02</span>
-      <h2>What Frothy makes direct that compile-and-upload tools make hard</h2>
-    </div>
-    <div class="cap-grid">
-      <article class="cap-item">
-        <h3>1. Edit behavior without stopping the hardware</h3>
-        <p>In a compiled workflow, every logic edit resets RAM, drops scores, halts audio, or re-homes motors. In Frothy, redefining a word updates its slot in place while events and state keep running.</p>
-<pre><code class="language-frothy">-- Swap synthesis logic while the sequence plays:
-to synth-voice with step, env [
+  <ul>
+    <li><code>blink.start:</code> registers a cooperative timer event while the serial prompt stays open.</li>
+    <li>Every top-level name binds through a stable slot. Redefining <code>tick</code> updates the active timer at its next call with no compile, no upload, and no reset.</li>
+    <li><code>see tick</code> returns the definition and parameter names directly from the board. <code>save</code> writes the overlay atomically to A/B flash with no restart.</li>
+  </ul>
+
+  <hr>
+
+  <h2 id="capabilities">What Frothy Makes Direct That Compile-And-Upload Tools Make Hard</h2>
+
+  <h3>1. Edit running behavior without resetting state</h3>
+  <p>In a compiled workflow, every logic edit resets RAM, clears state, stops sound, or drops motion position. In Frothy, redefining a word updates its slot in place while events and state keep running.</p>
+<pre><code class="language-frothy">to synth-voice with step, env [
   (env &gt;&gt; 1) + ((step &amp; 1) * accent)
 ]</code></pre>
-      </article>
 
-      <article class="cap-item">
-        <h3>2. Tune slots and plot signals with no protocol code</h3>
-        <p>Every top-level name is already a live slot on the board. In the <a href="https://app.frothy.dev/editor">browser editor</a>, select <strong>Tune</strong> on any integer binding for a live RAM slider, or select <strong>Plot</strong> on <code>print.value:</code> to chart up to four signals.</p>
+  <h3>2. Tune slots and plot signals with no serial protocol code</h3>
+  <p>Every top-level binding is already a live slot. In the <a href="https://app.frothy.dev/editor">browser editor</a>, select <strong>Tune</strong> on an integer binding for a RAM slider, or select <strong>Plot</strong> on <code>print.value:</code> to chart up to four signals.</p>
 <pre><code class="language-frothy">cutoff is 4500
-to sample [
-  print.value: "light", (adc.read: $a0)
-]</code></pre>
-      </article>
+to sample [ print.value: "light", (adc.read: $a0) ]</code></pre>
 
-      <article class="cap-item">
-        <h3>3. Audition AI-proposed code live in RAM</h3>
-        <p>Pair a local CLI or MCP agent with the editor via a one-time token. The agent reads live state, tunes controls, and stages <strong>Candidate B</strong>. You alternate A and B while timers and Plot run. The browser blocks flash and wipe commands on agent requests.</p>
+  <h3>3. Audition AI-proposed code live in RAM while flash stays protected</h3>
+  <p>Pair a local CLI or MCP agent via a project-scoped token. The agent reads live state, tunes controls, and stages <strong>Candidate B</strong>. You alternate A and B in RAM while timers and Plot stay live. The editor blocks <code>save</code>, <code>restore</code>, and wipe commands on agent requests.</p>
 <pre><code class="language-sh">node tools/frothy-agent/frothy-agent.mjs observe
 node tools/frothy-agent/frothy-agent.mjs set-control cutoff 5200
 node tools/frothy-agent/frothy-agent.mjs propose --summary "Tighter pulse" --form '...'</code></pre>
-      </article>
 
-      <article class="cap-item">
-        <h3>4. Inspect a deployed board months later</h3>
-        <p>Plug any serial terminal into a board running Frothy. Ask <code>words</code>, <code>see</code>, <code>status</code>, <code>mem</code>, and <code>events</code>. The board answers with its active vocabulary, definitions, table usage, and registered timers.</p>
-<pre><code class="language-frothy">words
-see boot
-mem code
-events</code></pre>
-      </article>
-    </div>
-    <p class="sec-foot-link">See a complete worked walkthrough in <a href="{{ "tutorials/live-tuning-and-agent-audition/" | relURL }}">Live tuning and AI candidate audition</a>.</p>
-  </section>
+  <h3>4. Inspect a deployed board months later</h3>
+  <p>Plug any serial terminal at <code>115200 8N1</code> into a running board. Ask <code>words</code>, <code>see boot</code>, <code>status</code>, <code>mem</code>, and <code>events</code>. The board reports its own vocabulary, definitions, table usage, and active timers.</p>
 
-  <section class="home-sec" id="architecture">
-    <div class="sec-head">
-      <span class="sec-num">03</span>
-      <h2>How the runtime and agent bridge work</h2>
-    </div>
-    <p class="sec-intro">Frothy separates transient experimentation in RAM from durable state in flash. Both human tools and AI agents talk to the same serial contract.</p>
-    {{ partial "diagram-architecture" . }}
-    {{ partial "diagram-agent-loop" . }}
-  </section>
+  <p>Full walkthrough: <a href="{{ "tutorials/live-tuning-and-agent-audition/" | relURL }}">Live tuning and AI candidate audition</a>.</p>
 
-  <section class="home-sec" id="start">
-    <div class="sec-head">
-      <span class="sec-num">04</span>
-      <h2>Start in three steps</h2>
-    </div>
-    <p class="sec-intro">Choose the browser workflow for zero local setup, or install the CLI for terminal sessions, local <code>.fr</code> files, and VS Code. Both paths drive the same board prompt.</p>
-    <div class="track-grid">
-      <div class="track-box">
-        <div class="track-head">Track A · Browser (no local install)</div>
-        <ol class="track-steps">
-          <li>Plug in one of the seven <a href="{{ "boards/" | relURL }}">supported ESP32 or RP2040 boards</a> over a USB data cable.</li>
-          <li>Open the <a href="https://app.frothy.dev/flash">browser flasher ↗</a> in desktop Chrome, Edge, or Opera and flash Frothy.</li>
-          <li>Open the <a href="https://app.frothy.dev/editor">browser editor ↗</a>, connect to the board, run a form, and redefine it live.</li>
-        </ol>
-        <p class="track-foot"><a href="{{ "start/" | relURL }}">Full 5-minute start guide →</a></p>
-      </div>
-      <div class="track-box">
-        <div class="track-head">Track B · Terminal, CLI, and VS Code</div>
+  <hr>
+
+  <h2 id="architecture">Runtime Architecture And Agent Relay</h2>
+
+  {{ partial "diagram-architecture" . }}
+  {{ partial "diagram-agent-loop" . }}
+
+  <hr>
+
+  <h2 id="start">Start</h2>
+
+  <p><strong>Browser path (no local install, Chrome / Edge / Opera):</strong></p>
+  <ol>
+    <li>Plug in one of the seven <a href="{{ "boards/" | relURL }}">supported ESP32 or RP2040 boards</a> with a USB data cable.</li>
+    <li>Open the <a href="https://app.frothy.dev/flash">browser flasher ↗</a> and flash Frothy.</li>
+    <li>Open the <a href="https://app.frothy.dev/editor">browser editor ↗</a>, connect, and run or redefine code live.</li>
+  </ol>
+
+  <p><strong>Terminal path (CLI, local <code>.fr</code> files, and VS Code):</strong></p>
 <pre><code class="language-sh">brew install nikokozak/frothy/frothy
 frothy doctor
 frothy flash esp32_devkit_v1
 frothy connect</code></pre>
-        <p class="track-note">Send files with <code>frothy send main.fr</code>, or install the <strong>Frothy</strong> VS Code extension (publisher: <code>NikolaiKozak</code>). Plain serial terminals such as <code>tio</code> and <code>screen</code> also work directly.</p>
-        <p class="track-foot"><a href="{{ "reference/toolchain/cli/" | relURL }}">CLI reference →</a> · <a href="{{ "reference/toolchain/editor/" | relURL }}">Editor guide →</a></p>
-      </div>
-    </div>
-  </section>
 
-  <section class="home-sec" id="index">
-    <div class="sec-head">
-      <span class="sec-num">05</span>
-      <h2>Documentation map and constraints</h2>
-    </div>
-    <div class="index-grid">
-      <div>
-        <table class="index-table">
-          <thead>
-            <tr><th>Section</th><th>Pages</th></tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th>Manual</th>
-              <td>
-                <a href="{{ "start/" | relURL }}">Start</a> ·
-                <a href="{{ "reference/language/" | relURL }}">The Language</a> ·
-                <a href="{{ "reference/device/image-and-persistence/" | relURL }}">Image and Persistence</a> ·
-                <a href="{{ "reference/device/interactive-profile/" | relURL }}">Prompt, Errors, and Recovery</a> ·
-                <a href="{{ "what-makes-frothy-different/" | relURL }}">Design and Tradeoffs</a> ·
-                <a href="{{ "coming-from-arduino/" | relURL }}">Coming from Arduino</a>
-              </td>
-            </tr>
-            <tr>
-              <th>Reference</th>
-              <td>
-                <a href="{{ "reference/words/" | relURL }}">Word Catalog (200+)</a> ·
-                <a href="{{ "errors/" | relURL }}">Error and Notice Codes</a> ·
-                <a href="{{ "reference/modules/" | relURL }}">Hardware Modules (14)</a> ·
-                <a href="{{ "boards/" | relURL }}">Supported Boards (7)</a> ·
-                <a href="{{ "limits/" | relURL }}">Limits</a> ·
-                <a href="{{ "reference/toolchain/" | relURL }}">CLI, Editor, and Build</a>
-              </td>
-            </tr>
-            <tr>
-              <th>Agents &amp; AI</th>
-              <td>
-                <a href="{{ "agent-guide/" | relURL }}">Agent and MCP Guide</a> ·
-                <a href="{{ "llms.txt" | relURL }}">llms.txt</a> ·
-                <a href="{{ "llms-full.txt" | relURL }}">llms-full.txt</a> ·
-                <a href="{{ "reference/words/index.json" | relURL }}">words/index.json</a>
-              </td>
-            </tr>
-            <tr>
-              <th>Extending</th>
-              <td>
-                <a href="{{ "reference/ffi/" | relURL }}">Libraries and Native C Words</a> ·
-                <a href="{{ "reference/porting/" | relURL }}">Porting to New Boards</a> ·
-                <a href="https://github.com/nikokozak/frothy-servo" rel="noopener">frothy-servo ↗</a> ·
-                <a href="https://github.com/nikokozak/frothy-synth" rel="noopener">frothy-synth ↗</a> ·
-                <a href="https://github.com/nikokozak/frothy" rel="noopener">Core source ↗</a>
-              </td>
-            </tr>
-            <tr>
-              <th>Examples</th>
-              <td>
-                <a href="{{ "tutorials/live-tuning-and-agent-audition/" | relURL }}">Live Tuning &amp; Agent Audition</a> ·
-                <a href="{{ "tutorials/blink-an-led/" | relURL }}">Blink an LED</a> ·
-                <a href="{{ "tutorials/read-a-button/" | relURL }}">Read a Button</a> ·
-                <a href="{{ "tutorials/read-a-sensor/" | relURL }}">Read a Sensor &amp; Plot</a> ·
-                <a href="{{ "tutorials/fade-an-led/" | relURL }}">Fade an LED (PWM)</a>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+  <p>See the full <a href="{{ "start/" | relURL }}">5-minute start guide</a>, the <a href="{{ "reference/toolchain/cli/" | relURL }}">CLI reference</a>, and the <a href="{{ "reference/toolchain/editor/" | relURL }}">editor guide</a>.</p>
 
-      <aside class="limits-box">
-        <div class="limits-h">Explicit limits ({{ .Site.Params.frothyRelease }})</div>
-        <ul class="limits-list">
-          <li><strong>Numbers:</strong> 31-bit signed integers (<code>-1,073,741,824</code> to <code>1,073,741,823</code>) with checked bitwise operators. No floats.</li>
-          <li><strong>Memory:</strong> Fixed tables with no heap collector. 256 user names on ESP32, 192 on RP2040. Use buffers for values that change in loops.</li>
-          <li><strong>Hardware:</strong> Seven official ESP32 and RP2040 boards. GPIO, ADC, PWM, I2C, UART, Wi-Fi, BLE, pulse, and trace (board-dependent). No SPI yet.</li>
-          <li><strong>Status:</strong> Pre-alpha. Usable on the bench; image formats can change across minor releases.</li>
-        </ul>
-        <p class="limits-link"><a href="{{ "limits/" | relURL }}">Read all table sizes and recovery rules →</a></p>
-      </aside>
-    </div>
-  </section>
+  <hr>
+
+  <h2 id="index">Documentation And Explicit Limits</h2>
+
+  <table>
+    <thead><tr><th>Area</th><th>Links</th></tr></thead>
+    <tbody>
+      <tr><td><strong>Manual</strong></td><td><a href="{{ "start/" | relURL }}">Get Started</a>, <a href="{{ "reference/language/" | relURL }}">The Language</a>, <a href="{{ "reference/device/image-and-persistence/" | relURL }}">Image and Persistence</a>, <a href="{{ "reference/device/interactive-profile/" | relURL }}">Prompt, Errors, and Recovery</a>, <a href="{{ "what-makes-frothy-different/" | relURL }}">Design and Tradeoffs</a>, <a href="{{ "coming-from-arduino/" | relURL }}">Coming from Arduino</a></td></tr>
+      <tr><td><strong>Reference</strong></td><td><a href="{{ "reference/words/" | relURL }}">Word Catalog (200+)</a>, <a href="{{ "errors/" | relURL }}">Error and Notice Codes</a>, <a href="{{ "reference/modules/" | relURL }}">Hardware Modules (14)</a>, <a href="{{ "boards/" | relURL }}">Supported Boards (7)</a>, <a href="{{ "limits/" | relURL }}">Limits</a>, <a href="{{ "reference/toolchain/" | relURL }}">Toolchain</a></td></tr>
+      <tr><td><strong>Agents &amp; AI</strong></td><td><a href="{{ "agent-guide/" | relURL }}">Agent and MCP Guide</a>, <a href="{{ "llms.txt" | relURL }}">llms.txt</a>, <a href="{{ "llms-full.txt" | relURL }}">llms-full.txt</a>, <a href="{{ "reference/words/index.json" | relURL }}">words/index.json</a></td></tr>
+      <tr><td><strong>Libraries</strong></td><td><a href="{{ "reference/ffi/" | relURL }}">Libraries and Native C Words</a>, <a href="https://github.com/nikokozak/frothy-servo" rel="noopener">frothy-servo ↗</a>, <a href="https://github.com/nikokozak/frothy-synth" rel="noopener">frothy-synth ↗</a>, <a href="{{ "reference/porting/" | relURL }}">Porting</a></td></tr>
+      <tr><td><strong>Examples</strong></td><td><a href="{{ "tutorials/live-tuning-and-agent-audition/" | relURL }}">Live Tuning &amp; Agent Audition</a>, <a href="{{ "tutorials/blink-an-led/" | relURL }}">Blink an LED</a>, <a href="{{ "tutorials/read-a-button/" | relURL }}">Read a Button</a>, <a href="{{ "tutorials/read-a-sensor/" | relURL }}">Read a Sensor &amp; Plot</a>, <a href="{{ "tutorials/fade-an-led/" | relURL }}">Fade an LED</a></td></tr>
+    </tbody>
+  </table>
+
+  <ul>
+    <li><strong>Integers only:</strong> 31-bit signed integers (<code>-1,073,741,824</code> to <code>1,073,741,823</code>) with checked bitwise operators. No floating-point numbers.</li>
+    <li><strong>Fixed tables:</strong> 256 user names on ESP32, 192 on RP2040, no heap collector. Use buffers for values that change in loops.</li>
+    <li><strong>Hardware scope:</strong> Seven official ESP32 and RP2040 boards. No SPI yet. Pre-alpha release; image formats can change between minor versions.</li>
+  </ul>
 
 </main>
 {{ end }}
