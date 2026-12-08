@@ -1,15 +1,16 @@
 /* Frothy — Pure C (1996 Raw Hypertext + Mascot).
-   Plan 9 / OpenBSD / Bellard lineage: pure white ground, Times + Courier,
-   default hypertext blue/purple links, persistent plain left rail, zero ornament. */
+   Plan 9 / OpenBSD / Bellard lineage: pure white ground, Times prose,
+   crisp system monospace code, default blue/purple links, persistent left rail. */
 
 :root {
   --bg: #ffffff;
   --surface: #ffffff;
-  --surface-2: #f5f5f5;
+  --surface-2: #f6f6f6;
   --ink: #000000;
   --ink-2: #333333;
   --ink-3: #666666;
   --rule: #cccccc;
+  --rule-subtle: #e4e4e4;
   --rule-strong: #888888;
   --link: #0000ee;
   --link-visited: #551a8b;
@@ -22,27 +23,28 @@
   --warn-bg: #fff8e8;
 
   --font-serif: "Times New Roman", Times, Georgia, serif;
-  --font-mono: "Courier New", Courier, ui-monospace, SFMono-Regular, Menlo, monospace;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
 
-  --tk-w: #000000;
-  --tk-kw: #880000;
-  --tk-def: #005500;
-  --tk-call: #0000aa;
-  --tk-ref: #663300;
-  --tk-n: #005566;
-  --tk-s: #005566;
-  --tk-c: #666666;
-  --tk-p: #444444;
+  --tk-w: #111111;
+  --tk-kw: #8f1414;
+  --tk-def: #0c5c1a;
+  --tk-call: #0a3499;
+  --tk-ref: #6e3b0e;
+  --tk-n: #0b5a6b;
+  --tk-s: #0b5a6b;
+  --tk-c: #6b6b6b;
+  --tk-p: #555555;
 }
 
 html[data-theme="dark"] {
   --bg: #000000;
   --surface: #0a0a0a;
-  --surface-2: #141414;
+  --surface-2: #121212;
   --ink: #e8e8e8;
   --ink-2: #bbbbbb;
   --ink-3: #888888;
   --rule: #333333;
+  --rule-subtle: #242424;
   --rule-strong: #666666;
   --link: #6ea8ff;
   --link-visited: #c89eff;
@@ -61,8 +63,8 @@ html[data-theme="dark"] {
   --tk-ref: #e0aa66;
   --tk-n: #77d4e8;
   --tk-s: #77d4e8;
-  --tk-c: #909090;
-  --tk-p: #aaaaaa;
+  --tk-c: #8e8e8e;
+  --tk-p: #9c9c9c;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -96,6 +98,10 @@ hr { border: 0; border-top: 1px solid var(--rule-strong); margin: 20px 0; }
   flex: none;
   padding: 16px 14px 32px;
   border-right: 1px solid var(--rule-strong);
+  position: sticky;
+  top: 0;
+  max-height: 100vh;
+  overflow-y: auto;
   font-size: 14px;
   line-height: 1.4;
 }
@@ -140,17 +146,25 @@ hr { border: 0; border-top: 1px solid var(--rule-strong); margin: 20px 0; }
 .raw-main ul, .raw-main ol, .content ul, .content ol { margin: 0 0 12px 24px; padding: 0; }
 .raw-main li, .content li { margin-bottom: 4px; }
 .raw-main pre, .content pre {
-  margin: 0 0 14px;
-  padding: 10px 12px;
+  margin: 0 0 16px;
+  padding: 12px 15px;
   background: var(--surface-2);
   border: 1px solid var(--rule);
+  border-left: 2px solid var(--rule-strong);
   overflow-x: auto;
   font-size: 13.5px;
-  line-height: 1.45;
+  line-height: 1.54;
+  tab-size: 2;
   color: var(--tk-w);
+  -webkit-font-smoothing: antialiased;
 }
-.raw-main pre code, .content pre code { font-size: inherit; background: none; padding: 0; }
-.raw-main :not(pre) > code, .content :not(pre) > code { background: var(--surface-2); padding: 0 3px; }
+.raw-main pre code, .content pre code { font-size: inherit; background: none; border: 0; padding: 0; }
+.raw-main :not(pre) > code, .content :not(pre) > code {
+  font-size: 0.87em;
+  background: var(--surface-2);
+  border: 1px solid var(--rule-subtle);
+  padding: 1px 4px;
+}
 .raw-main table, .content table { width: 100%; border-collapse: collapse; margin: 0 0 16px; font-size: 14.5px; }
 .raw-main th, .raw-main td, .content th, .content td { text-align: left; padding: 5px 8px; border: 1px solid var(--rule-strong); vertical-align: top; }
 .raw-main thead th, .content thead th { background: var(--surface-2); }
@@ -235,7 +249,7 @@ mark { background: #ffff99; color: #000000; }
 
 @media (max-width: 780px) {
   .raw-layout { flex-direction: column; }
-  .raw-rail { width: auto; border-right: 0; border-bottom: 1px solid var(--rule-strong); padding: 12px 16px; }
+  .raw-rail { position: static; width: auto; max-height: none; overflow: visible; border-right: 0; border-bottom: 1px solid var(--rule-strong); padding: 12px 16px; }
   .rail-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
   .rail-toggle { display: inline-block; }
   .raw-column { padding: 16px; }
@@ -244,4 +258,11 @@ mark { background: #ffff99; color: #000000; }
   .catalog-ready:not(.catalog-detail-open) .catalog-main { display: none; }
   .catalog-detail-open .catalog-side { display: none; }
   .catalog-back { display: inline-block; margin-bottom: 12px; padding: 4px 8px; border: 1px solid var(--ink); background: var(--bg); color: var(--ink); font-family: var(--font-mono); font-size: 12px; }
+}
+
+@media print {
+  .raw-rail, .search-shell, .raw-pager { display: none !important; }
+  .raw-layout { display: block; }
+  .raw-column { padding: 0; }
+  body { background: #ffffff; color: #000000; font-size: 11pt; }
 }
