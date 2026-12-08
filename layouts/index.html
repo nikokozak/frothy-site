@@ -19,28 +19,28 @@
 
 <pre><code class="language-frothy">threshold is 2200
 
-to sensor [ adc.read: $a0 ]
+sensor is fn [ adc.read: $a0 ]
 
-to sample [
+sample is fn [
   here v is sensor:
   print.value: "sensor", v
   if v &gt; threshold [ led.on: ] else [ led.off: ]
 ]
 
-to watch [ every 100 [ sample: ] ]
+watch is fn [ every 100 [ sample: ] ]
 watch:</code></pre>
 
   <p>The timer starts firing and streaming <code>sensor:1840</code>, <code>sensor:1852</code>, and so on over USB serial while the prompt stays open. If the readings turn out to be noisy, you don't stop the board or recompile. You just redefine <code>sensor</code> to smooth the input, nudge <code>threshold</code>, and save:</p>
 
 <pre><code class="language-frothy">avg is 0
 
-to sensor [
+sensor is fn [
   set avg to (avg * 3 + (adc.read: $a0)) &gt;&gt; 2
   avg
 ]
 
 set threshold to 2400
-to boot [ watch: ]
+boot is fn [ watch: ]
 save</code></pre>
 
   <p>The board never resets. Every top-level name resolves through a slot table rather than a baked-in address, so <code>every 100</code> keeps calling <code>sample</code>, which immediately picks up the new <code>sensor</code> on its next pass, and <code>save</code> writes the overlay atomically to A/B flash. Plug into that same board later from any serial terminal at 115200 baud, and you can inspect what is live on the chip:</p>
