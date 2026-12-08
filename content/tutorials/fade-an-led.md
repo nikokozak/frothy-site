@@ -1,14 +1,14 @@
 ---
 title: "Fade an LED with PWM"
 weight: 5
-description: "Open an ESP32 PWM handle, drive duty cycles from 0 to 10000, and tune brightness live."
+description: "Open a PWM handle, drive duty cycles from 0 to 10000, and wire up a live brightness slider."
 ---
 
-PWM switches a pin rapidly so the eye sees average brightness. Duty ranges from `0` (off) to `10000` (fully on).
+PWM toggles a pin fast enough that your eye averages it into brightness. Frothy's duty scale always runs from `0` (off) to `10000` (full on).
 
-## 1. Open A PWM Handle
+## 1. Open a PWM channel
 
-Open a 1 kHz PWM channel on `$led_builtin` (or an external LED GPIO pin):
+Open a 1 kHz channel on `$led_builtin` (or on an external LED's GPIO pin if your board has no onboard LED):
 
 ```frothy
 led is pwm.open: $led_builtin, 1000
@@ -16,9 +16,11 @@ pwm.write: led, 2500
 pwm.write: led, 7500
 ```
 
-## 2. Tune Brightness With A Live Control
+On boards with an active-low built-in LED, larger duty numbers actually make it dimmer.
 
-Bind a `level` slot and a periodic updater so you can adjust brightness with a slider in **Controls** or with `set` at the prompt:
+## 2. Wire up a live brightness slider
+
+Bind a `level` slot and a short periodic updater so you can sweep the brightness from **Controls** or from the prompt:
 
 ```frothy
 level is 2000
@@ -34,9 +36,9 @@ to pwm.watch [
 pwm.watch:
 ```
 
-In the [browser editor](https://app.frothy.dev/editor), select **Tune** on `level is 2000` and drag the slider. In a terminal, run `set level to 8000`.
+In the [browser editor](https://app.frothy.dev/editor), click **Tune** on `level is 2000` and drag the slider. In a terminal, run `set level to 8000`.
 
-## 3. Fade Smoothly And Close The Handle
+## 3. Fade smoothly and close the handle
 
 ```frothy
 cancel every 50
@@ -55,4 +57,4 @@ pwm.close: led
 set led to nil
 ```
 
-Because `led` holds a live `Handle`, close it and set the slot to `nil` before `save`, or reopen the handle inside `boot`.
+Because `led` holds a live hardware `Handle`, flash can't carry it across a reboot. If you run `save` while it's still open, Frothy writes `nil` into the image and prints notice 100 — so either close it and clear the slot first, or reopen the channel in `boot`.

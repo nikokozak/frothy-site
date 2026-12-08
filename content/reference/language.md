@@ -1,7 +1,7 @@
 ---
 title: "The Frothy Language"
 weight: 1
-description: "Complete Frothy language manual (Frothy in Y Minutes): values, bitwise arithmetic, words, stable slots, state, control flow, records, buffers, errors, events, and persistence."
+description: "Complete Frothy language manual (Frothy in Y Minutes): values, bitwise math, words, stable slots, control flow, records, buffers, errors, events, and persistence."
 aliases:
   - /reference/ten-minutes/
   - /guide/01-what-frothy-is/
@@ -20,15 +20,11 @@ tags: [language, syntax, semantics, examples]
 guideTopic: true
 ---
 
-Frothy is a small live language for programmable devices. You send it source,
-the device installs that source into its current image, and you can inspect,
-replace, save, and run the result without rebuilding firmware.
+Frothy is a small interactive language that runs directly on the microcontroller. You send source over serial, the chip compiles it into its live image, and you can inspect, replace, run, and save pieces of your program without rebuilding firmware or resetting the board.
 
-This is the whole language, from the first expression to the edges of the
-profile your board runs. Read it top to bottom once, then use the [word
-catalog](/reference/words/) when you only need a signature.
+This page covers the whole language from start to finish. Read it through once to get the model in your head, then keep the [Word Catalog](/reference/words/) handy when you just need a signature.
 
-## The Thirty-Second Version
+## The thirty-second version
 
 ```frothy
 counter is 0
@@ -45,46 +41,43 @@ blink-and-count: $led_builtin, 75
 save
 ```
 
-That sample contains most of the model:
+Most of the language is right there:
 
 - `counter is 0` binds a top-level name to a value.
-- `to ... [ ... ]` defines a word. Other languages usually say “function.”
-- `with pin, delay` declares parameters.
-- `gpio.high: pin` calls a word with `:`.
-- Newlines separate expressions inside a block.
-- The last expression is the block's result.
-- `set` changes an existing place.
-- `save` persists the user image.
+- `to ... [ ... ]` defines a word (what most languages call a function).
+- `with pin, delay` lists its parameters.
+- `gpio.high: pin` calls a word using a colon.
+- Line breaks separate expressions inside a block, and the last expression is the return value.
+- `set` mutates an existing slot, local, cell, or record field.
+- `save` commits your overlay to flash.
 
 ## Comments
 
-A line comment begins with two hyphens and ends at the newline.
+Two hyphens start a line comment:
 
 ```frothy
-led.on: -- the rest of this line is ignored
+led.on: -- ignored to the end of the line
 ```
 
-A block comment begins with `-*` and ends with `*-`.
+Block comments use `-*` and `*-`:
 
 ```frothy
 -*
-This can span
-several lines.
+Can span
+multiple lines.
 *-
 led.off:
 ```
 
-Comments are recognized after whitespace or punctuation that can precede a
-comment. Hyphens may also be part of names, so this remains one name:
+Comments start after whitespace or punctuation that can precede one. Because hyphens are valid inside identifiers, this is still one name, not subtraction or a comment:
 
 ```frothy
 read-next-byte
 ```
 
-## Integers And Arithmetic
+## Integers and math
 
-Frothy has integers, not floating-point numbers. Decimal, hexadecimal, and
-binary literals are accepted.
+Frothy only has integers — no floats. You can write them in decimal, hex, or binary, with underscores anywhere you want to break up digits:
 
 ```frothy
 42
@@ -94,18 +87,11 @@ binary literals are accepted.
 1_000_000
 ```
 
-Underscores may group digits in any base. There is no duration type and no
-unit suffix on literals: a duration is a plain integer in the unit the word
-documents. Most timing words take milliseconds (`wait: 500`); words with a
-different unit carry it in their name, such as `pulse.duration-ns`.
+There isn't a separate duration type or unit suffix. Durations are plain integers in whatever unit the word expects: most timing words take milliseconds (`wait: 500`), and anything that takes another unit says so in its name (`pulse.duration-ns`, `trace.delta-ns`).
 
-Integers are whole numbers with a range set by the profile. On a 32-bit
-profile — which every shipped board uses today — that range is `-1073741824`
-through `1073741823`. An out-of-range literal or arithmetic result is an error;
-values do not silently wrap. `status` reports the running board's `int_min` and
-`int_max`.
+On every 32-bit board shipped today, integers are 31-bit signed values running from `-1073741824` to `1073741823` (one tag bit stays reserved for value typing). Overflowing that range in a literal or calculation raises an error instead of wrapping quietly. Running `status` prints the running board's `int_min` and `int_max`.
 
-The arithmetic operators are `+`, `-`, `*`, `/`, and `%`.
+Arithmetic uses `+`, `-`, `*`, `/`, and `%`:
 
 ```frothy
 2 * 3 + 4        -- 10
@@ -113,16 +99,9 @@ The arithmetic operators are `+`, `-`, `*`, `/`, and `%`.
 37 % 10          -- 7
 ```
 
-`*`, `/`, and `%` have higher precedence than `+` and `-`. Arithmetic and
-bitwise operators at the same precedence level group from left to right.
-Division by zero gives `bad value (3)`.
+`*`, `/`, and `%` bind tighter than `+` and `-`, and operators at the same level associate left to right. Dividing by zero raises `bad value (3)`. `%` (and the word `mod`) gives a C-style truncating remainder, meaning `-3 % 10` is `-3`. The [math module](/reference/modules/math-and-random/) adds `abs`, `min`, `max`, `clamp`, `map`, and integer `sqrt`.
 
-`%` and the word `mod` compute a C-style truncating remainder. The
-[math module](/reference/modules/math-and-random/) also provides `abs`, `min`,
-`max`, `clamp`, `map`, and integer `sqrt`.
-
-The bitwise operators are `&`, `|`, `^`, `~`, `<<`, and `>>`. They operate on
-31-bit signed two's-complement integers.
+Bitwise math uses `&`, `|`, `^`, `~`, `<<`, and `>>` over 31-bit signed two's-complement integers:
 
 ```frothy
 0xff & 0x0f      -- 15
@@ -134,12 +113,11 @@ The bitwise operators are `&`, `|`, `^`, `~`, `<<`, and `>>`. They operate on
 0x0f & ~0x04     -- 11
 ```
 
-A shift count outside `0` to `30` gives `bad value (3)`. A left shift outside
-the integer range gives `out of range (1)`. A right shift extends the sign bit.
+A shift count outside `0` to `30` raises `bad value (3)`, and a left shift that pushes a value outside the 31-bit integer range raises `out of range (1)`. Right shifts are arithmetic (they sign-extend negative numbers).
 
-## Comparisons And Boolean Logic
+## Comparisons and booleans
 
-Integer comparisons use `<`, `>`, `<=`, `>=`, `=`, and `<>`.
+Integer comparisons use `<`, `>`, `<=`, `>=`, `=`, and `<>` (not `==` or `!=`):
 
 ```frothy
 2 < 3            -- true
@@ -147,8 +125,7 @@ Integer comparisons use `<`, `>`, `<=`, `>=`, `=`, and `<>`.
 4 <> 5           -- true
 ```
 
-`not`, `and`, and `or` use Frothy truthiness and produce `Bool` results.
-`and` and `or` short-circuit, so the right side only runs when needed.
+`not`, `and`, and `or` test truthiness and return a `Bool`. `and` and `or` short-circuit, so the right side only evaluates when the left side didn't already decide the answer:
 
 ```frothy
 not false                       -- true
@@ -157,11 +134,9 @@ not temperature = 0             -- not (temperature = 0)
 ready or attempt-connect:       -- skips the call when ready is truthy
 ```
 
-A comparison cannot be chained. Write `1 < x and x < 3`, not `1 < x < 3`.
-`not` negates a complete comparison; parenthesize it when using its result
-inside arithmetic.
+You can't chain comparisons (`1 < x < 3` is a syntax error; write `1 < x and x < 3`). `not` applies to the whole comparison after it, so wrap it in parentheses if you mix it into a larger expression.
 
-Operator precedence from highest to lowest is:
+Operator precedence from highest to lowest:
 
 1. `~`
 2. `*`, `/`, `%`
@@ -175,29 +150,26 @@ Operator precedence from highest to lowest is:
 10. `and`
 11. `or`
 
-Because `&` has higher precedence than `=`, `flags & 1 = 1` groups as
-`(flags & 1) = 1`. Add parentheses when the grouping is not clear.
+Unlike C, bitwise operators bind tighter than comparisons, so `flags & 1 = 1` parses as `(flags & 1) = 1`. When a mix of operators looks even slightly ambiguous, add parentheses.
 
 ## Values
 
-A profile chooses which value families it can afford. The profile every
-shipped board runs exposes all of these:
+Every shipped board exposes these value types:
 
-| Value | Example | Lifetime |
+| Value | Example | Survives `save`? |
 | --- | --- | --- |
-| `Nil` | `nil` | persistable |
-| `Bool` | `true`, `false` | persistable |
-| `Int` | `42`, `0xff` | persistable |
-| `Text` | `"ready"` | persistable |
-| `Code` | `fn [ 1 + 2 ]` | persistable |
-| `Cells` | `cells: 4` | persistable mutable storage |
-| buffer | `buffer: 64` | persistable mutable storage |
-| record shape/value | `record Point [ x, y ]` | persistable |
-| `Bytes` | `bytes.from-text: "AT"` | transient |
-| `Handle` | `i2c.open: ...` | transient |
+| `Nil` | `nil` | yes |
+| `Bool` | `true`, `false` | yes |
+| `Int` | `42`, `0xff` | yes |
+| `Text` | `"ready"` | yes |
+| `Code` | `fn [ 1 + 2 ]` | yes |
+| `Cells` | `cells: 4` | yes (mutable) |
+| buffer | `buffer: 64` | yes (mutable) |
+| record shape / value | `record Point [ x, y ]` | yes |
+| `Bytes` | `bytes.from-text: "AT"` | no (transient) |
+| `Handle` | `i2c.open: ...` | no (stored as `nil`) |
 
-Only `nil`, `false`, and integer `0` are falsy. Every other value is truthy,
-including empty text.
+Only three values are falsy: `nil`, `false`, and integer `0`. Everything else is truthy, including an empty string `""`.
 
 ```frothy
 if 5 [ "yes" ] else [ "no" ]       -- "yes"
@@ -205,24 +177,22 @@ if 0 [ "yes" ] else [ "no" ]       -- "no"
 if nil [ "yes" ] else [ "no" ]     -- "no"
 ```
 
-`0x10` is the integer `16`; it is not a Bytes value. Create `Bytes` explicitly
-with a `bytes.*` word or an I/O operation that returns bytes.
+Note that `0x10` is just the integer `16`, not a `Bytes` value. `Bytes` values only come from `bytes.*` words or I/O calls like `i2c.read:` and `http.get:`.
 
-Square brackets delimit bodies used by language forms. A standalone `[ 1 + 2
-]` is not a `Code` literal; use `fn [ 1 + 2 ]`.
+Square brackets `[ ... ]` belong to language forms (`to`, `fn`, `if`, `while`, and so on). A bare `[ 1 + 2 ]` isn't a standalone `Code` literal — write `fn [ 1 + 2 ]`.
 
 ## Text
 
-Text is immutable and byte-oriented. A literal is enclosed in double quotes.
+`Text` is immutable and indexed by raw byte, not Unicode code point. Write literals in double quotes:
 
 ```frothy
 greeting is "hello"
 print: greeting
 text.length: greeting       -- 5
-text.at: greeting, 1        -- 101, the byte for e
+text.at: greeting, 1        -- 101 (ASCII 'e')
 ```
 
-The supported escapes are:
+Supported escapes:
 
 | Escape | Meaning |
 | --- | --- |
@@ -231,24 +201,20 @@ The supported escapes are:
 | `\t` | tab |
 | `\"` | double quote |
 | `\\` | backslash |
-| `\xNN` | one byte written as two hexadecimal digits |
+| `\xNN` | one raw byte in hex |
 
 ```frothy
 print: "first\nsecond\n"
 packet is "\x02\x01\x06"
 ```
 
-Text cannot contain a literal source newline. Use `\n`. One Text value holds
-at most 4,096 bytes. The Text values made since the last `save` and the
-capacities of all buffers share a RAM pool of 4,096 bytes.
+A `Text` literal can't contain an unescaped line break; use `\n`. One `Text` value holds up to 4,096 bytes, and all new `Text` created since the last `save` shares a 4,096-byte RAM pool with your buffers.
 
-Use [Text, Bytes & PAD](/reference/modules/text-bytes-pad/) for conversion and
-the lifetime of Bytes.
+For copying transient `Bytes` into `Text` and avoiding pool exhaustion inside loops, see [Text, Bytes & PAD](/reference/modules/text-bytes-pad/).
 
 ## Names
 
-Names are intentionally permissive. Dots, hyphens, question marks, underscores,
-and exclamation marks are ordinary name characters.
+Names can contain letters, digits, dots, hyphens, underscores, question marks, and exclamation marks:
 
 ```frothy
 sensor.ready?
@@ -256,60 +222,50 @@ read-next-byte
 all_my.friends!
 ```
 
-Whitespace and syntax punctuation end a name. A name cannot contain `(`, `)`,
-`[`, `]`, `,`, `:`, `;`, `+`, `*`, `/`, `%`, `&`, `|`, `^`, `~`, comparison or
-shift operators, or `->`.
-A hyphen stays inside a name unless it is clearly subtraction or the start of a
-negative integer.
+Whitespace and punctuation end a name. Names can't include `(`, `)`, `[`, `]`, `,`, `:`, `;`, `+`, `*`, `/`, `%`, `&`, `|`, `^`, `~`, comparison or shift operators, or `->`. Hyphens stay inside a name unless spaces or position make them subtraction or a negative number:
 
 ```frothy
-x - y       -- subtraction; spaces make the intent clear
+x - y       -- subtraction
 x-y         -- one name
 ```
 
-Names are case-sensitive. The current profile permits up to 48 bytes per name.
-Language keywords cannot be used in positions where they would be ambiguous.
+Names are case-sensitive and up to 48 bytes long.
 
-## Top-Level Bindings
+## Top-level bindings
 
-Bind a top-level name with `is`.
+Bind a top-level slot with `is`:
 
 ```frothy
 count is 10
 message is "ready"
 ```
 
-Running another `is` definition for the same name rebinds its stable slot.
+Running `is` on the same name again rebinds that slot in place:
 
 ```frothy
 count is 20
 ```
 
-Use `set` when the intent is mutation rather than replacement of a definition.
+When you are updating a value inside running code rather than redefining a top-level binding, use `set`:
 
 ```frothy
 set count to count + 1
 ```
 
-`set` only changes an existing name or place. It does not create one.
+`set` only writes to a name or place that already exists; it won't create a new slot.
 
-A top-level `is` definition accepts literals, an existing name, `fn`, `cells`,
-a record value, or the result of a word call. An operator or control-flow
-expression is evaluated with `set` after the place exists:
+At top level, the right side of `is` can be a literal, an existing name, `fn`, `cells`, `buffer`, a record constructor, or a word call. If you want to initialize a slot from an arithmetic or conditional expression, bind it first and then `set` it:
 
 ```frothy
 total is 0
 set total to 20 + 22
 ```
 
-This boundary keeps image installation explicit. A call result may be bound
-when its value kind is slot-safe; `Bytes` is the exception and must be packed
-to Text first.
+You can bind a word-call result as long as the slot can hold that type. `Bytes` can't live in a top-level slot; wrap it with `text.pack:` or copy it into a buffer.
 
-## Words And Calls
+## Words and calls
 
-Frothy calls functions “words.” Define a word with `to` and call it with a
-colon.
+Frothy calls functions "words." Define one with `to` and call it with a trailing colon `:`:
 
 ```frothy
 to add-three [ 1 + 2 ]
@@ -319,14 +275,16 @@ to add with a, b [ a + b ]
 add: 5, 9                        -- 14
 ```
 
-A bare name reads its value. It does not call it.
+Leaving off the colon reads the value in the slot instead of calling it:
 
 ```frothy
-add          -- displays a Code value at the prompt
-add: 5, 9    -- runs it
+add          -- prints the Code value, does not run it
+add: 5, 9    -- calls it
 ```
 
-The last expression in a word body is its result.
+(If you type a bare zero-argument word like `led.on` at the prompt by mistake, Frothy prints `notice: word not called (102)` to remind you about the colon.)
+
+The last expression inside a word body is what it returns:
 
 ```frothy
 to describe with n [
@@ -335,30 +293,15 @@ to describe with n [
 ]
 ```
 
-Arguments are comma-separated. Parenthesize a nested call when it makes the
-argument boundary explicit.
+Arguments are separated by commas. A call grabs every argument after its colon up to the enclosing boundary, so wrap a nested call in parentheses whenever another argument follows it:
 
 ```frothy
 print: (abs: -42)
 total is add: 1, (add: 2, 3)
-```
-
-Without parentheses, a following call begins a new expression at every
-operator boundary. This makes recursive code read naturally:
-
-```frothy
-fib: n - 1 - fib: n - 2
 gpio.write: pin, (1 - gpio.read: pin)
 ```
 
-The parentheses in the second line deliberately keep the inner call inside
-`gpio.write`'s second argument.
-
-Calls are checked against the word's arity. Too few or too many arguments are
-errors.
-
-Words may call themselves recursively. The call-depth limit is a profile
-setting; it is 24 nested calls on the shipped profile.
+Without parentheses, a call ends at operator boundaries too, which keeps expressions like recursive calls readable:
 
 ```frothy
 to fib with n [
@@ -366,10 +309,11 @@ to fib with n [
 ]
 ```
 
-## Code Values
+Arity is checked when a word compiles or runs: too few or too many arguments raise an error. Words can call themselves recursively up to the profile's call-depth limit (24 nested calls on shipped boards).
 
-`fn` creates a `Code` value. `to name ...` is the convenient top-level spelling
-for binding that code to a name.
+## Code values
+
+`fn` produces a `Code` value directly. `to name ...` is just shorthand for binding a `fn` to a top-level slot:
 
 ```frothy
 double is fn with n [ n * 2 ]
@@ -377,8 +321,7 @@ double is fn with n [ n * 2 ]
 to double with n [ n * 2 ]
 ```
 
-Code can be rebound to another top-level name, and either name can call the
-same code object.
+Because `Code` is a value, you can bind the same code to another top-level slot and call either name:
 
 ```frothy
 double is fn with n [ n * 2 ]
@@ -386,13 +329,12 @@ also-double is double
 also-double: 21                 -- 42
 ```
 
-Code is non-capturing. It can read its own parameters, locals declared in its
-own body, and top-level names. It cannot capture a local from another word.
+Words don't capture enclosing locals (no closures). A word can read its own parameters, its own locals, and top-level names — nothing else:
 
 ```frothy
 delay is 50
 
--- This word can read the top-level delay.
+-- Reads the top-level delay slot directly.
 to blink-once with pin [
   gpio.high: pin
   wait: delay
@@ -400,18 +342,11 @@ to blink-once with pin [
 ]
 ```
 
-When a word needs a value that is not top-level, pass that value as an
-argument. `fn` values themselves are currently installed from top-level
-definitions; Frothy does not build closures inside a running word. Calls also
-resolve a top-level word name: a Code value held only in a parameter, local,
-Cell, or record field is not dynamically callable, and there is no separate
-`call` word.
+If a word needs a value that isn't at top level, pass it as an argument. `fn` values are only created at top level, and calls always resolve a top-level slot name: Frothy won't dynamically invoke a `Code` value stored in a parameter, local, `Cells` entry, or record field, and there is no `call` word.
 
-## Parameters And Locals
+## Parameters and locals
 
-Parameters are immutable. Inside a block, `is` declares a lexical local; `here`
-is the explicit spelling of the same declaration. Mutate that local with
-`set`.
+Parameters are read-only. Inside a block, `is` (or `here name is`, which means the exact same thing and makes local scope obvious at a glance) declares a lexical local that you can update with `set`:
 
 ```frothy
 to countdown with start [
@@ -423,8 +358,7 @@ to countdown with start [
 ]
 ```
 
-Locals use lexical block scope. Lookup chooses the nearest local, then an outer
-local, then a parameter, then a top-level name.
+Lookup walks outward: nearest block local, outer local, parameter, then top-level slot:
 
 ```frothy
 speed is 100
@@ -439,15 +373,13 @@ to demo [
 ]
 ```
 
-The local declared inside the `if` block stops existing at its closing `]`.
-The current profile allows 8 parameters and 16 locals in one parsed definition.
-Each loop level uses one of the 16 locals. `set` of a local refuses a Bytes
-value with `not saved (13)`. Make the value with `here` in the loop body.
+A local declared inside an `if` or loop body disappears at the closing `]`. Each definition can have up to 8 parameters and 16 locals, and each nested loop claims one of those 16 local slots.
 
-## Blocks And Expression Separation
+One quirk worth knowing early: `set` refuses to store a `Bytes` value into a local (it throws `not saved (13)`). Loops free all `Bytes` at the end of each pass, so letting a local outside the loop hang onto one would leave a dangling reference. Declare a fresh `here` local inside the loop body instead.
 
-A body is enclosed in `[ ... ]`. It must contain at least one expression.
-Newlines separate expressions naturally.
+## Blocks and expression separation
+
+Bodies sit inside `[ ... ]` and must contain at least one expression. Line breaks separate expressions automatically:
 
 ```frothy
 to pulse [
@@ -457,24 +389,23 @@ to pulse [
 ]
 ```
 
-A semicolon separates expressions on the same line.
+When you want a one-liner at the prompt, use `;` between expressions:
 
 ```frothy
 to pulse [ led.on:; wait: 50; led.off: ]
 ```
 
-A trailing semicolon is allowed. In normal source, prefer newlines and use
-semicolons only when a compact one-line form is clearer.
+Trailing semicolons are ignored. At top level, though, one input line holds one form: `a is 1; b is 2` is a syntax error.
 
-## Conditional Expressions
+## Conditionals
 
-`if` chooses a block and returns that block's value.
+`if` evaluates one branch and returns its value:
 
 ```frothy
 if temperature > 30 [ "hot" ] else [ "comfortable" ]
 ```
 
-`else if` can be repeated.
+Chain as many `else if` branches as you need:
 
 ```frothy
 if percent > 80 [
@@ -486,8 +417,7 @@ if percent > 80 [
 ]
 ```
 
-Without `else`, a false `if` yields `nil`. `when` is the one-sided positive
-form; `unless` is the one-sided negative form.
+An `if` without `else` returns `nil` when the condition is false. For one-sided guards, `when` runs on truthy conditions and `unless` runs on falsy ones:
 
 ```frothy
 when wifi.ready?: [ print: "online\n" ]
@@ -496,7 +426,7 @@ unless wifi.ready?: [ print: "offline\n" ]
 
 ## Loops
 
-`while` checks its condition before each pass.
+`while` checks its condition before every iteration:
 
 ```frothy
 while count > 0 [
@@ -504,8 +434,7 @@ while count > 0 [
 ]
 ```
 
-`repeat` evaluates a count and runs a block that many times. A negative count is
-an error. Add `as name` for a zero-based loop index.
+`repeat` evaluates a count once and runs its body that many times (a negative count raises an error). Add `as name` to get a zero-based loop index scoped to the body:
 
 ```frothy
 repeat 3 [ print: "tick\n" ]
@@ -516,9 +445,7 @@ repeat 3 as i [
 ]
 ```
 
-The index is a local scoped to the repeat body.
-
-`forever` runs until the body errors or the evaluation is interrupted.
+`forever` loops until the body hits an error or you press Ctrl-C:
 
 ```frothy
 forever [
@@ -527,18 +454,17 @@ forever [
 ]
 ```
 
-`while`, `repeat`, and `forever` yield `nil` when they finish normally.
+`while`, `repeat`, and `forever` all return `nil` when they finish normally. There is no `break` or `continue`.
 
 ## Cells
 
-Cells are fixed-size mutable indexed storage. Create them at the top level with
-a positive literal length.
+`Cells` are fixed-size mutable arrays. Allocate them at top level with a positive literal length:
 
 ```frothy
 readings is cells: 3
 ```
 
-New cells begin as `nil`. Indexes are zero-based.
+Every slot starts as `nil`, and indexes are zero-based:
 
 ```frothy
 set readings[0] to 11
@@ -546,17 +472,13 @@ set readings[1] to 22
 readings[0] + readings[1]       -- 33
 ```
 
-An out-of-bounds index is an error. Both sizes are profile settings: the
-shipped profile allows up to 32 elements in one Cells value and 128 cell
-elements across the live image.
+Reading or writing past the end raises `out of range (1)`. On shipped boards, one `Cells` value holds up to 32 elements, with 128 total cell elements across the whole image.
 
-Cells and their persistable contents are included by `save`. Transient `Bytes`
-and `Handle` values are rejected as cell contents.
+`save` keeps `Cells` and whatever durable values sit inside them. You can't put transient `Bytes`, live `Handle` values, or buffers inside `Cells`.
 
-## Buffers
+## Buffers {#buffers}
 
-A buffer keeps bytes that change many times, such as the latest reply or
-status line. Create it at the top level with a positive literal capacity:
+A `buffer` is a fixed-capacity byte store meant for strings or payloads that change over and over — the latest HTTP body, a status line, a serial reply. Allocate it at top level with a positive literal capacity:
 
 ```frothy
 reply is buffer: 64
@@ -566,80 +488,54 @@ print: reply                    -- status: ok!
 buffer.length: reply            -- 11
 ```
 
-A buffer takes its capacity from the Text pool when you define it. It takes no
-new storage after that, so a loop or an event body can change it for as long as
-it runs.
+A buffer claims its full capacity out of the 4,096-byte RAM Text pool once when you define it, and never allocates again. That means a loop or timer can overwrite it indefinitely without filling up the object table.
 
-`buffer.set` and `buffer.append` take an integer, Text, Bytes or a buffer. A
-value that does not fit answers `capacity exceeded (4)` with the note
-`buffer is full (limit 64 bytes)`, and the contents do not change.
-`buffer.length`, `buffer.capacity`, `buffer.at` and `buffer.equals?` read a
-buffer. `print`, `i2c.write`, `tcp.write`, `http.post` and the BLE words that
-send data take a buffer where they take Text or Bytes.
+`buffer.set` and `buffer.append` accept an integer, `Text`, `Bytes`, or another buffer. If the new data won't fit, Frothy leaves the old contents untouched and raises `capacity exceeded (4)` with `note: buffer is full (limit 64 bytes)`. Read buffers with `buffer.length`, `buffer.capacity`, `buffer.at`, and `buffer.equals?`, or pass them straight to `print`, `i2c.write`, `tcp.write`, `http.post`, and BLE write words anywhere those expect `Text` or `Bytes`.
 
-A definition with the same capacity keeps the buffer and empties it, so a file
-can run again. A Cells element or a record field cannot hold a buffer.
-`buffer` is a reserved word: a parameter, a local or a `repeat ... as` name
-cannot be `buffer`. `save` keeps the contents of a buffer; see
-[Buffers and `save`](/reference/device/image-and-persistence/#buffers-and-save).
+Redefining a buffer with the exact same capacity reuses its slot and clears its contents (so re-running a `.fr` file doesn't eat extra pool space). You can't store a buffer inside `Cells` or a record field, and `buffer` is a reserved keyword (so don't name a parameter, local, or `repeat ... as` variable `buffer`). `save` preserves buffer contents; see [Buffers and `save`](/reference/device/image-and-persistence/#buffers-and-save).
 
 ## Records
 
-Records give names to small fixed shapes. Declare a shape at the top level.
+Records give names to small fixed structs. Declare the shape at top level:
 
 ```frothy
 record Point [ x, y ]
 ```
 
-The declaration creates a constructor word with the same name. Construct a
-record at the top level by calling it.
+That creates a constructor word with the same name. Instantiate records at top level:
 
 ```frothy
 point is Point: 3, 9
 ```
 
-Read and write fields with `->`.
+Read and mutate fields with `->`:
 
 ```frothy
 point -> x                       -- 3
 set point -> y to 12
 ```
 
-Field names cannot contain dots. The field count is a profile setting; the
-shipped profile permits 4 per shape. Record construction inside a word body is not currently supported;
-construct records at the top level and pass them into words.
+Field names can't contain dots, and shipped boards allow up to 4 fields per record. You can't construct a new record inside a word body yet — allocate records at top level and pass them in.
 
-Record shapes and values are persistable. Transient `Bytes` and `Handle` values
-cannot be stored in record fields.
+`save` preserves both record shapes and their field values. Like `Cells`, record fields reject transient `Bytes`, `Handle` values, and buffers.
 
-## Errors And Rescue
+## Errors and rescue {#errors-and-rescue}
 
-An error returns control to the prompt instead of wedging the device. A
-diagnostic names the error and shows its numeric code. Reader and parser
-diagnostics can also point at the offending source span.
+A runtime error doesn't wedge or reset the board; it unwinds back to the prompt, names the error, and gives its numeric code. Reader and parser errors echo the line and put a caret underneath the token that failed.
 
 ```text
 error: bad value: 0 (3)
 ```
 
-Type, domain, and range failures include the value that was rejected. Extra
-lines may identify the expected kind, native argument position, source span,
-or valid bound. Values are escaped and bounded for the transcript, and secret
-arguments are redacted. See [Error and notice codes](/errors/) for the full
-wire shape and recovery table.
+Type, domain, and range errors print the exact value that was rejected, and often add a detail line showing the expected type, argument position, or bound (secret arguments like Wi-Fi passwords are redacted). See [Error and Notice Codes](/errors/) for the whole list.
 
-`attempt [ ... ] rescue [ ... ]` catches runtime errors.
+To handle a runtime error inside your own code, wrap it in `attempt [ ... ] rescue [ ... ]`:
 
 ```frothy
 attempt [ 10 / divisor ] rescue [ 0 ]
 ```
 
-If the attempt succeeds, the entire expression yields its value. If it fails,
-Frothy restores the value stack to the beginning of the attempt, runs the
-rescue block, and yields the rescue value.
-
-Inside the rescue block, `error.code` and `error.name` describe the caught
-error.
+If the `attempt` body finishes without failing, `attempt` returns its value and skips the `rescue` block. If it fails, Frothy unwinds the stack back to the start of the `attempt`, runs the `rescue` block, and returns the rescue value instead. Inside `rescue`, `error.code` and `error.name` tell you what went wrong:
 
 ```frothy
 to safe-divide with a, b [
@@ -650,16 +546,13 @@ to safe-divide with a, b [
 ]
 ```
 
-Errors raised by called words can be caught by the caller's attempt. Parse and
-compile errors happen before execution and cannot be caught. An interrupt is
-also never catchable.
+`attempt` catches errors thrown deeper inside called words too. Syntax/compile errors happen before execution so they can't be caught, and Ctrl-C interrupts (`error: interrupted (10)`) are never catchable.
 
 ## Events
 
-Event forms register code that the device runs at safe points. Registration
-belongs inside a word body, not as a bare prompt expression.
+Events let timers, GPIO edges, and Wi-Fi state changes run Frothy code cooperatively while the prompt stays open. Always put event registrations inside a word rather than running them bare at the prompt.
 
-Register a repeating or one-shot timer:
+Repeating and one-shot timers:
 
 ```frothy
 to start-ticking [
@@ -671,7 +564,7 @@ to stop-later [
 ]
 ```
 
-Register a GPIO edge handler:
+GPIO edges (`rising`, `falling`, or `changes`, with optional `debounce <ms>`):
 
 ```frothy
 to watch-button [
@@ -681,9 +574,7 @@ to watch-button [
 ]
 ```
 
-The edge is `rising`, `falling`, or `changes`. `debounce <ms>` is optional.
-
-Wi-Fi exposes two event sources:
+Wi-Fi drop and recovery:
 
 ```frothy
 to watch-network-down [
@@ -695,10 +586,9 @@ to watch-network-up [
 ]
 ```
 
-The current profile permits one event body per definition. Use one small
-registration word for each event source, then call those words during setup.
+Each word definition can hold only one event body, so give each event its own small starter word and call them during setup.
 
-Cancel a registration with the same source identity:
+Cancel an event using the same identity you registered it with:
 
 ```frothy
 cancel every 1000
@@ -707,39 +597,29 @@ cancel $boot_button
 cancel wifi.disconnected
 ```
 
-For GPIO, cancellation uses the pin regardless of edge or debounce settings.
-For timers, `every` and `after` are distinct and the millisecond value must
-match. Event output appears as asynchronous `! ` lines at the prompt.
+For GPIO, `cancel` matches the pin regardless of edge or debounce. For timers, `every` and `after` are separate and the millisecond number has to match. Output printed by an event arrives asynchronously prefixed with `! `.
 
-See the [events module](/reference/modules/events/) for lifecycle and capacity
-details.
+See [Events](/reference/modules/events/) for safe-point dispatch, queue overflow, and the 16-binding limit.
 
-## Bytes And Handles
+## Bytes and handles
 
-`Bytes` and `Handle` are real Frothy values, but they represent live working
-state rather than saved project data.
+`Bytes` and `Handle` are real values, just short-lived ones.
 
-A `Bytes` value holds transient bytes. Words such as `i2c.read`, `tcp.read`,
-`http.get`, and BLE reads return one.
+`Bytes` holds raw byte slices returned by I/O words (`i2c.read`, `tcp.read`, `http.get`, BLE reads, `console.read-line`):
 
 ```frothy
 bytes.length: (http.get: "http://example.com/")
 ```
 
-Bytes cannot be installed in top-level names, Cells, or record fields. A
-`here` local can hold them during one word call. Copy bytes into persistent
-Text when the content must survive the current evaluation or loop pass:
+You can't put `Bytes` in a top-level slot, `Cells`, or a record field. Use them right away, keep them in a `here` local during one word call, copy them into a [buffer](#buffers) if the value changes over time, or pack them into `Text` if you want a fixed copy that survives `save`:
 
 ```frothy
 reply-text is text.pack: (http.get: "http://example.com/")
 ```
 
-`text.pack` reuses an equal Text value. It makes a new Text value only when no
-equal Text value exists. Keep bytes that change many times in a
-[buffer](#buffers).
+`text.pack:` deduplicates against existing `Text` values and only allocates when no equal copy already exists.
 
-A `Handle` refers to an open platform resource such as I2C, UART, PWM, TCP,
-trace, pulse, or BLE state.
+A `Handle` points to an open peripheral or connection (I2C, UART, PWM, TCP, trace, pulse, or BLE):
 
 ```frothy
 bus is i2c.open: 0, $sda, $scl, 400000
@@ -747,22 +627,21 @@ i2c.close: bus
 set bus to nil
 ```
 
-Handles are volatile. Close them and remove them from top-level project slots
-before `save`. Reopen required resources from `boot` after restore.
+Handles don't survive a reboot because the hardware resets anyway. Either close them and clear their slots before `save`, or reopen them in `boot` (a bare `save` stores open peripheral handle slots as `nil` with notice 100 so it doesn't get in your way while you're iterating).
 
-## The Image, Save, And Boot
+## Images, `save`, and `boot` {#the-image-save-and-boot}
 
-Frothy starts with a firmware-owned base image and adds your top-level bindings
-to an overlay image.
+Every board boots into a firmware-owned base image, and everything you define goes into an overlay on top of it:
 
 ```frothy
 threshold is 500
 to alarm [ when adc.read: $a0 > threshold [ led.on: ] ]
 ```
 
-`save` writes the overlay to persistent storage. `restore` replaces the live
-overlay with that saved overlay. `clear` removes the live overlay but leaves the
-saved copy available. `dangerous.wipe` removes both.
+- `save` writes the overlay to flash.
+- `restore` reloads the saved overlay from flash (and re-runs `boot` if defined).
+- `clear` drops unsaved edits since the last `save` (or returns to the base image if nothing is saved), closes open handles, and cancels events while leaving flash untouched.
+- `dangerous.wipe` erases both RAM and flash.
 
 ```frothy
 save
@@ -770,8 +649,7 @@ clear
 restore
 ```
 
-If the top-level `boot` slot holds Code after restore, Frothy runs it before
-returning to the prompt.
+If a top-level slot named `boot` holds `Code` when the board starts or runs `restore`, Frothy executes it before opening the prompt:
 
 ```frothy
 boot is fn [
@@ -781,14 +659,11 @@ boot is fn [
 save
 ```
 
-On an ESP32 board, safe boot starts the board without a bad saved program. On
-an RP2040 board, Ctrl-C stops a `boot` that does not end. The [image and persistence reference](/reference/device/image-and-persistence/)
-covers the full lifecycle.
+On ESP32, a 600 ms safe-boot window at reset lets you tap **BOOT** or Ctrl-C to skip a broken saved `boot`. On RP2040, press Ctrl-C to break out of a runaway `boot`. See [Image and Persistence](/reference/device/image-and-persistence/) for the full lifecycle.
 
-## The Prompt Is Part Of The Language Experience
+## Prompt commands
 
-The prompt evaluates expressions and installs definitions. It also provides
-inspection commands without colons.
+The prompt evaluates expressions and definitions, and also exposes a handful of built-in inspection commands (no colons needed):
 
 ```frothy
 words
@@ -798,28 +673,20 @@ events
 mem
 ```
 
-- `words` lists visible names.
-- `see name` reconstructs a definition or describes a value.
-- `status` reports the current session and runtime profile.
+- `words` lists every defined name.
+- `see name` reconstructs a word's source or describes a slot's value.
+- `status` prints the firmware release, profile hash, line size, and integer bounds.
 - `events` lists active event bindings.
-- `mem` reports heap, slots, pending code, objects, and event capacity. Use
-  `mem heap`, `mem slots`, `mem code`, `mem objects`, or `mem events` for one
-  group.
-- `clear` removes the live overlay and returns to the base image.
+- `mem` prints usage across every fixed table (or filter one group with `mem heap`, `mem slots`, `mem code`, `mem objects`, `mem events`).
+- `clear` drops unsaved changes since the last `save`, closes open handles, and cancels events.
 
-Host tooling also uses `apply HEX`, `run HEX`, `install-library`,
-`install-user`, and `wipe-user`. They are prompt protocol or installation-tier
-commands rather than source-language forms; their exact contracts are in the
-[word catalog](/reference/words/#apply).
+Host tools also speak a few installation and wire commands (`apply HEX`, `run HEX`, `install-library`, `install-user`, `wipe-user`). They aren't part of the source language; their details are in the [Word Catalog](/reference/words/#apply).
 
-Press Ctrl-C to abandon incomplete multiline input or interrupt running code.
-Frothy checks interrupts at safe points and returns the prompt to a usable
-state.
+Pressing Ctrl-C cancels a half-typed form or interrupts running code at the next safe point and drops you straight back to a working prompt.
 
-## Source Files And Includes
+## Source files and `include`
 
-A `.fr` file contains the same top-level definitions and expressions you type
-at the prompt.
+A `.fr` file is just the same top-level definitions and expressions you type at the prompt:
 
 ```frothy
 to main [
@@ -829,17 +696,11 @@ to main [
 main:
 ```
 
-`include "helper.fr"` is a host-side `frothy` tool directive. The CLI resolves
-it before sending source to the device. It is not device language syntax and
-does not create a runtime word.
+`include "helper.fr"` is handled on your computer by the `frothy` CLI and browser editor before sending anything over serial. The board itself never sees `include`.
 
-## What To Open Next
+## Where to go next
 
-- [Word catalog](/reference/words/) — every current form, command, constant,
-  helper, and ESP32 word in a searchable list.
-- [Modules](/reference/modules/) — broad usage guides for GPIO, Wi-Fi, I2C,
-  text, signals, BLE, and the rest of the built-in surface.
-- [Device & sessions](/reference/device/) — prompt behavior, persistence,
-  diagnostics, recovery, and tooling sessions.
-- [Toolchain](/reference/toolchain/) — projects, source files, CLI commands,
-  builds, flashing, and editor support.
+- [Word Catalog](/reference/words/): exact signature and example for every form, command, constant, and module word.
+- [Hardware Modules](/reference/modules/): GPIO, ADC, Wi-Fi, I2C, UART, PWM, signals, BLE, console routing, and power.
+- [Device & Sessions](/reference/device/): prompt behavior, persistence, diagnostics, recovery, and tool sessions.
+- [Toolchain](/reference/toolchain/): `frothy` CLI, `frothy.toml` projects, browser editor, and VS Code.

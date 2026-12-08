@@ -1,36 +1,30 @@
 ---
 title: "Build a Calculator"
 weight: 6
-description: "Build a small local calculator with named operations, memory, and recoverable state."
+description: "Build a small interactive calculator with top-level state, small words, and swappable operations."
 ---
 
-This tutorial does not need hardware. Use a local target or a connected board.
-The point is to practice the current Frothy style without a display or sensor
-in the way.
-
-Frothy uses names and values instead of a calculator-style stack. That changes
-the shape of the program, but not the exercise: build small operations, test
-each one, then compose them.
+No breadboard needed here — this runs on any connected board or on the local host build. It's a quick way to get comfortable with Frothy's top-level slots, small words, and live rebinding without wiring getting in the way.
 
 ## State
 
-Create two top-level values:
+Start with two top-level slots:
 
 ```frothy
 calc.current is 0
 calc.memory is 0
 ```
 
-These are part of the live overlay. You can inspect them:
+Both live in the overlay right away, so you can inspect them at any point:
 
 ```frothy
 see calc.current
 see calc.memory
 ```
 
-## Basic Operations
+## Basic operations
 
-Define operations that update `calc.current`:
+Write small words that update `calc.current`:
 
 ```frothy
 to calc.enter with n [
@@ -50,7 +44,7 @@ to calc.mul with n [
 ]
 ```
 
-Try them:
+Try a short chain:
 
 ```frothy
 calc.enter: 10
@@ -59,25 +53,24 @@ calc.mul: 3
 calc.current
 ```
 
-The result is `45`.
+You get `45`.
 
-## Safe Division
+## Guarding division
 
-Division by zero should report an error and return to the prompt. For a small
-calculator, make the guard explicit:
+Dividing by zero normally throws `bad value (3)` and drops back to the prompt. Here we check for zero explicitly so `calc.current` stays untouched:
 
 ```frothy
 to calc.div with n [
   if n = 0 [
     "division by zero"
   ] else [
-    set calc.current to calc.current / n;
+    set calc.current to calc.current / n
     calc.current
   ]
 ]
 ```
 
-Now both paths are visible:
+Test both paths:
 
 ```frothy
 calc.enter: 10
@@ -85,11 +78,11 @@ calc.div: 2
 calc.div: 0
 ```
 
-The zero case does not corrupt `calc.current`.
+`calc.current` stays `5`.
 
 ## Memory
 
-Add the classic memory buttons:
+Add store, recall, and clear:
 
 ```frothy
 to calc.store [
@@ -97,17 +90,17 @@ to calc.store [
 ]
 
 to calc.recall [
-  set calc.current to calc.memory;
+  set calc.current to calc.memory
   calc.current
 ]
 
 to calc.clear [
-  set calc.current to 0;
+  set calc.current to 0
   set calc.memory to 0
 ]
 ```
 
-Try a short session:
+Run through them:
 
 ```frothy
 calc.enter: 21
@@ -117,33 +110,34 @@ calc.clear:
 calc.recall:
 ```
 
-The recalled value is `42`.
+That gives back `42`.
 
-## Computed Operation
+## Swapping an operation through a slot
 
-Because `Code` is a value, you can pass operations around:
+Words in Frothy are values too, and calls resolve through top-level slots. You can bind a slot like `calc.op` to one word, call it from another word, and rebind `calc.op` later without touching the caller:
 
 ```frothy
-to calc.apply with op, n [
-  op: n;
+calc.op is calc.add
+
+to calc.apply with n [
+  calc.op: n
   calc.current
 ]
 
-calc.apply: calc.add, 8
-calc.apply: calc.mul, 4
+calc.apply: 8
+
+calc.op is calc.mul
+calc.apply: 4
 ```
 
-This is the current-Frothy analogue of building a small RPN calculator. The
-program still composes tiny operations, but the data flow is named instead of
-implicit on a stack.
+`calc.apply` doesn't need to be redefined when `calc.op` changes — it goes through the slot on every call. (Calls always name a top-level slot; Frothy doesn't call a `Code` value stored in a parameter or local.)
 
-## Save A Good Version
+## Save a checkpoint
 
-When the calculator has the behavior you want:
+Once it behaves the way you want:
 
 ```frothy
 save
 ```
 
-You can now experiment with new operations and return to the saved overlay
-with `restore`.
+Now you can poke at new words or change `calc.div`, and `restore` will bring this version right back.

@@ -1,22 +1,17 @@
 ---
 title: "Advent of Code: Safe Dial"
 weight: 10
-description: "Solve a small rotation puzzle with current Frothy names, Cells, and explicit state."
+description: "Solve a rotation puzzle with fixed Cells storage, wrap-around math, and inspectable top-level state."
 advanced: true
 ---
 
-This tutorial uses a local target. It is algorithm practice, not a hardware
-demo.
+This is a small pure-language puzzle you can run on a connected board or the local host build. It exercises fixed-size `Cells`, wrap-around math, and keeping state visible while you debug.
 
-This version keeps the puzzle shape but uses top-level `Cells`, named helpers,
-and explicit state.
-
-The input is a sequence of signed rotations. Left turns are negative. Right
-turns are positive.
+You have a dial numbered `0` through `99` starting at `50`, and a list of signed turns (negative turns left, positive turns right). Count how many turns land dead on `0`.
 
 ## Input
 
-For a small example, store rotations in cells:
+Store the turns in a `Cells` array:
 
 ```frothy
 dial.turns is cells: 6
@@ -30,17 +25,18 @@ set dial.turns[5] to 6
 dial.count is 6
 ```
 
-The dial starts at `50`. Count how many turns land exactly on `0`.
+## Wrapping the dial
 
-## Wrap The Dial
+Frothy's `%` operator (and `wrap:`) uses C-style truncating remainder, so `-1 % 100` evaluates to `-1` rather than `99`. For a circular dial that goes negative, normalize negative remainders back into `0..99`:
 
 ```frothy
 to dial.wrap with n [
-  wrap: n, 100
+  here r is n % 100
+  if r < 0 [ r + 100 ] else [ r ]
 ]
 ```
 
-Check it:
+Check a few edge cases at the prompt:
 
 ```frothy
 dial.wrap: -1
@@ -48,55 +44,50 @@ dial.wrap: 100
 dial.wrap: 137
 ```
 
-The answers are `99`, `0`, and `37`.
+Those return `99`, `0`, and `37`.
 
-## State
+## State and one step
+
+Keep the position, hit counter, and index in top-level slots:
 
 ```frothy
 dial.position is 50
 dial.hits is 0
 dial.index is 0
-```
 
-One step applies the current turn:
-
-```frothy
 to dial.step [
-  here turn is dial.turns[dial.index];
-  set dial.position to dial.wrap: dial.position + turn;
+  here turn is dial.turns[dial.index]
+  set dial.position to dial.wrap: dial.position + turn
   when dial.position = 0 [
     set dial.hits to dial.hits + 1
-  ];
+  ]
   set dial.index to dial.index + 1
 ]
 ```
 
 ## Solve
 
+Reset the state and walk through every turn:
+
 ```frothy
 to dial.solve [
-  set dial.position to 50;
-  set dial.hits to 0;
-  set dial.index to 0;
+  set dial.position to 50
+  set dial.hits to 0
+  set dial.index to 0
   while dial.index < dial.count [
     dial.step:
-  ];
+  ]
   dial.hits
 ]
-```
 
-Run it:
-
-```frothy
 dial.solve:
 ```
 
-For the sample above, the answer is `2`: `-50` lands on `0`, `+1` moves to
-`1`, and `-1` lands on `0` again.
+On the sample input, the result is `2`: `-50` lands on `0`, `+1` steps to `1`, and `-1` lands on `0` again.
 
-## Why This Shape Works
+## Debugging in place
 
-The state is visible. You can inspect or adjust it while developing:
+Because the moving parts sit in top-level slots, you can single-step with `dial.step:` and inspect any piece along the way:
 
 ```frothy
 see dial.position
@@ -104,6 +95,4 @@ see dial.hits
 see dial.turns
 ```
 
-For puzzle-sized code, current Frothy works best when each helper has one job:
-wrap a number, apply one turn, scan the input. You do not need a clever stack
-program. You need names that make the state hard to lose.
+Keeping each helper focused on one thing — wrap a number, apply one turn, loop over the array — makes it easy to redefine a single piece without rewriting the rest.

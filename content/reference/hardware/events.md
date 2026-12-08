@@ -2,18 +2,16 @@
 title: "Events"
 weight: 4
 url: /reference/modules/events/
-description: "Run timer, GPIO-edge, and Wi-Fi lifecycle handlers at safe points without blocking the prompt."
+description: "Cooperative timer, GPIO-edge, and Wi-Fi lifecycle handlers that run while the prompt stays open."
 icon: bell-ring
 tags: [events, timers, gpio, wifi]
 ---
 
-Events let the device react later while the prompt stays available. Frothy
-records a small handler, receives timer or hardware candidates, and runs the
-handler at a safe statement boundary.
+Events are how you keep hardware doing things without locking up the serial prompt inside a `forever` loop. Hardware timers and pin interrupts push lightweight candidates into a queue, and Frothy runs your handler code cooperatively at safe points on the main loop.
 
-## Timers And A Button
+## Registering timers and buttons
 
-Event registration belongs inside a word:
+Put event registrations inside a word rather than running them bare at the prompt, then call that word to arm them:
 
 ```frothy
 to start-ticks [
@@ -35,26 +33,23 @@ stop-later:
 watch-button:
 ```
 
-`every` repeats. `after` removes itself before its body runs. The GPIO handler
-can use `rising`, `falling`, or `changes`; `debounce` is optional. The current
-profile allows one event body per definition, so each source gets one small
-registration word.
+`every` fires repeatedly until cancelled. `after` removes itself right before its body runs. GPIO handlers accept `rising`, `falling`, or `changes`, with an optional `debounce <ms>` filter. The runtime allows one event body per definition, so give each source its own small setup word.
 
-## Event Forms
+## Event forms
 
 | Form | Identity | Behavior |
 | --- | --- | --- |
-| [`every ms [body]`](/reference/words/#every) | kind plus millisecond value | Repeats until cancelled or cleared |
-| [`after ms [body]`](/reference/words/#after) | kind plus millisecond value | Runs once, then disappears |
+| [`every ms [body]`](/reference/words/#every) | kind + period | Repeats until cancelled or cleared |
+| [`after ms [body]`](/reference/words/#after) | kind + delay | Fires once, then clears itself |
 | [`on pin edge [body]`](/reference/words/#on) | GPIO pin | Runs on the selected edge |
-| [`on pin edge debounce ms [body]`](/reference/words/#on) | GPIO pin | Drops candidates inside the debounce window |
-| [`on wifi.disconnected [body]`](/reference/words/#on) | Wi-Fi state | Runs after a previously working connection drops |
-| [`on wifi.reconnected [body]`](/reference/words/#on) | Wi-Fi state | Runs when that connection returns |
-| [`cancel ...`](/reference/words/#cancel) | matching source identity | Removes one registration |
+| [`on pin edge debounce ms [body]`](/reference/words/#on) | GPIO pin | Ignores edges inside the debounce window |
+| [`on wifi.disconnected [body]`](/reference/words/#on) | Wi-Fi state | Fires after a working connection drops |
+| [`on wifi.reconnected [body]`](/reference/words/#on) | Wi-Fi state | Fires when that dropped connection comes back |
+| [`cancel ...`](/reference/words/#cancel) | source identity | Removes the matching registration |
 
-## Cancel And Replace
+## Cancelling and replacing
 
-Use the same identity used at registration:
+Cancel an event using the same identity you used to register it:
 
 ```frothy
 cancel every 1000
@@ -64,19 +59,13 @@ cancel wifi.disconnected
 cancel wifi.reconnected
 ```
 
-Timer identity includes both kind and period, so `every 1000` and `after 1000`
-are different registrations. GPIO identity is the pin alone: registering a new
-edge handler for the same pin replaces the old one, and `cancel pin` removes it
-regardless of edge or debounce. Each Wi-Fi lifecycle kind has one binding.
+For timers, both the kind and the millisecond number are part of the identity (`every 1000` and `after 1000` are two separate bindings). For GPIO, the pin alone is the identity: registering a new edge handler on the same pin replaces the old one, and `cancel pin` removes it regardless of edge or debounce. Each Wi-Fi event kind holds one binding.
 
-The current runtime holds 16 event bindings in total. Re-registering a matching
-identity replaces it without consuming another slot. `mem events` shows used
-and total capacity; `events` lists the active registrations.
+A board holds up to 16 event bindings at once. Re-registering an existing identity replaces it in place without using another slot. Check `events` to list active bindings and `mem events` to see how many slots are left.
 
-## Handler Scope
+## Scope rules
 
-Event bodies do not capture the parameters or `here` locals of the word that
-registered them. Use top-level names or call another top-level word:
+Event bodies don't capture parameters or `here` locals from the word that registered them. Keep state in top-level slots and call top-level words from the handler:
 
 ```frothy
 presses is 0
@@ -90,28 +79,23 @@ to arm-button [
 ]
 ```
 
-This keeps a handler valid after the registration call has returned.
+Calling a separate top-level word like `count-press:` inside the event body also means you can redefine `count-press` live later without re-registering the event.
 
-## Dispatch And Output
+## Safe-point dispatch and `! ` output
 
-Candidates arrive asynchronously, but handler code runs in the Frothy runtime
-at safe points: statement boundaries, loop back-edges, and word returns. A long
-single expression can delay delivery until the next such point. Handlers do not
-interrupt one another recursively.
+Interrupts and hardware timers only enqueue a small candidate record — they never run Frothy bytecode inside an ISR. Frothy drains that queue and runs handlers at safe points: between statements, at loop back-edges, and on word returns. Handlers never preempt one another recursively. That also means a long blocking operation (like a big `wait:` or a slow network call) delays queued events until it finishes.
 
-Output produced outside the foreground reply is prefixed with `! ` on the wire:
+Anything an event prints shows up asynchronously prefixed with `! ` so you (and host tools) can tell it apart from foreground prompt output:
 
 ```text
 ! tick
 ```
 
-If the platform queue overflows, Frothy reports `! events dropped: N`. Keep
-handlers short and move sustained work into ordinary foreground code when
-possible.
+If events arrive faster than the main loop drains them and the hardware queue overflows, Frothy prints `! events dropped: N`. Keep event bodies short and quick.
 
-## Wi-Fi Lifecycle
+## Wi-Fi drop and reconnect events
 
-Register Wi-Fi handlers before connecting:
+Register Wi-Fi handlers before calling `wifi.connect:`:
 
 ```frothy
 to watch-wifi-down [
@@ -127,26 +111,16 @@ watch-wifi-up:
 wifi.connect:
 ```
 
-The first successful connection is not a `wifi.reconnected` event. These forms
-describe a drop and recovery after the device has already obtained an address.
-See [Wi-Fi, HTTP & TCP](/reference/modules/wifi/) for connection behavior.
+The very first successful connection does not fire `wifi.reconnected` — these two events track drops and recoveries *after* the board already got an IP address. See [Wi-Fi, HTTP & TCP](/reference/modules/wifi/) for reconnection behavior.
 
-## RP2040 Support
+## RP2040 caveats
 
-The Nano RP2040 Connect and the XIAO RP2040 support timer and GPIO events.
-The Nano also supports Wi-Fi lifecycle events through its NINA radio.
-The XIAO RP2040 has no Wi-Fi radio.
+Both the Nano RP2040 Connect and XIAO RP2040 support timer and GPIO events, and the Nano also supports Wi-Fi events over its NINA radio (the XIAO RP2040 has no radio).
 
-On both RP2040 boards, `save` disables interrupts during each flash erase and
-program step. A timer can run late during these steps. The device can miss GPIO
-edges during a flash step. Do not run `save` while each GPIO edge is critical.
+One RP2040 hardware quirk: writing flash during `save` disables interrupts while each flash sector erases and programs. Timers can fire slightly late during `save`, and fast GPIO edges can be missed while flash is writing. Don't call `save` in the middle of catching critical pulses.
 
-## Persistence And Clearing
+## Persistence
 
-Event registrations are part of the project overlay. `save` persists them,
-`restore` reinstalls them, and `clear` or a project wipe removes their live
-platform registrations. Use `events` after restore to inspect what is active.
+`save` stores active event registrations as part of your overlay, `restore` re-arms them automatically, and `clear` or `dangerous.wipe` tears them down. Run `events` after a reboot or restore to confirm what's live.
 
-Timers and GPIO handlers are for human-scale asynchronous work. For captured or
-emitted edges with 100-nanosecond quantization, use [Digital
-signals](/reference/modules/signals/).
+Events are meant for human-scale timing (tens of milliseconds and up). If you need sub-microsecond capture or pulse generation, use [Digital Signals](/reference/modules/signals/).

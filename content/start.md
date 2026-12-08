@@ -5,32 +5,32 @@ aliases:
   - /install/
   - /guide/00-installation/
   - /guide/02-getting-started/
-description: "Flash Frothy onto an ESP32 or RP2040 board, connect over USB serial, and redefine a running word in five minutes."
+description: "Flash Frothy onto an ESP32 or RP2040 board, open a serial prompt, and redefine a running word in a few minutes."
 ---
 
-You can start Frothy in two ways: from a desktop browser with no local install, or from a terminal with the `frothy` CLI. Both paths talk to the same USB serial prompt on the board.
+There are two ways to get a board running Frothy: straight from a desktop browser with nothing installed locally, or from a terminal with the `frothy` CLI. Both talk to the exact same USB serial prompt on the chip.
 
-## What You Need
+## What you need
 
-- One of the seven [supported boards](/boards/) and a USB cable that carries data.
-- For the browser path: desktop Chrome, Edge, or Opera on macOS, Linux, or Windows. Safari and Firefox do not support Web Serial.
+- One of the seven [supported boards](/boards/) and a USB cable that actually carries data (charge-only cables are the most common reason a board never shows up).
+- For the browser path: desktop Chrome, Edge, or Opera on macOS, Linux, or Windows. Safari and Firefox don't support Web Serial.
 - For the terminal path: macOS or Linux with Homebrew, or a local build from [Developer Setup](/reference/toolchain/development/).
 
-## Step 1. Flash The Board
+## 1. Flash the board
 
-### Track A: Browser (No Local Install)
+### From a browser
 
-1. Plug your board into a USB port.
-2. Open the [Frothy browser flasher](https://app.frothy.dev/flash).
-3. Select your board and select **Flash Frothy**.
-4. Choose your board in the browser serial picker and wait until the board resets.
-5. Select **Check Frothy** to confirm that the board answers.
+1. Plug the board into USB.
+2. Open the [browser flasher](https://app.frothy.dev/flash).
+3. Pick your board and click **Flash Frothy**.
+4. Select the board in the browser's serial picker and wait for the reset.
+5. Click **Check Frothy** to make sure the prompt is answering.
 
-For an RP2040 board, select **Download Frothy UF2** and copy the file to the `RPI-RP2` drive. [Boards](/boards/#rp2040-boards) lists the button sequence for BOOTSEL mode.
+On an RP2040 board, the browser can't write flash over Web Serial directly: click **Download Frothy UF2** and drag the file onto the `RPI-RP2` drive instead. [Boards](/boards/#rp2040-boards) has the BOOTSEL button sequence if the drive doesn't appear on its own.
 
-### Track B: Terminal (CLI)
+### From a terminal
 
-Homebrew installs the `frothy` CLI, `esptool`, and the official firmware release:
+Homebrew installs the `frothy` CLI, `esptool`, and the release firmware together:
 
 ```sh
 brew install nikokozak/frothy/frothy
@@ -38,31 +38,31 @@ frothy doctor
 frothy flash esp32_devkit_v1
 ```
 
-Replace `esp32_devkit_v1` with your board identifier from [Boards](/boards/). If more than one serial device is attached, pass `--port /dev/cu.usbserial-XXXX`.
+Swap `esp32_devkit_v1` for your board's identifier from [Boards](/boards/). If you have more than one serial device plugged in, pass `--port /dev/cu.usbserial-XXXX`.
 
-### If No Serial Port Appears
+### If no serial port appears {#if-no-port-appears}
 
-- Check that the USB cable carries data and not only power.
-- Close other browser tabs or serial monitors that hold the port.
-- The ESP32 DevKit V1 and NodeMCU ESP-32S use a CP210x or CH340 USB chip, which can require a driver from its vendor.
-- On an ESP32 board that refuses to connect, hold **BOOT**, press and release **RESET** (or **EN**), then release **BOOT** and flash again.
+- Try a different USB cable. Many thin cables only wire power.
+- Close any other browser tab, Arduino IDE window, or serial monitor holding the port.
+- The ESP32 DevKit V1 and NodeMCU ESP-32S sit behind a CP210x or CH340 USB-to-UART bridge, which on some machines needs the vendor driver installed first.
+- If an ESP32 refuses to enter download mode on its own, hold **BOOT**, tap **RESET** (or **EN**), release **BOOT**, and flash again.
 
-## Step 2. Connect To The Live Prompt
+## 2. Open the live prompt
 
-- **In the browser:** Open the [browser editor](https://app.frothy.dev/editor) and select **Connect**. Choose the board in the serial picker.
-- **In a terminal:** Run `frothy connect` (or connect any serial terminal at `115200 8N1`).
+- **Browser:** Open the [browser editor](https://app.frothy.dev/editor), click **Connect**, and pick the board.
+- **Terminal:** Run `frothy connect`, or point any serial terminal at the port at `115200 8N1`.
 
-Test the prompt with one arithmetic expression:
+Try a line of math to make sure the link is alive:
 
 ```frothy
 2 + 3
 ```
 
-The board answers `5` and `ok`.
+You should get back `5` and `ok`.
 
-## Step 3. Run An Event And Redefine It Live
+## 3. Start something running, then change it live
 
-Type or paste these four lines. In the browser editor, select **Run File**, or run each line with **Run Line** (`Cmd/Ctrl+Enter`). In a terminal, press Enter after each form.
+Send these four lines. In the browser editor, click **Run File**, or step through line by line with **Run Line** (`Cmd/Ctrl+Enter`). In a terminal, hit Enter after each line.
 
 ```frothy
 rate is 400
@@ -71,9 +71,9 @@ to blink.start [ every rate [ tick: ] ]
 blink.start:
 ```
 
-On a board with no built-in LED (`$led_builtin` is `nil`), replace `led.toggle:` with `print.value: "ms", millis:`.
+If your board doesn't have an onboard LED (`$led_builtin` is `nil` on NodeMCU ESP-32S and XIAO ESP32C3), replace `led.toggle:` with `print.value: "ms", millis:`.
 
-The timer now runs cooperatively while the prompt stays open. Change `tick` while the event continues to fire:
+The timer is now firing every 400 ms while the prompt sits open and waiting. Without stopping anything, redefine `tick`:
 
 ```frothy
 to tick [
@@ -82,11 +82,11 @@ to tick [
 ]
 ```
 
-The board does not reset. Every top-level name binds through a stable slot, so the active timer calls the new `tick` body on its next pass.
+The board doesn't reset, and the timer doesn't drop a beat. Top-level names go through a stable slot table instead of baked-in addresses, so the running timer picks up the new `tick` body on its very next pass.
 
-## Step 4. Inspect, Tune, And Save
+## 4. Inspect, tune, and save
 
-Ask the board what it currently runs:
+You can ask a running board what it currently holds:
 
 ```frothy
 words
@@ -94,33 +94,33 @@ see tick
 status
 ```
 
-To tune a number live while the board runs:
+When you want to tweak a number live:
 
-- **In the browser editor:** Select **Tune** on `rate is 400` to attach a live RAM slider in **Controls**. Open **Plot** beside **Output** to chart `print.value:` lines.
-- **In a terminal:** Send `set rate to 150`, or redefine `blink.start` and call it again.
+- **In the browser editor:** Click **Tune** on `rate is 400` to put a slider in **Controls** that updates the slot in RAM as you drag it. Open **Plot** next to **Output** to graph the `print.value:` stream.
+- **In a terminal:** Send `set rate to 150` (note that `every rate` reads `rate` when the timer is registered, so call `blink.start:` again after changing it, or cancel the old period first).
 
-When you want the board to keep your definitions after a power cycle, register startup work in `boot` and run `save`:
+To keep your code across power cycles, put startup work in a word named `boot` and run `save`:
 
 ```frothy
 to boot [ blink.start: ]
 save
 ```
 
-`save` writes your overlay atomically to A/B flash with no reboot. Only the prompt can run `save`, `restore`, and `dangerous.wipe`.
+`save` writes your overlay atomically to A/B flash without rebooting the chip. Only the prompt can run `save`, `restore`, and `dangerous.wipe` — running code can't overwrite the image it is executing out of.
 
-## Local Files And VS Code
+## Working with `.fr` files and VS Code
 
-When your program grows past a few lines, save it as `main.fr` and send it from a terminal:
+Once a program gets longer than a handful of lines, put it in a `.fr` file and send it from the terminal:
 
 ```sh
 frothy send main.fr
 ```
 
-Install the **Frothy** extension from the VS Code Marketplace (publisher: `NikolaiKozak`) for syntax highlighting, Run Form, Run File, and live word browsing. The extension uses the installed `frothy` CLI.
+If you work in VS Code, install the **Frothy** extension (publisher `NikolaiKozak`) for syntax highlighting, Run Form, Run File, and live word browsing. It talks to the board through the `frothy` CLI you already installed.
 
-## Next Pages
+## Where to go next
 
-- [The Frothy Language](/reference/language/) explains the complete syntax and runtime model in one page.
-- [Live Tuning and AI Candidate Audition](/tutorials/live-tuning-and-agent-audition/) shows Controls, Plot, and pairing a local AI agent with Try A/B in RAM.
+- [The Frothy Language](/reference/language/) covers the whole language on one page.
+- [Live Tuning and AI Candidate Audition](/tutorials/live-tuning-and-agent-audition/) walks through live sliders, plotting, and pairing a local AI agent with A/B audition in RAM.
 - [Word Catalog](/reference/words/) lists every built-in and hardware word.
-- [Agent and MCP Guide](/agent-guide/) connects local AI models to a running board.
+- [Agent and MCP Guide](/agent-guide/) covers connecting local AI models to a running board.

@@ -2,16 +2,16 @@
 title: "Digital Signals"
 weight: 12
 url: /reference/modules/signals/
-description: "Capture bounded digital edges and transmit finite, 100-nanosecond-quantized pulse waveforms."
+description: "Capture digital edges with trace.* and play back finite pulse trains with pulse.* at 100-nanosecond steps."
 icon: activity
 tags: [trace, pulse, timing, gpio]
 ---
 
-The signal modules sit below human-scale events. `trace.*` records edge timing
-on up to three pins; `pulse.*` transmits a finite high/low waveform. Both use
-live handles and 100-nanosecond time quantization.
+When millisecond timers and cooperative events are too coarse — debugging an I2C burst, decoding an IR remote, timing an ultrasonic echo, or banging out a strict one-wire waveform — reach for `trace.*` and `pulse.*`. Both run on dedicated ESP32 hardware with 100-nanosecond timing steps and live handles.
 
-## Capture Edges
+(Availability: `pulse.*` runs on ESP32 boards; `trace.*` runs on ESP32 boards except the XIAO ESP32C3. Neither is available on RP2040 yet.)
+
+## Capturing edges (`trace.*`)
 
 ```frothy
 capture is trace.open:
@@ -26,28 +26,26 @@ trace.close: capture
 set capture to nil
 ```
 
-One trace capture can be open at a time. Add one to three pins while it is in
-the configuring state, then arm it. The capture completes when stopped, when
-its storage of 256 edges fills, or when its one-second maximum span is reached.
+Only one trace capture can be open at a time. Attach 1 to 3 pins before arming, then call `trace.arm:`. Capture stops automatically when you call `trace.stop:`, when the 256-edge buffer fills up, or when the 1-second capture ceiling runs out.
 
-### Trace Words
+### Trace words
 
-| Word | Result | Use |
+| Word | Result | What it does |
 | --- | --- | --- |
-| [`trace.open`](/reference/words/#trace-open) | `Handle` | Open the single capture |
-| [`trace.watch`](/reference/words/#trace-watch) | `Int` | Add a pin; receive channel `0..2` |
-| [`trace.arm`](/reference/words/#trace-arm) | `nil` | Clear old edges and start capture |
-| [`trace.wait`](/reference/words/#trace-wait) | `Bool` | Wait interruptibly up to 60000 ms |
-| [`trace.stop`](/reference/words/#trace-stop) | `nil` | Finish an armed capture now |
-| [`trace.complete?`](/reference/words/#trace-complete) | `Bool` | Test for completed state |
-| [`trace.count`](/reference/words/#trace-count) | `Int` | Number of recorded edges |
-| [`trace.channel`](/reference/words/#trace-channel) | `Int` | Channel for one edge |
-| [`trace.level`](/reference/words/#trace-level) | `Int` | Level after one edge |
-| [`trace.delta-ns`](/reference/words/#trace-delta-ns) | `Int` | Time since the previous edge |
-| [`trace.dump`](/reference/words/#trace-dump) | `nil` | Print configuration and edges |
-| [`trace.close`](/reference/words/#trace-close) | `nil` | Release the capture |
+| [`trace.open`](/reference/words/#trace-open) | `Handle` | Open the capture engine |
+| [`trace.watch`](/reference/words/#trace-watch) | `Int` | Add a pin and return its channel index (`0..2`) |
+| [`trace.arm`](/reference/words/#trace-arm) | `nil` | Clear previous edges and start capturing |
+| [`trace.wait`](/reference/words/#trace-wait) | `Bool` | Wait interruptibly (up to 60,000 ms) for completion |
+| [`trace.stop`](/reference/words/#trace-stop) | `nil` | Finish an armed capture early |
+| [`trace.complete?`](/reference/words/#trace-complete) | `Bool` | True once the capture has finished |
+| [`trace.count`](/reference/words/#trace-count) | `Int` | Number of edges recorded |
+| [`trace.channel`](/reference/words/#trace-channel) | `Int` | Channel index (`0..2`) of edge `i` |
+| [`trace.level`](/reference/words/#trace-level) | `Int` | Logic level (`0` or `1`) right after edge `i` |
+| [`trace.delta-ns`](/reference/words/#trace-delta-ns) | `Int` | Nanoseconds since the previous edge |
+| [`trace.dump`](/reference/words/#trace-dump) | `nil` | Print channels and captured edges to the console |
+| [`trace.close`](/reference/words/#trace-close) | `nil` | Release the capture handle |
 
-Inspect edges programmatically only after completion:
+Wait until the capture is complete before reading edge arrays in code:
 
 ```frothy
 when trace.complete?: capture [
@@ -60,12 +58,9 @@ when trace.complete?: capture [
 ]
 ```
 
-The first edge's delta is relative to the arm point; later deltas are relative
-to the previous captured edge. `trace.wait` returns false on timeout without
-automatically discarding the capture; use `trace.stop` to make partial results
-readable.
+Edge `0`'s delta is measured from `trace.arm:`; every later delta is measured from the previous edge. If `trace.wait:` times out, it returns `false` without throwing away whatever edges already arrived — call `trace.stop:` to finalize the capture and read those partial results.
 
-## Transmit A Waveform
+## Playing a waveform (`pulse.*`)
 
 ```frothy
 wave is pulse.open: 4, 0
@@ -80,27 +75,22 @@ pulse.close: wave
 set wave to nil
 ```
 
-One pulse output can be open at a time. `idle_level` and every segment level
-must be `0` or `1`. A requested duration is quantized to 100-nanosecond ticks;
-`pulse.add` returns the actual duration so code can observe the rounding.
+Only one pulse output can be open at a time. Both the idle level and each segment level must be `0` or `1`. Durations are rounded to 100-nanosecond ticks, and `pulse.add:` returns the actual quantized duration in nanoseconds so you can see exactly what the hardware will emit.
 
-### Pulse Words
+### Pulse words
 
-| Word | Result | Use |
+| Word | Result | What it does |
 | --- | --- | --- |
 | [`pulse.open`](/reference/words/#pulse-open) | `Handle` | Open a pin with idle level `0` or `1` |
-| [`pulse.add`](/reference/words/#pulse-add) | `Int` | Append a span and return actual nanoseconds |
-| [`pulse.clear`](/reference/words/#pulse-clear) | `nil` | Remove all spans, keep output open |
-| [`pulse.count`](/reference/words/#pulse-count) | `Int` | Number of spans |
-| [`pulse.level`](/reference/words/#pulse-level) | `Int` | Level of one span |
-| [`pulse.duration-ns`](/reference/words/#pulse-duration-ns) | `Int` | Actual duration of one span |
-| [`pulse.dump`](/reference/words/#pulse-dump) | `nil` | Print the waveform |
-| [`pulse.play`](/reference/words/#pulse-play) | `nil` | Transmit once and wait for completion |
-| [`pulse.close`](/reference/words/#pulse-close) | `nil` | Return to idle and release the output |
+| [`pulse.add`](/reference/words/#pulse-add) | `Int` | Append a `(level, duration_ns)` span; returns quantized ns |
+| [`pulse.clear`](/reference/words/#pulse-clear) | `nil` | Drop all spans while keeping the handle open |
+| [`pulse.count`](/reference/words/#pulse-count) | `Int` | Number of spans queued |
+| [`pulse.level`](/reference/words/#pulse-level) | `Int` | Level of span `i` |
+| [`pulse.duration-ns`](/reference/words/#pulse-duration-ns) | `Int` | Quantized duration of span `i` |
+| [`pulse.dump`](/reference/words/#pulse-dump) | `nil` | Print the waveform table |
+| [`pulse.play`](/reference/words/#pulse-play) | `nil` | Transmit the waveform once and wait until finished |
+| [`pulse.close`](/reference/words/#pulse-close) | `nil` | Return pin to idle and release the handle |
 
-A waveform holds up to 256 spans and at most one second of total duration.
-Playback is one-shot and interruptible; use a loop for repetition. Use PWM for
-an ongoing periodic duty cycle and GPIO events for human-scale edges.
+A waveform holds up to 256 spans and up to 1 second total. `pulse.play:` transmits once and is interruptible with Ctrl-C; wrap it in a loop if you want to repeat it. For continuous periodic square waves, use [PWM](/reference/modules/pwm/); for buttons and slow switches, use [Events](/reference/modules/events/).
 
-Trace and pulse handles are volatile. Close them and replace any top-level
-handle binding before `save`.
+Both `trace` and `pulse` handles are live hardware resources — close them or reopen them in `boot` before calling `save`.

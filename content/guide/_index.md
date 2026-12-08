@@ -6,24 +6,24 @@ aliases:
   - /guide/concepts/
   - /guide/11-where-to-go-next/
   - /guide/10-where-to-go-next/
-description: "The unified Frothy manual: language semantics, live image persistence, prompt recovery, hardware modules, toolchain, and extensions."
+description: "The Frothy manual: language rules, image persistence, prompt recovery, hardware modules, toolchain, and libraries."
 ---
 
-This manual organizes Frothy into one non-overlapping reading sequence. Start with the language chapter, then open the chapters that match your hardware or workflow.
+The manual is laid out in one pass without repeating the same material across tutorials and guides. Read the language page once to get the whole model in your head, then jump to whichever hardware module or tool you need.
 
-## Core Manual
+## Core manual
 
-1. **[Get Started](/start/)** — Flash a board, connect over USB serial, and redefine a live event in five minutes.
-2. **[The Frothy Language](/reference/language/)** — The complete syntax and value model on one page: integers, checked bitwise operators, words, stable slots, blocks, events, records, cells, buffers, and files.
-3. **[Image and Persistence](/reference/device/image-and-persistence/)** — Base image versus user overlay, atomic A/B `save`, `restore`, `dangerous.wipe`, `boot`, and handling volatile hardware handles.
-4. **[Prompt, Errors, and Recovery](/reference/device/interactive-profile/)** — Caret diagnostics, notices versus errors, `attempt` and `rescue`, Ctrl-C interrupts, and ESP32 600 ms safe boot.
-5. **[Design and Tradeoffs](/what-makes-frothy-different/)** — When Frothy fits your project, when another tool fits better, and the core runtime laws.
+1. [Get Started](/start/): flash a board, open a serial prompt, and redefine a running timer in a few minutes.
+2. [The Frothy Language](/reference/language/): the complete syntax and runtime model on one page (integers, bitwise operators, words, stable slots, control flow, events, records, cells, buffers, and files).
+3. [Image and Persistence](/reference/device/image-and-persistence/): base image vs. user overlay, atomic A/B `save`, `restore`, `dangerous.wipe`, `boot`, and why handles don't persist.
+4. [Prompt, Errors, and Recovery](/reference/device/interactive-profile/): error carets, notices vs. errors, `attempt`/`rescue`, Ctrl-C interrupts, and ESP32 safe boot.
+5. [How Frothy Is Different](/what-makes-frothy-different/): where Frothy makes sense, where it doesn't, and why the runtime works the way it does.
 
-## Hardware, Tooling, And Extensions
+## Hardware, tools, and extensions
 
-- **[Hardware Modules](/reference/modules/)** — Board constants, GPIO, ADC, timing, events, math, Text/Bytes/PAD, I2C, UART, PWM, pulse/trace signals, console routing, Wi-Fi/HTTP/TCP, BLE, and power.
-- **[Toolchain and Editor](/reference/toolchain/)** — Browser editor (Run Line, Plot, Controls, Try A/B, Agent pairing), VS Code extension, `frothy` CLI, and `frothy.toml` project builds.
-- **[Libraries and Native C Words](/reference/ffi/)** — Pure Frothy libraries, C extensions, and first-party libraries (`frothy-servo`, `frothy-synth`, `stepper`).
-- **[Agent and MCP Guide](/agent-guide/)** — Language rules for AI models, `/llms.txt`, and live human-agent pairing over `frothy-agent.mjs`.
-- **[Coming from Arduino](/coming-from-arduino/)** — Side-by-side translation of pins, loops, timing, and supported boards.
-- **[Porting to New Boards](/reference/porting/)** — Adding board manifests, profiles, and target glue.
+- [Hardware Modules](/reference/modules/): board constants, GPIO, ADC, timing, events, math, Text/Bytes/PAD, I2C, UART, PWM, pulse/trace signals, console routing, Wi-Fi/HTTP/TCP, BLE, and power.
+- [Toolchain](/reference/toolchain/): the browser editor (Run Line, Plot, Controls, Try A/B, Agent pairing), VS Code extension, `frothy` CLI, and `frothy.toml` builds.
+- [Libraries and Native C Words](/reference/ffi/): pure-Frothy libraries, C extensions, and first-party libraries (`frothy-servo`, `frothy-synth`, `stepper`).
+- [Agent and MCP Guide](/agent-guide/): syntax rules for AI models, `/llms.txt`, and live human-agent pairing via `frothy-agent.mjs`.
+- [Coming from Arduino](/coming-from-arduino/): side-by-side mapping from sketches to Frothy words.
+- [Porting to a New Target](/reference/porting/): implementing `src/platform.h`, board definitions, and profiles for a new chip.

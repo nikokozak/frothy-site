@@ -1,21 +1,21 @@
 ---
 title: "Blink an LED"
 weight: 2
-description: "Connect to a board, start a periodic blink event, redefine the blink word while it runs, inspect it with see, and save."
+description: "Connect to a board, start a periodic blink timer, redefine it while it runs, inspect it with see, and save to flash."
 ---
 
-Blinking an LED verifies three things: your computer talks to the board over USB serial, the board runs Frothy forms immediately, and redefining a word updates a running event without resetting the chip.
+Blinking an LED is the fastest way to verify the whole loop: your computer is talking to the board over USB serial, the chip runs forms as soon as they arrive, and redefining a word changes a live timer without rebooting anything.
 
-## 1. Connect To The Board
+## 1. Connect to the board
 
-- **Browser editor:** Open [app.frothy.dev/editor](https://app.frothy.dev/editor) and select **Connect**.
-- **Terminal (CLI):** Run `frothy doctor`, then `frothy connect`.
+- **Browser editor:** Open [app.frothy.dev/editor](https://app.frothy.dev/editor) and click **Connect**.
+- **Terminal:** Run `frothy doctor`, then `frothy connect`.
 
-If your board has no built-in LED (`$led_builtin` is `nil` on NodeMCU ESP-32S and XIAO ESP32C3), wire an external LED and resistor to a GPIO pin and use that pin number instead of `$led_builtin`.
+A couple of supported boards don't have an onboard LED (`$led_builtin` is `nil` on NodeMCU ESP-32S and XIAO ESP32C3). On those, wire an LED and current-limiting resistor to a spare GPIO pin and pass that pin number to `gpio.write:` instead of calling `led.*`.
 
-## 2. Toggle The LED Directly
+## 2. Toggle the LED by hand
 
-Send these lines one at a time (**Run Line** in the browser editor, or Enter at the prompt):
+Run these three lines one at a time (**Run Line** in the browser editor, or Enter at the prompt):
 
 ```frothy
 led.on:
@@ -23,11 +23,11 @@ wait: 200
 led.off:
 ```
 
-If the LED does not change, check [Boards](/boards/) for your board's `$led_builtin` setting before continuing.
+If nothing lights up, check [Boards](/boards/) to see how `$led_builtin` is wired on your board before going further.
 
-## 3. Start A Live Periodic Event
+## 3. Start a periodic timer
 
-Define a top-level slot for the interval, a `tick` word, and a starter word that registers an `every` event:
+Create a top-level `delay` slot, a `tick` word, and a starter word that registers an `every` event:
 
 ```frothy
 delay is 400
@@ -43,11 +43,11 @@ to blink.start [
 blink.start:
 ```
 
-The LED blinks every 400 ms while the prompt stays open.
+The LED starts blinking every 400 ms, and the prompt comes right back.
 
-## 4. Redefine `tick` While It Runs
+## 4. Redefine `tick` while it's running
 
-Without stopping the timer or resetting the board, send a new `tick` definition that double-pulses the LED and prints the uptime:
+Don't stop the timer or reset the board. Just send a new `tick` that double-pulses the LED and prints uptime:
 
 ```frothy
 to tick [
@@ -58,11 +58,11 @@ to tick [
 ]
 ```
 
-Every top-level name resolves through a stable slot. The active `every` event picks up the new `tick` definition on its next pass.
+Because every top-level name routes through a stable slot, the running `every` timer picks up the new `tick` body on its next pass.
 
-## 5. Inspect And Save
+## 5. Inspect and save
 
-Ask the board what it currently holds:
+Ask the board what it currently has loaded:
 
 ```frothy
 see tick
@@ -70,11 +70,11 @@ words
 events
 ```
 
-Stop the event with `cancel every 400`. To run the blink automatically after power-on, register it in `boot` and run `save`:
+Stop the timer with `cancel every 400`. If you want the blink to start automatically every time the board gets power, put it in `boot` and run `save`:
 
 ```frothy
 to boot [ blink.start: ]
 save
 ```
 
-To erase the saved overlay later and return to the base image, run `dangerous.wipe` at the prompt.
+Whenever you want to wipe the saved overlay and go back to a clean base image, run `dangerous.wipe` at the prompt.

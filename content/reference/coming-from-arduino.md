@@ -2,40 +2,32 @@
 title: "Coming from Arduino"
 weight: 2
 url: /coming-from-arduino/
-description: "How the parts of an Arduino sketch map to Frothy words, and which boards work."
+description: "How Arduino sketches, pins, delays, and Serial calls map onto Frothy, and what changes when there's no compile-and-upload loop."
 icon: arrow-left-right
 tags: [arduino, translation, beginners]
 guideTopic: true
 ---
 
-Frothy runs on ESP32 and RP2040 boards. This page maps the parts of an Arduino
-sketch to Frothy. It also shows the largest difference: you change a word while
-the board runs it.
+If you're used to Arduino, the syntax jump to Frothy is small. The real shift is workflow: there's no Arduino IDE, no `setup()`, no `loop()`, and no waiting for a compiler and uploader every time you want to tweak a threshold or invert a pin.
 
-You program the board in the [browser editor](https://app.frothy.dev/editor), not
-in the Arduino IDE. Install Frothy on the board once with the
-[browser flasher](https://app.frothy.dev/flash). Then the editor connects to the
-board over USB, and it sends your code to the board while the board runs.
+You flash Frothy onto your ESP32 or RP2040 board once using the [browser flasher](https://app.frothy.dev/flash). After that, you open the [browser editor](https://app.frothy.dev/editor) (or `frothy connect` in a terminal) and send definitions straight to the running chip over USB.
 
-## Boards
+## Which boards work
 
-These boards have official Frothy firmware:
+Official Frothy firmware covers seven boards:
 
 - ESP32 DevKit V1 and NodeMCU ESP-32S
-- Seeed Studio XIAO ESP32C3, ESP32C6 and ESP32S3
+- Seeed Studio XIAO ESP32C3, ESP32C6, and ESP32S3
 - Seeed Studio XIAO RP2040
 - Arduino Nano RP2040 Connect
 
-Frothy has no firmware for the Arduino UNO, UNO R4, Nano, Nano Every, Nano 33
-IoT or Nano R4. Their chips are not ESP32 or RP2040 chips. The Arduino Nano
-ESP32 has an ESP32-S3 chip, but it has no official Frothy firmware yet.
-[Boards](/boards/) shows how each board connects.
+Boards built around AVR, Renesas, or SAMD chips — Arduino UNO, UNO R4, Nano, Nano Every, Nano 33 IoT, Nano R4 — aren't supported. The Arduino Nano ESP32 has an ESP32-S3 chip, though it doesn't have an official firmware build yet. See [Boards](/boards/) for USB details and pin constants.
 
-The pins of these boards use 3.3 V. Do not connect a 5 V signal to a pin.
+All seven boards run 3.3 V logic. Don't put 5 V into any pin.
 
-## A Sketch Becomes Words
+## Turning a sketch into live words
 
-This Arduino sketch blinks the built-in LED:
+Here is the standard Arduino blink sketch:
 
 ```cpp
 void setup() {
@@ -50,9 +42,7 @@ void loop() {
 }
 ```
 
-Frothy has no `setup` and no `loop`. You send code to the board while it runs,
-with **Run Line** in the editor or Enter at a prompt. A definition takes effect
-at once, and a call runs at once. Here an event calls `tick` every 500 ms:
+In Frothy, instead of locking the chip inside a blocking `loop()`, you define small words and let an `every` timer call them while the prompt stays open:
 
 ```frothy
 to tick [ led.toggle: ]
@@ -60,63 +50,52 @@ to blink.start [ every 500 [ tick: ] ]
 blink.start:
 ```
 
-The prompt stays free while the LED blinks. Define `tick` again, and the next
-event runs the new word. You do not upload anything, and the board does not
-restart:
+Send those lines (**Run Line** in the editor, or Enter at a prompt) and the LED starts blinking while you still have full control of the board. Redefine `tick` while it's running and the next 500 ms tick immediately switches behavior — no compile, no upload, no reset:
 
 ```frothy
 to tick [ led.on: ]
 ```
 
-Stop the event with `cancel every 500`. Type `save` to keep your words after a
-restart. A word named `boot` runs when the board starts:
+Stop the timer with `cancel every 500`. When you want the board to start blinking on its own after power loss, put the startup call in `boot` and run `save`:
 
 ```frothy
 to boot [ blink.start: ]
 save
 ```
 
-The LED words need a board with a built-in LED. On a board without one,
-`$led_builtin` is `nil` and `led.on:` stops with an error. Use
-`gpio.write: pin, 1` with the pin of your own LED.
+(On boards without an onboard LED, `$led_builtin` is `nil` and `led.on:` throws an error; wire an LED to a pin and use `gpio.write: pin, 1` instead.)
 
-## Arduino Calls And Frothy Words
+## Side-by-side cheat sheet
 
-A colon calls a word. Arguments follow the colon, separated by commas. A word
-with no arguments still needs the colon: `millis:`.
+Calls use a trailing colon `:` with comma-separated arguments. Even zero-argument calls keep the colon (`millis:`, not `millis`).
 
-| Arduino | Frothy | Note |
+| Arduino | Frothy | Notes |
 | --- | --- | --- |
 | `pinMode(pin, OUTPUT)` | `gpio.mode: pin, 1` | |
 | `pinMode(pin, INPUT)` | `gpio.mode: pin, 0` | |
 | `pinMode(pin, INPUT_PULLUP)` | `gpio.mode: pin, 2` | |
 | `digitalWrite(pin, HIGH)` | `gpio.write: pin, 1` | `0` for `LOW` |
-| `digitalRead(pin)` | `gpio.read: pin` | `0` or `1` |
+| `digitalRead(pin)` | `gpio.read: pin` | returns `0` or `1` |
 | `analogRead(A0)` | `adc.read: $a0` | `0` to `4095` |
-| `analogWrite(pin, value)` | `h is pwm.open: pin, 1000`, then `pwm.write: h, duty` | duty is `0` to `10000`; for Arduino's `0` to `255`, use `value * 10000 / 255` |
-| `delay(ms)` | `wait: ms` | |
-| `millis()` | `millis:` | |
+| `analogWrite(pin, val)` | `h is pwm.open: pin, 1000`, then `pwm.write: h, duty` | duty is `0..10000`; scale 8-bit values via `val * 10000 / 255` |
+| `delay(ms)` | `wait: ms` | interruptible with Ctrl-C |
+| `millis()` | `millis:` | wraps at ~12.4 days |
 | `Serial.print("hi")` | `print: "hi"` | |
-| `Serial.print(x)` | `print: x` | `x` is an integer |
-| `Serial.println("hi")` | `print: "hi\n"` | outside an event body, `print:` adds no line end |
-| `LED_BUILTIN` | `$led_builtin` | `nil` without an LED |
+| `Serial.print(x)` | `print: x` | integers only |
+| `Serial.println("hi")` | `print: "hi\n"` | outside events, `print:` adds no newline |
+| `LED_BUILTIN` | `$led_builtin` | `nil` if the board has none |
 | `A0` | `$a0` | |
 | `a == b`, `a != b` | `a = b`, `a <> b` | |
-| `a & b`, `a \| b`, `a ^ b`, `~a`, `a << n`, `a >> n` | `a & b`, `a \| b`, `a ^ b`, `~a`, `a << n`, `a >> n` | `n` is `0` to `30`; `<<` checks the range; `a & 1 = 1` groups as `(a & 1) = 1` |
-| `// note` | `-- note` | |
+| `a & b`, `a \| b`, `a ^ b`, `~a`, `a << n`, `a >> n` | `a & b`, `a \| b`, `a ^ b`, `~a`, `a << n`, `a >> n` | `n` in `0..30`; `<<` checks overflow; `a & 1 = 1` groups as `(a & 1) = 1` |
+| `// comment` | `-- comment` | |
 
-`pwm.open:` gives a handle. Close the channel with `pwm.close: h`. A saved handle
-comes back as `nil` after a restart, so open the channel again in `boot`.
+One thing that catches Arduino users off guard with PWM: `pwm.open:` returns a `Handle`, and handles don't survive a reboot. Close it with `pwm.close: h` when you're done, and reopen it inside `boot` if you want it back after power-cycling.
 
-## Numbers
+## Integers and serial plotting
 
-Frothy has integers only. `3.14` is an error. To see a number at the prompt,
-type it or a name that holds it.
+Frothy has no floating-point numbers (`3.14` is a syntax error). Scale values into integers — millivolts, tenths of a degree, `0..10000` duty counts.
 
-Outside an event body, `print:` writes an integer with no line end.
-`print.value:` writes a label, a colon, an integer and a line end, for example
-`light:512`. Neither word
-makes a Text value, so a loop can print for as long as it runs:
+For printing readings inside a loop, `print:` and `print.value:` write straight to serial without allocating any `Text` objects, so they never fill up the object table. `print.value:` emits `label:value\n` (like `light:512`), which the browser editor's **Plot** panel graphs automatically:
 
 ```frothy
 repeat 20 [
@@ -125,11 +104,6 @@ repeat 20 [
 ]
 ```
 
-The prompt reads one line at a time. Send a word of several lines from the
-editor or with `frothy send`.
+## What doesn't carry over
 
-## What Does Not Carry Over
-
-Most Arduino libraries have no Frothy version. Frothy has built-in words for
-GPIO, ADC, PWM, I2C and UART. Read the [hardware reference](/reference/hardware/)
-before you choose a part.
+Arduino's biggest strength is its massive ecosystem of C++ sensor and display libraries. Almost none of those exist in Frothy. Frothy ships built-in support for GPIO, ADC, PWM, I2C, UART, digital pulse/trace signals, Wi-Fi/HTTP/TCP, and BLE — check [Hardware Modules](/reference/modules/) before picking a complex breakout board, or see [Libraries and Native C Words](/reference/ffi/) if you want to wrap a C driver yourself.

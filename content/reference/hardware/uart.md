@@ -4,16 +4,16 @@ weight: 8
 url: /reference/modules/uart/
 aliases:
   - /reference/hardware/uart/
-description: "Open an auxiliary serial port, exchange bytes, check availability, and close its handle."
+description: "Open an auxiliary UART, send and receive bytes without blocking, and manage the handle."
 icon: cable
 tags: [uart, serial, bytes]
 ---
 
-Auxiliary UARTs connect Frothy to GPS receivers, modems, motor controllers, and
-other byte-oriented serial devices. They are separate from the active human
-console that carries the REPL.
+Auxiliary UARTs let a board talk to GPS modules, RS-232 gear, thermal printers, motor controllers, and anything else that speaks raw serial bytes — while leaving the main REPL console untouched on its own port.
 
-## Send And Receive One Byte
+(Note: `uart.*` is available on ESP32 boards; RP2040 boards don't ship auxiliary UART words yet.)
+
+## Sending and receiving a byte
 
 ```frothy
 aux is uart.open-on: 1, 17, 16, $baud_115200
@@ -27,24 +27,22 @@ uart.close: aux
 set aux to nil
 ```
 
-`65` is ASCII `A`. UART words work with individual integers from `0` through
-`255`; build a loop when a protocol has a longer frame.
+`65` is ASCII `A`. UART reads and writes work one `0..255` integer byte at a time, so loop when you need to send or drain a longer frame.
 
-## Word Table
+## Word list
 
-| Word | Result | Use |
+| Word | Result | What it does |
 | --- | --- | --- |
-| [`uart.open`](/reference/words/#uart-open) | `Handle` | Open a port on its target-default pins |
-| [`uart.open-on`](/reference/words/#uart-open-on) | `Handle` | Open a port on explicit TX and RX pins |
-| [`uart.available`](/reference/words/#uart-available) | `Int` | Count bytes ready to read without waiting |
-| [`uart.read-byte`](/reference/words/#uart-read-byte) | `Int` | Read one byte, or `-1` when none is ready |
-| [`uart.write-byte`](/reference/words/#uart-write-byte) | `nil` | Write one byte |
-| [`uart.close`](/reference/words/#uart-close) | `nil` | Close the port and release its handle |
+| [`uart.open`](/reference/words/#uart-open) | `Handle` | Open a UART port on its default pins |
+| [`uart.open-on`](/reference/words/#uart-open-on) | `Handle` | Open a UART port on explicit TX and RX pins |
+| [`uart.available`](/reference/words/#uart-available) | `Int` | Number of bytes sitting in the RX buffer |
+| [`uart.read-byte`](/reference/words/#uart-read-byte) | `Int` | Read one byte (`0..255`), or `-1` if the buffer is empty |
+| [`uart.write-byte`](/reference/words/#uart-write-byte) | `nil` | Send one byte (`0..255`) |
+| [`uart.close`](/reference/words/#uart-close) | `nil` | Close the port and free its handle |
 
-## Baud Constants
+## Baud constants
 
-Each constant is the baud rate as an integer. You can also give another
-integer, for example `uart.open: 1, 4800`.
+The `$baud_*` constants are just plain integers — pass any integer baud rate you want (for example, `uart.open: 1, 4800`):
 
 | Constant | Baud |
 | --- | ---: |
@@ -59,29 +57,22 @@ integer, for example `uart.open: 1, 4800`.
 aux is uart.open: 1, $baud_9600
 ```
 
-`uart.open` uses the port's target-default pins. Use `uart.open-on` when the
-board exposes a different route. The chosen port and pins must be supported and
-must not conflict with the active console or another peripheral.
+`uart.open:` picks the port's default pins; use `uart.open-on:` when your circuit uses different TX/RX pins. Just make sure the port and pins don't collide with the active REPL console or another open peripheral.
 
-## Exclusive Ports And Busy Errors
+## Exclusive ownership (`busy (25)`)
 
-A UART port has one owner. Opening a valid port that is already claimed reports
-the rejected port in a `busy` error:
+Each hardware UART port only belongs to one owner at a time. Trying to open a valid port that is already in use — including the port carrying the active REPL — fails with `busy (25)`:
 
 ```text
 error: busy: 0 (25)
 detail: uart.open argument 1 was rejected
 ```
 
-Reuse the existing handle, close that handle before opening the port again, or
-select a different supported port. Code 25 is distinct from a bad port number:
-it means the resource exists but is currently exclusive to another owner. See
-[Error and notice codes](/errors/#code-25) for the general recovery contract.
+Either reuse the handle you already opened, close it first, or pick a different port. Unlike a bad port number, code 25 specifically means the port exists and something else already holds it (see [code 25](/errors/#code-25)).
 
-## Nonblocking Reads
+## Nonblocking reads
 
-`uart.read-byte` does not wait forever. It returns the next byte or `-1` when
-the receive queue is empty:
+`uart.read-byte:` never hangs waiting for bytes. If nothing is in the receive queue, it immediately returns `-1`:
 
 ```frothy
 to drain-uart with handle [
@@ -91,21 +82,10 @@ to drain-uart with handle [
 ]
 ```
 
-Check `uart.available` when `-1` would overlap an application sentinel. Read
-bytes are unsigned `0..255` integers.
+## Auxiliary UART vs. console routing
 
-## Auxiliary Port Or Console?
+- Use **`uart.*`** when your program needs to talk to another serial device while you stay connected to the REPL over USB.
+- Use **[`console.read-line`](/reference/modules/console/#read-input-as-data)** when a running word needs to ask you for a line of input on the REPL itself.
+- Use **[`console.uart`](/reference/modules/console/)** only when you actually want to move the entire REPL prompt onto another pair of UART pins (say, hooking up a serial typewriter or an external terminal).
 
-Use `uart.*` for application data while the REPL remains on its current route.
-Use [`console.read-line`](/reference/modules/console/#read-input-as-data) when a
-running form needs one printable data line from the human console. Use console
-routing only when you intentionally want the prompt and all console output to
-move to another UART.
-
-UART handles are volatile, so reopen required ports from `boot`. A top-level
-UART handle does not block a save: the prompt's `save` writes that slot as
-`nil`, names it in a [`saved; handle values stored as nil (100)`
-notice](/errors/#notice-100), and leaves your open port running. `save` inside
-a word or larger form does not save at all — it answers [`prompt only
-(26)`](/errors/#code-26), because saving replaces the image the running program
-is executing from.
+Like all handles, an open UART won't survive a reboot — reopen it in `boot`. A bare `save` at the prompt writes the handle slot as `nil` with [notice 100](/errors/#notice-100) while leaving your live port open; calling `save:` from inside a word returns [prompt only (26)](/errors/#code-26).

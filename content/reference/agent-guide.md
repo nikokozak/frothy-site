@@ -4,25 +4,25 @@ weight: 9
 url: /agent-guide/
 aliases:
   - /agents/
-description: "Live human-agent pairing over MCP and CLI, Candidate A/B audition in RAM, and syntax rules for AI models writing Frothy."
+description: "Pair a local CLI or MCP agent with a running board, audition Candidate B in RAM, and teach AI models valid Frothy syntax."
 tags: [ai, agents, mcp, syntax, llms]
 guideTopic: true
 ---
 
-Frothy separates code generation from hardware judgment. An AI agent reads live board state, adjusts integer slots, and proposes candidate words. A person tests those candidates on real hardware and decides what to keep or save to flash.
+An AI model can read a running board's words and plot output, nudge integer slots, and propose replacement definitions — but it can't see an LED, hear a synth patch, or feel a motor stall. Frothy splits that job cleanly: the agent observes and proposes changes in RAM, and you judge the hardware and decide what gets kept or saved to flash.
 
-This guide matches Frothy v0.1.24. The [language manual](/reference/language/) and [Word Catalog](/reference/words/) cover the rest. Machine-readable files live at [/llms.txt](/llms.txt) and [/llms-full.txt](/llms-full.txt).
+This guide matches Frothy v0.1.24. For full details, see [The Frothy Language](/reference/language/) and the [Word Catalog](/reference/words/). Machine-readable indexes live at [/llms.txt](/llms.txt) and [/llms-full.txt](/llms-full.txt).
 
-## Live Agent Pairing (CLI And MCP)
+## Pairing a local agent (CLI and MCP)
 
-Connect a local CLI or Model Context Protocol (MCP) client to a running board through the [browser editor](https://app.frothy.dev/editor). The browser holds the Web Serial port and acts as a safety relay.
+A local CLI or MCP client talks to a running board through the [browser editor](https://app.frothy.dev/editor). The browser owns the Web Serial connection and enforces the safety boundary on every request.
 
 1. Connect your board in the browser editor.
-2. Select **Agent** in the editor header to generate a project-scoped pairing token.
-3. Choose the allowed permissions: **Observe**, **Controls and Candidate B**, and optional **Board eval**.
-4. Use `tools/frothy-agent/frothy-agent.mjs` from the `app` repository as a CLI or as an MCP stdio server.
+2. Click **Agent** in the editor header to generate a project-scoped pairing token.
+3. Toggle the permissions you want to grant: **Observe**, **Controls and Candidate B**, and optionally **Board eval**.
+4. Run `tools/frothy-agent/frothy-agent.mjs` from the `app` repository either directly as a CLI or as an MCP stdio server.
 
-### CLI Usage
+### CLI
 
 ```sh
 export FROTHY_AGENT_URL='http://localhost:4000/api/agent/call'
@@ -35,28 +35,28 @@ node tools/frothy-agent/frothy-agent.mjs propose \
   --form 'to synth-voice with step, env [ (env >> 1) + ((step & 1) * accent) ]'
 ```
 
-### MCP Tools
+### MCP tools
 
-Copy the **MCP JSON** block from the **Agent** popover into your MCP client configuration and replace `tools/frothy-agent/frothy-agent.mjs` with the absolute path to your local `app` checkout.
+Copy the **MCP JSON** snippet from the **Agent** popover into your MCP client config and point the script path at your local `app` checkout's `tools/frothy-agent/frothy-agent.mjs`.
 
-| MCP Tool | Purpose | Persistence |
+| MCP tool | What it does | Persistence |
 | --- | --- | --- |
-| `frothy_observe` | Reads live words, integer controls, and recent Plot output. | Read-only |
-| `frothy_set_control` | Sends `set <name> to <int>` in board RAM. | RAM only |
-| `frothy_propose_candidate` | Stages **Candidate B** in the Audition bar with an inline code diff. | Human selects **Keep B** |
-| `frothy_eval` | Optional gated expression evaluation when **Board eval** is enabled. | Blocked for flash commands |
+| `frothy_observe` | Reads live words, integer controls, and recent **Plot** samples. | Read-only |
+| `frothy_set_control` | Sends `set <name> to <int>` into board RAM. | RAM only |
+| `frothy_propose_candidate` | Stages **Candidate B** in the Audition bar with an inline diff. | Only written if you click **Keep B** |
+| `frothy_eval` | Optional gated expression eval (requires **Board eval** enabled). | Flash and wipe commands blocked |
 
-### Candidate A/B Audition And Safety Boundary
+### Candidate A/B audition and flash protection
 
-When an agent calls `frothy_propose_candidate`, the editor stages **Candidate B** without running it immediately. Select **B: Candidate** and **A: Current** to swap definitions in RAM while timers and **Plot** continue running. Select **Keep B** to write the forms into your `.fr` file, or **Discard** to restore Candidate A in RAM.
+Calling `frothy_propose_candidate` never executes code behind your back. The editor stages the proposed forms as **Candidate B** with a diff so you can flip between **A: Current** and **B: Candidate** in RAM while timers and **Plot** stay live. Click **Keep B** to commit the edit into your `.fr` file, or **Discard** to put Candidate A back in RAM.
 
-The editor blocks persistence and session-control commands on all agent requests: `save`, `restore`, `wipe-user`, `dangerous.wipe`, `clear`, `install-library`, `install-user`, `apply`, `run`, `include`, and `source-form`. Only a human at the prompt writes to flash.
+Every agent request is filtered in the browser before anything hits serial. The editor blocks `save`, `restore`, `wipe-user`, `dangerous.wipe`, `clear`, `install-library`, `install-user`, `apply`, `run`, `include`, and `source-form`. Only a human at the prompt writes to flash.
 
 ---
 
-## Syntax Rules For AI Models
+## Syntax rules for AI models
 
-Frothy is not Forth. It has no data stack and no `: name ... ;` definitions. Do not write Forth, Arduino C, or MicroPython. This is valid Frothy code:
+Frothy is not Forth. There is no data stack and no `: name ... ;` syntax. Do not write Forth, Arduino C, or MicroPython. Valid Frothy looks like this:
 
 ```frothy
 to blink-twice with pin, delay [
@@ -71,44 +71,44 @@ to blink-twice with pin, delay [
 blink-twice: $led_builtin, 100
 ```
 
-1. **Define a word with `to`.** Write `to name with a, b [ ... ]`, or `to name [ ... ]` for no parameters. The last expression of the body is the result. There is no `return`.
-2. **Call a word with a colon.** Write `name: a, b`, and `name:` for no arguments, for example `led.on:`. A name with no colon reads its value without calling it.
-3. **A call takes every argument after its colon.** Put a nested call in parentheses when more arguments follow it: `max: (abs: -5), 3`. A call that is the last argument needs no parentheses: `print: abs: -42`.
-4. **Compare integers with `=` and `<>`.** Other comparisons are `<`, `>`, `<=`, and `>=`. `==` and `!=` give `invalid (8)`. Comparisons do not chain: write `1 < x and x < 3`. Compare Text with `text.equals?`.
-5. **Comments.** `--` starts a line comment. `-*` and `*-` enclose a block comment.
-6. **Line breaks.** Inside `[ ... ]`, a line break or `;` ends an expression. At top level, one line holds one form: `a is 1; b is 2` is an error.
-7. **Integers and bitwise operators.** Integers are 31-bit signed whole numbers (`-1073741824` to `1073741823`). `3.14` gives `invalid (8)`. `0x68`, `0b101`, and `1_000` work. Math operators are `+`, `-`, `*`, `/`, and `%`. Bitwise operators are `&`, `|`, `^`, `~`, `<<`, and `>>`. Bitwise operators have higher precedence than comparisons, so `flags & 1 = 1` groups as `(flags & 1) = 1`. Shift counts outside `0` to `30` give `bad value (3)`. A left shift outside the integer range gives `out of range (1)`.
-8. **Text and buffers.** Write Text in double quotes (`\n`, `\r`, `\t`, `\"`, `\\`, `\xHH`). Join Text with `text.concat:`. Keep changing values in a `buffer:`. Print numbers with `print:` or `print.value:`.
-9. **Names and mutation.** `count is 0` binds a top-level slot; `set count to count + 1` changes it. `set` does not create a slot. Inside a block, `v is 1` or `here v is 1` declares a lexical local. Parameters cannot change.
-10. **Control flow.** Forms are `if c [ ... ] else [ ... ]`, `when c [ ... ]`, `unless c [ ... ]`, `while c [ ... ]`, `repeat n [ ... ]`, `repeat n as i [ ... ]` (`i` starts at `0`), `forever [ ... ]`, and `attempt [ ... ] rescue [ ... ]`. There is no `break`, `for`, or `case`. Only `nil`, `false`, and `0` are false.
-11. **Data values.** `scores is cells: 3` creates a Cells value (`scores[0]`, `set scores[0] to 7`). `record Point [ x, y ]` defines a record (`p is Point: 1, 2`, `p->x`, `set p->y to 5`). `flash is fn [ led.toggle: ]` holds Code.
-12. **No captured locals.** Code reads its own parameters, its own locals, and top-level names. An event body cannot read locals from the word that registered it.
-13. **Events.** Register an event inside a word: `every 1000 [ ... ]`, `after 500 [ ... ]`, `on pin falling debounce 25 [ ... ]` (`rising`, `changes`), or `on wifi.disconnected [ ... ]`. One word holds one event body. A board holds 16 event bindings. Cancel with `cancel every 1000`, `cancel pin`, or `cancel wifi.disconnected`.
-14. **Board constants start with `$`.** Valid names are `$led_builtin`, `$led_active_level`, `$a0`, `$boot_button`, `$sda`, `$scl`, `$baud_*`, and `$ble.*`. Do not invent others such as `$button`. `$led_builtin` is `nil` on boards with no LED; RP2040 boards have no `$boot_button`.
-15. **Save and boot.** `save` commits the overlay to flash. Only the prompt runs `save`, `restore`, and `dangerous.wipe`; calling them in a word gives `prompt only (26)`. `boot` runs on startup.
+1. **Define words with `to`.** Write `to name with a, b [ ... ]`, or `to name [ ... ]` for zero parameters. The last expression in the block is the return value. There is no `return`.
+2. **Call words with a colon.** Write `name: a, b`, or `name:` with no arguments (`led.on:`). A bare name without `:` reads the value in the slot without calling it.
+3. **Calls consume every argument after `:`.** Wrap a nested call in parentheses whenever another argument follows it (`max: (abs: -5), 3`). A nested call in the last argument position doesn't need parentheses (`print: abs: -42`).
+4. **Compare integers with `=` and `<>`.** Other comparisons are `<`, `>`, `<=`, and `>=`. Writing `==` or `!=` fails with `invalid (8)`. Comparisons don't chain: write `1 < x and x < 3`. Compare `Text` with `text.equals?`.
+5. **Comments.** `--` starts a line comment; `-* ... *-` is a block comment.
+6. **Expression separation.** Inside `[ ... ]`, line breaks or `;` separate expressions. At top level, one line holds one form (`a is 1; b is 2` is an error).
+7. **Integers and bitwise operators.** All numbers are 31-bit signed integers (`-1073741824` to `1073741823`). Floating-point literals like `3.14` fail with `invalid (8)`. `0x68`, `0b101`, and `1_000` are valid. Arithmetic uses `+`, `-`, `*`, `/`, `%`. Bitwise operators are `&`, `|`, `^`, `~`, `<<`, `>>`, and they bind tighter than comparisons (`flags & 1 = 1` parses as `(flags & 1) = 1`). Shift counts outside `0..30` fail with `bad value (3)`; overflowing left shifts fail with `out of range (1)`.
+8. **Text and buffers.** Double-quoted literals support `\n`, `\r`, `\t`, `\"`, `\\`, and `\xHH`. Join `Text` with `text.concat:`. For strings or payloads that change in loops, allocate a `buffer:` at top level instead of creating new `Text` every pass. Print numbers with `print:` or `print.value:`.
+9. **Bindings and mutation.** `count is 0` creates or rebinds a top-level slot; `set count to count + 1` mutates an existing place (`set` never creates a slot). Inside a block, `v is 1` or `here v is 1` declares a lexical local. Parameters are immutable.
+10. **Control flow.** `if c [ ... ] else [ ... ]`, `when c [ ... ]`, `unless c [ ... ]`, `while c [ ... ]`, `repeat n [ ... ]`, `repeat n as i [ ... ]` (`i` starts at `0`), `forever [ ... ]`, and `attempt [ ... ] rescue [ ... ]`. No `break`, `for`, or `case`. Only `nil`, `false`, and `0` are falsy.
+11. **Data structures.** `scores is cells: 3` allocates fixed indexed storage (`scores[0]`, `set scores[0] to 7`). `record Point [ x, y ]` declares a record (`p is Point: 1, 2`, `p->x`, `set p->y to 5`). `flash is fn [ led.toggle: ]` creates a `Code` value.
+12. **No closures.** Words only see their own parameters, their own locals, and top-level slots. Event bodies cannot read locals from the word that registered them.
+13. **Events.** Register events inside a word: `every 1000 [ ... ]`, `after 500 [ ... ]`, `on pin falling debounce 25 [ ... ]` (`rising`, `changes`), or `on wifi.disconnected [ ... ]`. One event body per word definition; 16 bindings max per board. Cancel with `cancel every 1000`, `cancel pin`, or `cancel wifi.disconnected`.
+14. **Board constants begin with `$`.** Valid constants are `$led_builtin`, `$led_active_level`, `$a0`, `$boot_button`, `$sda`, `$scl`, `$baud_*`, and `$ble.*`. Do not invent constants like `$button`. `$led_builtin` is `nil` on boards with no onboard LED, and RP2040 boards have no `$boot_button`.
+15. **Persistence.** `save` writes the overlay to flash. Only the prompt can run `save`, `restore`, and `dangerous.wipe` (calling them inside a word throws `prompt only (26)`). `boot` runs automatically on startup.
 
-## Words That Do Not Exist
+## Words that don't exist
 
-| Do not write | Write |
+| Don't write | Write instead |
 | --- | --- |
 | `delay(100)`, `delay: 100`, `ms: 100` | `wait: 100` |
 | `pinMode`, `digitalWrite`, `digitalRead` | `gpio.mode`, `gpio.write`, `gpio.read` |
-| `analogRead`, `analogWrite` | `adc.read`, then `pwm.open` and `pwm.write` |
+| `analogRead`, `analogWrite` | `adc.read`, or `pwm.open` + `pwm.write` |
 | `HIGH`, `LOW` | `1`, `0` |
-| `OUTPUT`, `INPUT`, `INPUT_PULLUP` | modes `1`, `0`, and `2` of `gpio.mode` |
-| `Serial.println(x)` | `print.value: "x", x`, or `print: x` and `print: "\n"` |
+| `OUTPUT`, `INPUT`, `INPUT_PULLUP` | `gpio.mode` modes `1`, `0`, `2` |
+| `Serial.println(x)` | `print.value: "x", x`, or `print: x` followed by `print: "\n"` |
 | `i2c.scan`, `spi.*` | not supported in v0.1.24 |
-| `neopixel.show` | on ESP32 boards, build waveforms with `pulse.*` |
+| `neopixel.show` | on ESP32, emit timed waveforms with `pulse.*` |
 | `break`, `return`, `for`, `case` | `while`, `repeat`, `forever`, `if` |
 | `: name ... ;`, `DUP`, `SWAP` | Frothy has no data stack |
 
-## Look Before You Write
+## Inspect before guessing
 
-Ask the board directly. `words` lists every active word. `see name` prints a word's source. `status` reports the release and profile. `mem` prints table usage. `events` lists active event bindings.
+Ask the live board what it has before writing code against it: `words` lists every active name, `see name` prints a word's source, `status` shows the release and profile, `mem` prints table usage, and `events` lists active bindings.
 
-## Print Numeric Samples
+## Streaming numeric samples
 
-Use `print.value:` to emit one named integer line without creating a Text or Bytes object:
+Use `print.value:` to log named integers without allocating `Text` or `Bytes`:
 
 ```frothy
 repeat 20 [
@@ -117,17 +117,17 @@ repeat 20 [
 ]
 ```
 
-A label has 1 to 48 bytes: a letter or `_` first, then letters, digits, `_`, `.`, or `-`.
+Labels are 1 to 48 bytes: start with a letter or `_`, followed by letters, digits, `_`, `.`, or `-`.
 
-## Common Errors And Limits
+## Common errors and limits
 
-| Answer | Cause | Fix |
+| Error | Usual cause | Fix |
 | --- | --- | --- |
-| `not found (7)` | Name does not exist | Check `words` and spelling |
+| `not found (7)` | Undefined or misspelled name | Check `words` and spelling |
 | `invalid (8)` | Syntax error or missing `:` | Check `=`/`<>`, colons, and one form per line |
-| `wrong type (2)` | Wrong value kind | Match argument type in [Word Catalog](/reference/words/) |
-| `capacity exceeded (4)` | Fixed table is full; `note:` names it | Check [Limits](/limits/) or run `save` |
-| `busy (25)` | Pin or port is open | Close its handle first |
-| `prompt only (26)` | Word called `save`, `restore`, or wipe | Run directly at the prompt |
+| `wrong type (2)` | Wrong argument type | Check the signature in [Word Catalog](/reference/words/) |
+| `capacity exceeded (4)` | A fixed table filled up (`note:` names it) | Check [Limits](/limits/) or run `save` |
+| `busy (25)` | Pin or peripheral already open | Close the existing handle first |
+| `prompt only (26)` | Word called `save`, `restore`, or wipe | Issue the command bare at the prompt |
 
-An ESP32 board holds 256 user names (192 on RP2040). Pending code holds 4,178 bytes (1,114 on XIAO ESP32C3). One input line holds at most 511 bytes and 64 parse nodes. [Limits](/limits/) lists every table size.
+ESP32 boards hold 256 user names (192 on RP2040). Pending code holds 4,178 bytes (1,114 on XIAO ESP32C3). Input lines cap at 511 bytes and 64 parse nodes. Full table in [Limits](/limits/).

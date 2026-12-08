@@ -1,15 +1,13 @@
 ---
-title: "Using libraries"
+title: "Using Libraries"
 weight: 1
-description: "Add Frothy libraries to a project with `[deps]` and build them in."
+description: "Add pure-Frothy or native libraries to a project through [deps] in frothy.toml."
 tags: [libraries, frothy.toml]
 ---
 
-Frothy extends through libraries. A library is a directory with a mandatory
-`lib.fr` file and an optional `lib.toml` manifest. It can be pure Frothy, or it
-can define native words backed by C.
+Libraries live in folders containing a `lib.fr` file and an optional `lib.toml` manifest. Some are pure Frothy; others also compile C source into the firmware.
 
-Projects consume libraries through `[deps]` in `frothy.toml`:
+Declare dependencies under `[deps]` in `frothy.toml`:
 
 ```toml
 name   = "stage-lights"
@@ -20,34 +18,22 @@ servo = { git = "https://github.com/nikokozak/frothy-servo", rev = "a2e4c5fbe311
 blink = { path = "libs/blink" }
 ```
 
-A dependency is either:
+Every dependency is either:
 
-- `git`, with `rev` set to a commit SHA, or `branch` set to a branch name
-- `path`, pointing at a local directory relative to the project
+- `git`, pinned to a commit SHA (`rev`) or branch (`branch`)
+- `path`, pointing to a local folder relative to the project
 
-`frothy build` resolves dependencies, fetches git dependencies, and compiles
-the libraries into the firmware image.
-
-```sh
-frothy build
-```
-
-Use `frothy fetch` when you want to pre-fetch git dependencies without building:
+Run `frothy build` to fetch git dependencies and compile everything into the firmware image, or `frothy fetch` if you just want to pull the repos down first:
 
 ```sh
 frothy fetch
+frothy build
 ```
 
-Git dependencies are stored under
-`$FROTH_HOME/deps/<host>/<owner>/<repo>/<rev>/`.
+Fetched git checkouts are cached under `$FROTH_HOME/deps/<host>/<owner>/<repo>/<rev>/`.
 
-## Public Example
+## Working example
 
-The worked public example is
-[frothy-servo](https://github.com/nikokozak/frothy-servo). It is a pure Frothy
-library with four words and an MIT license. Pin it by URL and revision in
-`[deps]`, then build the project.
+[frothy-servo](https://github.com/nikokozak/frothy-servo) is the simplest public example: four pure-Frothy words over PWM under an MIT license. Pin its URL and commit SHA in `[deps]` and build.
 
-That is the normal path: consume a library first, write a pure Frothy library
-when you need your own words, and use native words only when the boundary really
-needs C.
+That is the order worth following in general: pull in an existing library if one fits, write a pure-Frothy library when you want to share your own words, and drop down to C native words only when timing or an SDK driver genuinely demands C.

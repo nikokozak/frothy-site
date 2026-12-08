@@ -2,19 +2,16 @@
 title: "Wi-Fi, HTTP & TCP"
 weight: 10
 url: /reference/modules/wifi/
-description: "Connect or host Wi-Fi, exchange bounded HTTP bodies, and use TCP clients and listeners."
+description: "Connect to Wi-Fi, host a captive access point, make bounded HTTP requests, and open TCP clients or listeners."
 icon: wifi
 tags: [wifi, http, tcp, network]
 ---
 
-The network surface has four paths: connect with stored credentials, host an
-access point, exchange bounded HTTP bodies, or use TCP handles. Net-enabled
-profiles provide every word on this page.
+Networking on Wi-Fi-capable boards (all five ESP32 boards plus the Arduino Nano RP2040 Connect) covers four things: joining a network with saved credentials, hosting your own access point with captive DNS, making plain HTTP `GET`/`POST` requests, and opening raw TCP sockets or a simple listener.
 
-## Connect And Request
+## Connecting and making an HTTP request
 
-Run `wifi.save` once when credentials change, then connect and copy the
-transient response into Text:
+Save your credentials once (they live in their own `frothy_wifi` NVS namespace, separate from your saved Frothy overlay), connect, and pack the response if you want to inspect it afterward:
 
 ```frothy
 wifi.save: "network-name", "network-password"
@@ -27,30 +24,30 @@ reply is text.pack: (http.post: "http://example.com/readings", "reading=42")
 print: reply
 ```
 
-Credentials are stored in the target's dedicated `frothy_wifi` NVS namespace,
-separate from the saved Frothy project overlay. `wifi.connect` waits up to the
-platform connection budget and remains interruptible with Ctrl-C.
+`wifi.connect:` waits up to the platform connection timeout and can be interrupted with Ctrl-C at any time.
 
-## Word Table
+## Word list
 
-| Word | Result | Use |
+| Word | Result | What it does |
 | --- | --- | --- |
-| [`wifi.save`](/reference/words/#wifi-save) | `nil` | Store SSID and password |
-| [`wifi.connect`](/reference/words/#wifi-connect) | `nil` | Connect with stored credentials |
+| [`wifi.save`](/reference/words/#wifi-save) | `nil` | Store SSID and password in NVS |
+| [`wifi.connect`](/reference/words/#wifi-connect) | `nil` | Connect to Wi-Fi using stored credentials |
 | [`wifi.host`](/reference/words/#wifi-host) | `nil` | Start or reconfigure an access point with captive DNS |
-| [`wifi.ready?`](/reference/words/#wifi-ready) | `Bool` | Test station or access-point readiness |
-| [`wifi.ip`](/reference/words/#wifi-ip) | `Text` | Get the active interface address |
-| [`http.get`](/reference/words/#http-get) | `Bytes` | Fetch one successful response body |
-| [`http.post`](/reference/words/#http-post) | `Bytes` | Post Text, Bytes or a buffer and return the response body |
-| [`tcp.open`](/reference/words/#tcp-open) | `Handle` | Open a host and port |
-| [`tcp.listen`](/reference/words/#tcp-listen) | `Handle` | Open the single listener slot |
-| [`tcp.accept`](/reference/words/#tcp-accept) | `Handle|nil` | Accept one waiting client without blocking |
-| [`tcp.available`](/reference/words/#tcp-available) | `Int` | Count immediately readable bytes |
-| [`tcp.read`](/reference/words/#tcp-read) | `Bytes` | Read up to a requested count |
-| [`tcp.write`](/reference/words/#tcp-write) | `nil` | Send Text, Bytes or a buffer |
-| [`tcp.close`](/reference/words/#tcp-close) | `nil` | Close and release a connection or listener handle |
+| [`wifi.ready?`](/reference/words/#wifi-ready) | `Bool` | True when connected as a station or hosting an AP |
+| [`wifi.ip`](/reference/words/#wifi-ip) | `Text` | Current IPv4 address |
+| [`http.get`](/reference/words/#http-get) | `Bytes` | Plain `http://` GET returning the response body |
+| [`http.post`](/reference/words/#http-post) | `Bytes` | Plain `http://` POST (`text/plain`) returning the body |
+| [`tcp.open`](/reference/words/#tcp-open) | `Handle` | Open an outbound TCP connection to `(host, port)` |
+| [`tcp.listen`](/reference/words/#tcp-listen) | `Handle` | Open the board's single TCP listener on `port` |
+| [`tcp.accept`](/reference/words/#tcp-accept) | `Handle\|nil` | Nonblocking accept for one waiting client |
+| [`tcp.available`](/reference/words/#tcp-available) | `Int` | Bytes immediately readable without blocking |
+| [`tcp.read`](/reference/words/#tcp-read) | `Bytes` | Read up to `count` bytes |
+| [`tcp.write`](/reference/words/#tcp-write) | `nil` | Write `Text`, `Bytes`, or a buffer |
+| [`tcp.close`](/reference/words/#tcp-close) | `nil` | Close a TCP client or listener handle |
 
-## Wi-Fi State And Events
+## Wi-Fi state and lifecycle events
+
+Register disconnect and reconnect handlers before calling `wifi.connect:`:
 
 ```frothy
 to watch-wifi-down [
@@ -67,33 +64,17 @@ wifi.connect:
 wifi.ready?:
 ```
 
-`wifi.ready?` returns true for a connected station or a hosted access point.
-The ESP32 station automatically retries after a real disconnect. The lifecycle
-events describe loss and recovery after an initial successful connection.
-Initial connection does not emit `wifi.reconnected`. Hosting adds no lifecycle
-event. Any TCP connection open across a disconnect becomes failed and must be
-closed and reopened.
+`wifi.ready?:` returns `true` for either a connected station or an active access point. ESP32 station mode automatically retries after a drop; `wifi.disconnected` and `wifi.reconnected` only fire for drops and recoveries *after* the board first came online (initial connection doesn't fire `wifi.reconnected`, and hosting an AP doesn't emit either event). Any TCP socket that was open across a disconnect goes dead and has to be closed and reopened.
 
-SSIDs may contain 1–32 bytes and passwords up to 64 bytes on the current ESP32
-target. An empty password is valid for an open network.
+SSIDs can be 1 to 32 bytes, and passwords up to 64 bytes (pass `""` for an open network).
 
-## Host A Captive Page
+## Hosting a captive page
 
-`wifi.host` replaces station mode with an access point and a captive DNS
-responder. The responder answers every lookup with the device's own address.
-After a phone joins, its operating system can open the portal sheet against a
-program that serves port 80. `wifi.ip` returns the address to use in a browser.
+`wifi.host:` switches out of station mode, spins up an access point, and starts a captive DNS responder that answers every DNS query with the board's own IP. When a phone joins that network, its OS pops up the captive-portal sheet pointed straight at port 80. Call `wifi.ip:` to check the address.
 
-An empty hosting password creates an open network. A nonempty password must
-contain 8 through 63 bytes for WPA2. A password outside that range returns
-`bad value`. Another `wifi.host` call reconfigures the access point. A later
-`wifi.connect` stops the access point and returns to station mode.
+Pass `""` as the password for an open AP, or 8–63 bytes for WPA2 (anything between 1 and 7 bytes fails with `bad value (3)`). Calling `wifi.host:` again reconfigures the AP; calling `wifi.connect:` later shuts down the AP and returns to station mode.
 
-`tcp.listen` opens the single listener slot. Ports must be in `1..65535`;
-other values return `bad value`. Repeating the same port returns the same
-handle. A different port returns `busy` until the listener closes.
-`tcp.accept` returns immediately with `nil` or an ordinary TCP connection
-handle. Poll it inside an `every` loop:
+`tcp.listen:` opens the board's single listener slot on any port in `1..65535`. Calling `tcp.listen:` again on the same port hands back the existing handle; calling it on a different port fails with `busy (25)` until you close the first one. Poll `tcp.accept:` inside an `every` timer — it never blocks and returns `nil` when nobody is waiting:
 
 ```frothy
 wifi.host: "frothy", ""
@@ -103,32 +84,16 @@ to start-serving [ every 150 [ serve: ] ]
 start-serving:
 ```
 
-The `tcp.read: c, 1024` call reads the complete small request before
-`tcp.close`. Closing a connection with unread request bytes can send a TCP
-reset. The reset can arrive before the response, which makes the browser show
-an empty page.
+Don't skip that `tcp.read: c, 1024` before writing your reply. Closing a TCP socket while unread request bytes are still sitting in the buffer makes the stack send a `RST` packet, which often races ahead of the HTML and leaves a phone staring at a blank page.
 
-The prompt has a per-line input budget. Put a long response in more than one
-Text value. Write the values back-to-back, such as
-`tcp.write: c, p1; tcp.write: c, p2`.
+A couple of practical details when serving HTML from Frothy:
 
-Portal browsers often request a page twice for one interaction. Use `millis`
-to debounce each URL that has a side effect. The bundled
-`examples/14-captive-portal.fr` example uses this pattern for a button that
-toggles the LED. Open it from the browser editor's **Examples** list or with
-`Frothy: Open Example` in VS Code.
+- Because input lines cap at 511 bytes, split larger HTML pages across two or three `Text` bindings and call `tcp.write:` back-to-back (`tcp.write: c, p1; tcp.write: c, p2`).
+- Phone captive portals love double-requesting the same URL on a single tap. Debounce any endpoint with side effects (like toggling a relay or LED) using `millis:`. There's a complete working captive-portal example (`examples/14-captive-portal.fr`) in the browser editor's **Examples** menu and under `Frothy: Open Example` in VS Code.
 
-## Bounded HTTP GET And POST
+## Bounded HTTP `GET` and `POST`
 
-`http.get` and `http.post` use plain `http://` URLs. Each word requires a 2xx
-response and returns the complete body as transient Bytes. `http.post` accepts
-Text, Bytes or a buffer and sends it with `Content-Type: text/plain`. To keep
-the latest body, see
-[Keep The Latest HTTP Body In A Buffer](/reference/modules/text-bytes-pad/#keep-the-latest-http-body-in-a-buffer).
-
-The current `FR_HTTP_MAX_BODY` response cap is 4096 bytes. Both words use the
-same timeout and network-error behavior. An oversized response returns an
-error and no partial result.
+`http.get:` and `http.post:` speak plain `http://` only (no HTTPS/TLS). Both require a `2xx` status code and return the whole body as transient `Bytes`, capped at 4,096 bytes (`FR_HTTP_MAX_BODY`). Anything larger, non-2xx, or timed out fails cleanly with a network error and returns no partial data. `http.post:` accepts `Text`, `Bytes`, or a buffer and sends `Content-Type: text/plain`.
 
 ```frothy
 to body-length with url [
@@ -140,11 +105,9 @@ body-length: "http://example.com/"
 http.post: "http://example.com/readings", "reading=42"
 ```
 
-Pack the result when it must leave the current evaluation. Transport, DNS,
-timeout, non-2xx, protocol, and oversize failures are network errors.
-`attempt ... rescue ...` can provide an application fallback.
+If you fetch in a loop, store the latest response in a buffer instead of calling `text.pack:` every time — see [Keep the latest HTTP body in a buffer](/reference/modules/text-bytes-pad/#keep-the-latest-http-body-in-a-buffer). Wrap requests in `attempt ... rescue ...` whenever a flaky connection shouldn't stop your program.
 
-## TCP Client Stream
+## Raw TCP client
 
 ```frothy
 socket is tcp.open: "example.com", 80
@@ -158,29 +121,15 @@ tcp.close: socket
 set socket to nil
 ```
 
-`tcp.read` requests a positive count up to 4096 and may return fewer bytes. Its
-Bytes result can be printed or processed immediately. A zero ready count means
-an immediate read would have no data; it is not itself an end-of-stream signal.
+`tcp.read:` takes a positive byte count up to 4,096 and may return fewer bytes than asked. `tcp.available:` returning `0` just means nothing is buffered right this instant, not that the remote side closed the connection. `tcp.write:` writes all bytes of its `Text`, `Bytes`, or buffer argument or throws an error.
 
-Ports must be in `1..65535`. `tcp.write` sends every byte of its Text, Bytes or buffer
-input or reports an error.
+## Connection limits and cleanup
 
-## TCP Capacity And Cleanup
+Outbound `tcp.open:` connections and inbound `tcp.accept:` clients share the same pool: 4 concurrent connections on ESP32, 2 on the Nano RP2040 Connect (the listener uses its own separate slot). Exceeding that cap raises `capacity exceeded (4)`. `tcp.close:` closes either a connection or a listener, and `close-handles` cleans up both.
 
-`tcp.open` and clients returned by `tcp.accept` share the connection capacity.
-ESP32 profiles carry four simultaneous TCP connection handles. The Nano RP2040
-Connect carries two. The listener uses a separate single slot. When the
-connection handles are full, `tcp.open` or `tcp.accept` returns
-`capacity exceeded`.
+## Reconnecting in `boot`
 
-`tcp.close` accepts a connection or listener handle. `close-handles` also
-reaches both kinds.
-
-## Persistence Pattern
-
-TCP connection and listener handles are volatile. Close them and replace
-top-level handle values before `save`; reconnect from `boot` when appropriate.
-Credentials do not need to be saved in the overlay:
+TCP sockets and listeners are volatile handles — close them or let `save` turn them into `nil`, and bring the link back up in `boot`. Your Wi-Fi SSID and password already live in NVS, so you don't need to hardcode them in your Frothy source:
 
 ```frothy
 socket is false
@@ -191,5 +140,4 @@ boot is fn [
 ]
 ```
 
-See [Events](/reference/modules/events/) for handler identity and [Text, Bytes
-& PAD](/reference/modules/text-bytes-pad/) for response lifetimes.
+See [Events](/reference/modules/events/) for handler rules and [Text, Bytes & PAD](/reference/modules/text-bytes-pad/) for response lifetimes.

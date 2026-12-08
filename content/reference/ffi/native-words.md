@@ -1,7 +1,7 @@
 ---
-title: "Native words"
+title: "Native Words"
 weight: 3
-description: "Add Frothy words backed by C through a library manifest."
+description: "Expose C functions as Frothy words through lib.toml, the tagged value ABI, and firmware builds."
 aliases:
   - /reference/ffi/how-it-works/
   - /reference/ffi/project-ffi/
@@ -11,11 +11,9 @@ advanced: true
 tags: [libraries, native, c]
 ---
 
-Native words are Frothy words whose implementation is compiled from C. They are
-part of a library. There is no separate foreign-call syntax.
+When a driver needs DMA, tight hardware timing, or an Espressif/Pico SDK API that Frothy doesn't expose directly, write it in C and register it as a native word inside a library. From Frothy code, calling a native word looks identical to calling any other word — there is no special FFI syntax.
 
-`lib.toml` adds `[extension]` for C sources and one `[[natives]]` block per C
-word:
+Add `[extension]` for your `.c` files and one `[[natives]]` entry per exposed word in `lib.toml`:
 
 ```toml
 name    = "neopixel"
@@ -31,14 +29,13 @@ arity      = 1
 c_function = "fr_lib_neopixel_show"
 ```
 
-- `[extension].sources` lists `.c` files, with paths relative to the library root.
-- Each `[[natives]]` maps a Frothy word `name` and `arity` to a C function.
-- Native word names usually look like `<lib>.<word>`. They may contain letters,
-  digits, `.`, `_`, and `-`, but may not start with `-` or a digit.
+- `[extension].sources` lists `.c` paths relative to the library root.
+- Each `[[natives]]` block binds a Frothy word `name` and fixed `arity` to a C symbol.
+- Word names usually follow `<lib>.<word>`. Letters, digits, `.`, `_`, and `-` are allowed, as long as the name doesn't start with `-` or a digit.
 
 ## C ABI
 
-A native C function has exactly this signature:
+Every native C function uses this exact signature:
 
 ```c
 #include "runtime.h"
@@ -54,52 +51,30 @@ fr_err_t fr_lib_neopixel_show(fr_runtime_t *runtime, const fr_tagged_t *args,
 }
 ```
 
-The return type is `fr_err_t`. The parameters are fixed:
-`(fr_runtime_t *runtime, const fr_tagged_t *args, uint8_t arg_count,
-fr_tagged_t *out)`.
+Arguments and return values cross the boundary as `fr_tagged_t`:
 
-Values cross the boundary as tagged values. Decode integer arguments with
-`fr_tagged_decode_int(args[i], &n)`, where `n` is `fr_int_t`. Test values with
-`fr_tagged_is_int`, `fr_tagged_is_nil`, `fr_tagged_is_bool`, or
-`fr_tagged_is_falsy`. Produce results by writing `*out` with
-`fr_tagged_encode_int(v, out)` or `fr_tagged_encode_bool(b, out)`.
+- Decode integers with `fr_tagged_decode_int(args[i], &n)` (into `fr_int_t`).
+- Check types with `fr_tagged_is_int`, `fr_tagged_is_nil`, `fr_tagged_is_bool`, or `fr_tagged_is_falsy`.
+- Write the result into `*out` using `fr_tagged_encode_int(v, out)` or `fr_tagged_encode_bool(b, out)`.
+- Propagate non-OK errors upward with `FR_TRY(expr)`.
 
-`FR_TRY(expr)` propagates a non-OK `fr_err_t`.
+## Generated build files
 
-## Generated Build Files
+During `frothy build`, the generator writes two derived files under `.frothy/build/<board>/`:
 
-The C compiles into the firmware. `frothy build` runs a generator that writes
-derived files under `.frothy/build/<board>/`:
+- `lib_natives.c`: the table mapping each native word name to its C function pointer
+- `libs.cmake`: the source and include wiring fed into the firmware build
 
-- `lib_natives.c`, a table binding each native word name to its C function
-- `libs.cmake`, the extension sources and includes for the firmware build
+Leave both untouched; `frothy build` overwrites them.
 
-Do not edit generated files by hand.
+## Handles and persistence
 
-## Persistence
+Values crossing into or out of C can be `Int`, `Bool`, `Nil`, and (where supported) `Text`, `Bytes`, or `Handle`.
 
-Values that cross the boundary are Int, Bool, Nil, and, where a word supports
-it, Text, Bytes, or Handle.
+A `Handle` is a tagged index into the runtime's handle table (storing a resource kind, generation counter, and platform slot index). Never hand Frothy a raw C pointer or invent your own integer resource ID. Handle kinds and their close hooks live in core/platform code, so a manifest-only library can't invent a brand-new `Handle` kind without matching core and platform support.
 
-A Handle is a tagged Frothy value that names an entry in the runtime handle
-table. The entry records a resource kind, generation, and platform resource
-index. Do not expose a raw pointer or invent an integer resource ID.
+`Bytes` and `Handle` values are volatile: pack `Bytes` into `Text` if it needs to survive, and remember that `save` stores open handle slots as `nil` (with notice 100) so `boot` has to reopen hardware after a reset. Neither belongs in `Cells` or record fields. Also, never invoke persistence entry points from a native while Frothy code is executing — they reject mid-execution calls with [`prompt only (26)`](/errors/#code-26) because saving replaces the image the caller is currently running out of.
 
-The handle kinds and platform close path are core contracts. A manifest-only
-library cannot invent a safe new Handle kind; adding a handle-bearing
-capability requires corresponding core and platform support.
+For the standard reopen-on-boot pattern, see [Persist the recipe, not the handle](/reference/device/image-and-persistence/#persist-the-recipe-not-the-handle).
 
-Bytes and Handles are volatile. Pack Bytes into Text for persistence. A Handle
-may live in a top-level slot during a session; `save` writes that slot as `nil`
-and names it, so the resource is absent after a reboot unless `boot` opens it
-again. Neither belongs in cells or record fields. Note that a native must not
-call the persistence entries while Frothy code is running — they answer
-[`prompt only (26)`](/errors/#code-26), because they replace the image the
-caller is executing from.
-
-The Concepts guide gives the complete reusable pattern in [Persist the Recipe,
-Not the Handle](/guide/10-snapshots-and-persistence/#persist-the-recipe-not-the-handle).
-
-Native words live in the firmware base image. A saved overlay references them by
-name. At boot, the native implementation is rebuilt from firmware, so saved
-images stay pointer-safe.
+Because native words belong to the firmware base image and saved overlays look them up by name, saved images stay pointer-safe across firmware rebuilds.

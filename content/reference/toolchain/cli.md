@@ -1,38 +1,37 @@
 ---
 title: "CLI"
 weight: 1
-description: "The current `frothy` command surface: bootstrap, doctor, flash, connect, session, fetch, build, and recovery."
+description: "Every frothy CLI command: bootstrap, doctor, flash, connect, session, send, init, build, fetch, install, and recovery."
 aliases:
   - /reference/cli/
 icon: terminal
 tags: [frothy, flash, connect]
 ---
 
-The public command is `frothy`. It is still early, but the core verbs are usable.
+The host command-line tool is `frothy`. It is still early, but the day-to-day commands for flashing, talking to a board, sending `.fr` files, and building library projects all work.
 
-## First Commands
+## Getting a board running
 
-**`frothy bootstrap`** installs the ESP-IDF toolchain under your Frothy home directory.
+**`frothy bootstrap`** installs Espressif's ESP-IDF toolchain under `~/.froth/` (only needed if you are building firmware or native C libraries from source).
 
 ```sh
 frothy bootstrap
 frothy bootstrap --force
 ```
 
-**`frothy doctor`** checks the local build, flash, and serial setup. It should not modify the board.
+**`frothy doctor`** checks your local serial, flash, and build setup without touching any connected board.
 
 ```sh
 frothy doctor
 ```
 
-**`frothy flash`** flashes the packaged release firmware for a board identifier.
-From a Frothy source checkout, it builds and flashes that checkout instead.
+**`frothy flash`** writes the packaged release firmware for a board identifier. If you run it inside a Frothy source checkout, it builds and flashes your local tree instead.
 
 ```sh
 frothy flash esp32_devkit_v1 --port /dev/cu.usbserial-0001
 ```
 
-Official board identifiers are:
+Official board identifiers:
 
 - `esp32_devkit_v1`
 - `nodemcu_esp32s`
@@ -42,58 +41,34 @@ Official board identifiers are:
 - `seeed_xiao_rp2040`
 - `arduino_nano_rp2040_connect`
 
-**`frothy connect`** opens the simple serial REPL.
+**`frothy connect`** opens a plain interactive serial terminal to the board. Press Ctrl-C inside `frothy connect` to interrupt running code on the chip without closing the serial connection.
 
 ```sh
 frothy connect
 ```
 
-`frothy connect` sends each pasted line at once and does not wait for the
-prompt. A board with a USB Serial/JTAG console (`seeed_xiao_esp32c3`,
-`seeed_xiao_esp32c6`, `seeed_xiao_esp32s3`) has no flow control. A long paste
-can lose bytes or whole lines with no error. Send a file with `frothy send`,
-which waits for the prompt after each line.
+One hardware caveat to watch out for: `frothy connect` pushes pasted text straight onto the wire without waiting for the prompt between lines. The USB Serial/JTAG boards (`seeed_xiao_esp32c3`, `seeed_xiao_esp32c6`, `seeed_xiao_esp32s3`) have no hardware flow control, so pasting a big block into `frothy connect` can quietly drop bytes or whole lines. Use `frothy send` for files — it waits for the board's prompt after every form.
 
-**`frothy session`** opens the session transport. Add `--records` to emit the
-structured NDJSON path used by editor tooling.
+**`frothy session`** opens the session transport. Pass `--records` to get the NDJSON stream that editor integrations (like the VS Code extension) use:
 
 ```sh
 frothy session --records
 ```
 
-Structured response records preserve device notices. A notice response has
-`status: "ok"` and `ok: true`, keeps the complete raw response in `text`, and
-may include the canonical notice headline in an optional `notice` field.
-Editor integrations should render that as a warning, keep source progress
-moving, and reserve error state for a response whose `ok` field is false.
+In `--records` mode, device notices stay distinct from errors: a notice still reports `status: "ok"` and `ok: true`, includes the full raw transcript in `text`, and puts the notice headline in an optional `notice` field. Editor tooling should show that as a warning and keep going, treating a step as failed only when `ok` is `false`.
 
-A `compile_error` record reports source that `frothy` refused before it sent a
-line, for example a form longer than the device line (`line_bytes` in
-`status`). It has no `ok` field, and the session stays open.
+If `frothy` rejects a form on the host side before sending it (for instance, a line longer than the board's `line_bytes` limit from `status`), it emits a `compile_error` record with no `ok` field and leaves the session open. See [Error and Notice Codes](/errors/) for every status and notice code.
 
-The human wire shapes and all stable numeric categories are listed under
-[Error and notice codes](/errors/).
-
-**`frothy send`** reads a source file and sends each complete form in file
-order, with one exception: each `boot is` form moves after the forms around it,
-so a file can call words that it defines further down. A `boot` form never
-moves past a `save`, so the save stores it. `frothy send` checks every form
-against the device line before the first send.
+**`frothy send`** parses a `.fr` file and sends each complete form in order, waiting for the prompt after every form and checking every line length before the first byte goes out. One ordering convenience: any `boot is` form automatically moves after the definitions around it so `boot` can call words defined lower in the file (it never moves past a `save`, so `save` still captures it).
 
 ```sh
 frothy send main.fr
 frothy send main.fr --dry-run
 ```
 
-## Interrupt And Save To Device
+## Project and library commands
 
-Inside `frothy connect`, press Ctrl-C to interrupt running code without closing
-the serial session. Run `save` at the Frothy prompt to save the current overlay
-to the device; run `restore` to load it again.
-
-## Project Commands
-
-**`frothy init`** scaffolds the current directory. Make the directory yourself first.
+**`frothy init`** creates a minimal project inside the current directory (create and `cd` into the folder first):
 
 ```sh
 mkdir my-sketch
@@ -101,57 +76,43 @@ cd my-sketch
 frothy init
 ```
 
-**`frothy build`** resolves libraries and builds firmware artifacts.
+**`frothy build`** fetches dependencies and builds firmware artifacts for the board named in `frothy.toml`:
 
 ```sh
 frothy build
 ```
 
-**`frothy fetch`** pre-fetches git dependencies without building.
+**`frothy fetch`** downloads git dependencies ahead of time without running a firmware build:
 
 ```sh
 frothy fetch
 ```
 
-**`frothy install`** sends project library source to the board's library tier.
+**`frothy install`** sends your project's library `.fr` source into the board's library tier, then switches the board back to `install-user` when finished so later definitions land in your normal user overlay:
 
 ```sh
 frothy install --port /dev/cu.usbserial-0001
 ```
 
-Install preserves device notices. A response such as `notice: not saved (13)`
-and its `detail:` lines is printed to stderr without an `error:` prefix, then
-the next source form is sent. Notices alone leave the command with exit status
-zero; a true device or transport error still stops installation and returns a
-nonzero status.
+If a form produces a notice (like `notice: not saved (13)`), `frothy install` prints the notice and its detail lines to stderr without an `error:` prefix and keeps installing, still exiting `0` unless a real device or transport error occurs.
 
-`frothy install` ends with `install-user`, so the board is back in the user
-tier and later definitions are user words.
+Updating an installed library while user code already sits on the board preserves existing library slots, so already-compiled user words keep pointing at the updated library definitions. If the new library dropped a word that user code still calls, that call raises `wrong type (2)`, and the board keeps the old name reserved until no saved code references it. After changing a library, re-send your program and run `save`. (If you ever enter library mode by hand with `install-library`, remember every definition saves immediately — send `install-user` when you're done.)
 
-A library can change while a program is on the board. A library word keeps
-its slot when the library comes again, so code that the board compiled before
-still calls it. When the new library has no word with that name, a call answers
-`wrong type (2)`. The board keeps the name as reserved until no saved code
-calls it. After a library change, send your program again. Then type `save`.
+## Recovery commands
 
-If you type `install-library` yourself, send `install-user` when the library
-is in. In library mode, each definition saves at once.
-
-## Recovery Commands
-
-**`frothy wipe`** erases persisted device state on a wedged ESP32. It requires `--force`.
+**`frothy wipe`** erases persisted flash state on a wedged ESP32 over the bootloader (requires `--force`):
 
 ```sh
 frothy wipe esp32_devkit_v1 --port /dev/cu.usbserial-0001 --force
 ```
 
-**`frothy wipe-user`** clears user-tier definitions while leaving installed library code in place.
+**`frothy wipe-user`** wipes user-tier definitions while leaving installed library code intact:
 
 ```sh
 frothy wipe-user
 ```
 
-**`frothy stop`** stops Frothy sessions that are holding serial ports.
+**`frothy stop`** kills any stray `frothy` session processes still holding onto serial ports:
 
 ```sh
 frothy stop

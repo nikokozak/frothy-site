@@ -4,16 +4,14 @@ weight: 3
 url: /reference/modules/timing/
 aliases:
   - /reference/hardware/timing/
-description: "Interruptible millisecond delays, monotonic uptime reads, wrap-safe deltas, and when to use events instead."
+description: "Interruptible millisecond waits, uptime clocks, wrap-safe deltas, and when to reach for events or signal hardware instead."
 icon: clock
 tags: [timing, millis, micros]
 ---
 
-Timing has two jobs: pause a straightforward sequence, or measure elapsed time.
-Use events when code should react later without holding the foreground
-evaluation.
+The timing words do two jobs: pause a short sequence (`wait`), or read how long the board has been up (`millis`, `micros`). If you want something to run periodically while the prompt stays open, use [Events](/reference/modules/events/) instead.
 
-## Blink With A Delay
+## Pausing with `wait`
 
 ```frothy
 repeat 3 [
@@ -24,11 +22,9 @@ repeat 3 [
 ]
 ```
 
-`wait` accepts a nonnegative millisecond count, polls for Ctrl-C once per
-millisecond, and returns `nil`. Later expressions in the same word do not run
-until the delay finishes.
+`wait:` takes a nonnegative millisecond count and returns `nil`. It sleeps in 1 ms steps and checks for Ctrl-C on every step, so a runaway `wait: 60000` is always interruptible. Note that registered event handlers don't run *during* `wait:` — they queue up and run at the next safe point after `wait:` finishes.
 
-## Measure A Short Span
+## Measuring elapsed time
 
 ```frothy
 started is millis:
@@ -38,33 +34,22 @@ elapsed is 0
 set elapsed to finished - started
 ```
 
-| Word | Result | Current 32-bit wrap period |
+| Word | Result | 32-bit wrap period |
 | --- | --- | --- |
-| [`wait`](/reference/words/#wait) | `nil` | not applicable |
-| [`millis`](/reference/words/#millis) | `Int` | about 12.4 days |
-| [`micros`](/reference/words/#micros) | `Int` | about 17.9 minutes |
+| [`wait`](/reference/words/#wait) | `nil` | — |
+| [`millis`](/reference/words/#millis) | `Int` | ~12.4 days |
+| [`micros`](/reference/words/#micros) | `Int` | ~17.9 minutes |
 
-The visible clocks wrap at the tagged integer ceiling. Short modular deltas
-across the wrap remain useful; do not treat either clock as a wall-clock date or
-an indefinitely increasing persisted counter.
+Because Frothy integers are 31-bit signed values, both clocks wrap when they hit the tagged integer ceiling. Taking a short delta between two readings works fine; just don't treat `millis:` as a wall clock or expect `micros:` to stay monotonic for more than 17 minutes.
 
-## Milliseconds Are The Unit
+## Units and resolution
 
-Durations are plain integers, and the unit belongs to the word: `wait` and
-the timer events take milliseconds, and a word with a different unit carries
-it in its name (`pulse.duration-ns`, `trace.delta-ns`). Millisecond
-resolution is also the floor for delays — `wait` sleeps in 1-millisecond
-steps. Nanosecond-scale timing exists only where dedicated hardware provides
-it: the [signal words](/reference/modules/signals/) capture and emit edges
-with 100-nanosecond quantization.
+Frothy doesn't have a duration type. Durations are plain integers, and the word dictates the unit: `wait:`, `every`, `after`, and `debounce` all take milliseconds, while anything finer puts the unit right in its name (`pulse.duration-ns`, `trace.delta-ns`).
 
-## Delay, Timer Event, Or Signal Hardware?
+1 millisecond is as fine as `wait:` goes. When you need sub-microsecond edge timing — reading an ultrasonic pulse, capturing an IR remote, or driving a tight serial protocol — use [Digital Signals](/reference/modules/signals/), which runs on dedicated peripheral hardware at 100-nanosecond steps.
 
-- Use `wait` for a short, linear sequence.
-- Use `after` or `every` when work should run at a later safe point while the
-  prompt remains live.
-- Use `trace.*` or `pulse.*` when edge timing must be captured or emitted with
-  100-nanosecond hardware quantization.
+## Picking the right timing tool
 
-Continue with [Events](/reference/modules/events/) or [Digital
-signals](/reference/modules/signals/).
+- **`wait:`** for a short, linear test sequence.
+- **`every` / `after`** for periodic or delayed work while keeping the prompt live.
+- **`trace.*` / `pulse.*`** when 100-nanosecond hardware timing actually matters.

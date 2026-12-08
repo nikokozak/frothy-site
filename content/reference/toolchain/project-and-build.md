@@ -1,7 +1,7 @@
 ---
 title: "Project and Build"
 weight: 2
-description: "Current project files, `frothy init`, library manifests, build output, and flashing policy."
+description: "Using frothy.toml, frothy init, library dependencies, and custom firmware builds."
 aliases:
   - /reference/project-and-build/
   - /reference/build-options/
@@ -9,9 +9,9 @@ icon: boxes
 tags: [frothy.toml, build, flash]
 ---
 
-Most beginners do not need a project on the first day. A prompt and a `.fr` file are enough. Projects matter when you want repeatable files, libraries, firmware builds, or native extension code.
+You don't need a project directory on day one — a serial prompt and a single `.fr` file go a long way. `frothy.toml` matters once you want pinned library dependencies, repeatable firmware builds, or native C extensions.
 
-## Project Shape
+## Project layout
 
 Create a folder and initialize it:
 
@@ -21,7 +21,7 @@ cd my-sketch
 frothy init
 ```
 
-That creates:
+That gives you:
 
 ```text
 frothy.toml
@@ -30,14 +30,14 @@ main.fr
 libs/
 ```
 
-A minimal manifest looks like:
+A minimal `frothy.toml`:
 
 ```toml
 name = "blink"
 board = "esp32_devkit_v1"
 ```
 
-Official board identifiers are:
+Supported board identifiers:
 
 - `esp32_devkit_v1`
 - `nodemcu_esp32s`
@@ -47,17 +47,16 @@ Official board identifiers are:
 - `seeed_xiao_rp2040`
 - `arduino_nano_rp2040_connect`
 
-## Build And Flash
+## Building and flashing
 
 ```sh
 frothy build
 frothy flash esp32_devkit_v1 --port /dev/cu.usbserial-0001
 ```
 
-Do not flash after every small change. The ordinary loop is connect, edit,
-inspect, revise.
+You only need to rebuild and re-flash when you change firmware or native C libraries. For normal Frothy edits, leave the firmware alone and just send `.fr` code over serial.
 
-## Libraries
+## Dependencies (`[deps]`)
 
 ```toml
 name = "stage-lights"
@@ -68,12 +67,11 @@ servo = { git = "https://github.com/nikokozak/frothy-servo", rev = "a2e4c5fbe311
 blink = { path = "libs/blink" }
 ```
 
-A dependency is either `git`, with `rev` set to a commit SHA or `branch` set to
-a branch name, or `path`, pointing at a local directory relative to the project.
-`frothy build` resolves dependencies, fetches git dependencies, and compiles
-them in. `frothy fetch` pre-fetches git dependencies without building.
+Each entry under `[deps]` is either a `git` repo (pinned to a commit SHA via `rev` or a branch via `branch`) or a local `path` relative to the project folder. `frothy build` resolves dependencies, fetches git checkouts, and compiles them into the firmware; `frothy fetch` downloads git repos without running a build.
 
-## Native Extensions
+## Native C extensions
+
+Libraries that include C code declare `[extension]` and `[[natives]]` inside their `lib.toml`:
 
 ```toml
 name = "neopixel"
@@ -89,6 +87,6 @@ arity = 1
 c_function = "fr_lib_neopixel_show"
 ```
 
-This is not dynamic plugin loading. The C files are compiled into the firmware build, and the generated native table gives Frothy named words that call those C functions.
+There is no dynamic plugin loader on the microcontroller: `frothy build` compiles those `.c` files directly into the firmware image and generates a native-word table so Frothy code can call them like any built-in word.
 
-Generated build files live under `.frothy/build/...`. Treat them as derived state, not source you edit by hand.
+Everything generated during a build goes under `.frothy/build/...`. Don't edit files in there by hand — they get regenerated on the next build.

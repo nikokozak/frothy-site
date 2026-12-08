@@ -4,15 +4,14 @@ weight: 2
 url: /reference/modules/gpio/
 aliases:
   - /reference/hardware/gpio/
-description: "Configure pins, read and write digital levels, watch edges, and sample analog inputs."
+description: "Set pin modes, read and write digital levels, watch edges, and sample analog inputs."
 icon: toggle-right
 tags: [gpio, adc, pins]
 ---
 
-GPIO is the shortest path from source to a physical result. Start on the
-built-in LED and boot button, then move to circuit-specific pins.
+Toggling a pin or reading a switch is usually the first thing you want to test on a fresh board. Start with `$led_builtin` and `$boot_button` before wiring up a breadboard.
 
-## Blink And Read A Button
+## Reading a button to drive an LED
 
 ```frothy
 gpio.output: $led_builtin
@@ -29,15 +28,11 @@ to show-button [
 show-button:
 ```
 
-The common ESP32 boot button is active-low: pressed reads as `0`. Other inputs
-depend on the circuit, pull resistors, and selected pin. The RP2040 boards have
-no `$boot_button`, and some boards have no built-in LED; see [Boards](/boards/).
+On ESP32 boards, `$boot_button` is active-low: released reads `1`, held down reads `0`. RP2040 boards don't have `$boot_button`, and a couple of ESP32 boards don't have an onboard LED — check [Boards](/boards/) for your target.
 
-## Pull-Up Inputs
+## Internal pull-ups
 
-Mode `2` makes a pin an input with its internal pull-up resistor on. Use it for
-a button that connects the pin to ground, with no other resistor. The pin reads
-`1` when the button is up and `0` when you push it:
+Passing mode `2` to `gpio.mode:` sets a pin as an input with its internal pull-up resistor enabled. That's all you need for a tactile switch wired straight between the pin and `GND` with no external resistor: it reads `1` when open and `0` when pressed.
 
 ```frothy
 to button.pressed? with pin [
@@ -46,28 +41,26 @@ to button.pressed? with pin [
 ]
 ```
 
-The modes `0`, `1`, and `2` work on ESP32 and RP2040 boards. Another mode gives
-`bad value (3)`.
+Modes `0` (input), `1` (output), and `2` (input with pull-up) work on both ESP32 and RP2040. Any other mode number fails with `bad value (3)`.
 
-## Digital Word Table
+## Digital words
 
-| Word | Result | Use |
+| Word | Result | What it does |
 | --- | --- | --- |
-| [`gpio.mode`](/reference/words/#gpio-mode) | `nil` | Set mode `0` for input, `1` for output, or `2` for input with the internal pull-up |
-| [`gpio.write`](/reference/words/#gpio-write) | `nil` | Write level `0` or `1` |
-| [`gpio.read`](/reference/words/#gpio-read) | `Int` | Read digital level |
-| [`gpio.input`](/reference/words/#gpio-input) | `nil` | Configure input mode |
-| [`gpio.output`](/reference/words/#gpio-output) | `nil` | Configure output mode |
-| [`gpio.high`](/reference/words/#gpio-high) | `nil` | Write level `1` |
-| [`gpio.low`](/reference/words/#gpio-low) | `nil` | Write level `0` |
-| [`gpio.toggle`](/reference/words/#gpio-toggle) | `nil` | Read and invert a level |
+| [`gpio.mode`](/reference/words/#gpio-mode) | `nil` | Set mode `0` (input), `1` (output), or `2` (input with pull-up) |
+| [`gpio.write`](/reference/words/#gpio-write) | `nil` | Drive level `0` or `1` |
+| [`gpio.read`](/reference/words/#gpio-read) | `Int` | Read digital level (`0` or `1`) |
+| [`gpio.input`](/reference/words/#gpio-input) | `nil` | Shorthand for input mode (`0`) |
+| [`gpio.output`](/reference/words/#gpio-output) | `nil` | Shorthand for output mode (`1`) |
+| [`gpio.high`](/reference/words/#gpio-high) | `nil` | Write `1` |
+| [`gpio.low`](/reference/words/#gpio-low) | `nil` | Write `0` |
+| [`gpio.toggle`](/reference/words/#gpio-toggle) | `nil` | Read the pin and write the opposite level |
 
-The `gpio.*` helpers expose logical levels. Board LED helpers additionally use
-`$led_active_level`, so `led.on:` works on both active-high and active-low LEDs.
+The `gpio.*` words always speak raw `0`/`1` electrical levels. The `led.*` helpers flip polarity automatically using `$led_active_level`, so `led.on:` works the same on active-high and active-low LEDs.
 
-## React To Edges
+## Watching edges
 
-Register edge handlers inside a word, then call that word once:
+Instead of polling a pin in a loop, register an edge watcher inside a word and call that word once:
 
 ```frothy
 to arm-button [
@@ -79,11 +72,9 @@ to arm-button [
 arm-button:
 ```
 
-Use `rising`, `falling`, or `changes`. Cancel every GPIO registration for the
-pin with `cancel $boot_button`. See [Events](/reference/modules/events/) for
-identity, output, and capacity rules.
+Edges can be `rising`, `falling`, or `changes`, with an optional `debounce <ms>` window. Clear the watcher with `cancel $boot_button`. See [Events](/reference/modules/events/) for safe-point dispatch and capacity limits.
 
-## Analog Input
+## Analog input (ADC)
 
 ```frothy
 raw is adc.read: $a0
@@ -91,19 +82,12 @@ percent is adc.percent: $a0
 above-half? is adc.above?: $a0, 2047
 ```
 
-| Word | Result | Use |
+| Word | Result | What it does |
 | --- | --- | --- |
-| [`adc.read`](/reference/words/#adc-read) | `Int` | Read the platform ADC value |
-| [`adc.above?`](/reference/words/#adc-above) | `Bool` | Compare one reading with a threshold |
-| [`adc.percent`](/reference/words/#adc-percent) | `Int` | Map the converter's full range to 0–100 |
+| [`adc.read`](/reference/words/#adc-read) | `Int` | Raw 12-bit converter count (`0..4095`) |
+| [`adc.above?`](/reference/words/#adc-above) | `Bool` | True when one sample is strictly above the threshold |
+| [`adc.percent`](/reference/words/#adc-percent) | `Int` | Scales `0..4095` to `0..100` |
 
-Analog reads accept only pins on the chip's first ADC unit; any other pin
-fails with `bad value`. A second unit, where the chip has one, is not exposed
-when it shares hardware with the radio — reads there fail or return noise
-whenever the radio is on. Which pins carry analog input depends on your board
-(on the classic ESP32 DevKit V1, for example, GPIO 32–39) — the board's `$a0`
-constant always names a safe analog pin.
+`adc.read:` only accepts pins wired to the chip's first ADC unit; passing anything else throws `bad value (3)`. On ESP32 chips that have an ADC2 unit, Frothy doesn't expose it because ADC2 shares internal hardware with the Wi-Fi radio and either fails or returns junk as soon as Wi-Fi turns on. Which pins sit on ADC1 depends on the chip (GPIO 32–39 on a classic ESP32 DevKit V1, for example); `$a0` always points to a valid analog pin on your board.
 
-An unconnected analog pin floats. A stable application circuit needs the
-appropriate source impedance, reference, filtering, and calibration; the
-language helper cannot replace those physical details.
+Keep in mind that an unconnected analog pin floats all over the place, and raw microcontroller ADCs are noisy. If your readings jitter, wire a proper voltage divider or capacitor at the pin and average a few reads in software.

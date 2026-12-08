@@ -6,56 +6,39 @@ aliases:
   - /reference/hardware/
   - /guide/09-talking-to-hardware/
   - /guide/08-hardware-and-the-protoboard/
-description: "Complete module guides for GPIO, ADC, timing, events, math, Text/Bytes/PAD, I2C, UART, PWM, signals, console routing, Wi-Fi, BLE, and power."
+description: "Guides for GPIO, ADC, timing, events, math, Text/Bytes/PAD, I2C, UART, PWM, digital signals, console routing, Wi-Fi, BLE, and power."
 tags: [gpio, wifi, i2c, ble]
 guideTopic: true
 ---
 
-Module pages explain how a whole area fits together. Each starts with the common
-path, gives a complete example, explains state and limits, and ends with links
-to the exact entries in the [word catalog](/reference/words/).
+Each module page shows how one peripheral or data area actually works in practice — a small working example, the quirks and limits worth knowing up front, and links straight into the [Word Catalog](/reference/words/) for exact signatures.
 
-## Begin With The Board
+## Starting with the board
 
-- [Board constants & helpers](/reference/modules/board/) — named pins, the
-  built-in LED, and the small source library available at boot
-- [GPIO & ADC](/reference/modules/gpio/) — digital input/output and analog
-  readings
-- [Timing](/reference/modules/timing/) — interruptible sleeps and uptime clocks
-- [Events](/reference/modules/events/) — timers, GPIO edges, Wi-Fi lifecycle,
-  cancellation, and asynchronous output
+- [Board Constants & Helpers](/reference/modules/board/): named board pins (`$led_builtin`, `$a0`, `$sda`, `$scl`), LED helpers, and the small source library loaded at boot.
+- [GPIO & ADC](/reference/modules/gpio/): digital inputs/outputs, internal pull-ups, edge watchers, and analog reads.
+- [Timing](/reference/modules/timing/): interruptible millisecond sleeps and monotonic uptime clocks.
+- [Events](/reference/modules/events/): timers, GPIO edges, Wi-Fi drop/reconnect hooks, cancellation, and `! ` output.
 
-## Work With Data
+## Working with data
 
-- [Math & random](/reference/modules/math-and-random/) — integer mapping,
-  clamping, square roots, wrapping, and repeatable pseudo-random values
-- [Text, Bytes & PAD](/reference/modules/text-bytes-pad/) — persistent text,
-  transient I/O bytes, and the 64-byte scratch pad
+- [Math & Random](/reference/modules/math-and-random/): integer scaling, clamping, floor square roots, wrapping, and deterministic pseudo-random numbers.
+- [Text, Bytes & PAD](/reference/modules/text-bytes-pad/): durable `Text`, transient I/O `Bytes`, reusable buffers, and the 64-byte scratch `PAD`.
 
-## Connect Hardware
+## Talking to hardware
 
-- [I2C](/reference/modules/i2c/) — buses, raw byte transfers, and register
-  helpers
-- [UART](/reference/modules/uart/) — auxiliary serial ports and byte I/O
-- [PWM](/reference/modules/pwm/) — frequency channels and 0–10000 duty
-- [Digital signals](/reference/modules/signals/) — edge capture and precisely
-  timed pulse output
-- [Console input & routing](/reference/modules/console/) — read a line as data,
-  move the human REPL to a selected UART, and recover the default route
+- [I2C](/reference/modules/i2c/): opening a bus, raw byte reads/writes, and 8-bit / 16-bit register helpers.
+- [UART](/reference/modules/uart/): auxiliary serial ports and nonblocking byte reads.
+- [PWM](/reference/modules/pwm/): opening frequency channels and setting `0..10000` duty cycles.
+- [Digital Signals](/reference/modules/signals/): 100-nanosecond edge capture (`trace.*`) and finite pulse playback (`pulse.*`).
+- [Console Input & Routing](/reference/modules/console/): reading lines as data with `console.read-line`, moving the REPL onto a UART, and getting back to default.
 
-## Connect Networks
+## Radios and power
 
-- [Wi-Fi, HTTP & TCP](/reference/modules/wifi/) — stored credentials, lifecycle
-  events, one-shot HTTP reads, and streaming TCP handles
-- [Bluetooth Low Energy](/reference/modules/bluetooth/) — scan, advertise,
-  connect, and use local or remote GATT
-- [Power](/reference/modules/power/) — watchdog supervision, GPIO wake, and deep
-  sleep
+- [Wi-Fi, HTTP & TCP](/reference/modules/wifi/): stored credentials, captive access points, bounded HTTP `GET`/`POST`, and streaming TCP sockets.
+- [Bluetooth Low Energy](/reference/modules/bluetooth/): scanning, advertising, connecting, and talking to local or remote GATT characteristics.
+- [Power](/reference/modules/power/): hardware watchdog supervision, GPIO wake, and deep sleep.
 
-The ESP32 plain profile exposes the full surface documented here. Smaller or
-custom profiles may omit modules; `words` on the device is authoritative for
-the firmware in front of you.
+The ESP32 builds include everything listed here (except `trace.*` on the XIAO ESP32C3). RP2040 and custom profiles omit some modules — running `words` on the board itself always shows exactly what your firmware has compiled in.
 
-I/O modules return transient `Bytes` and live `Handle` values. Copy bytes with
-`text.pack` when they must persist. Close handles and remove them from project
-slots before `save`, then reopen required resources from `boot`.
+One rule applies across all I/O modules: reads return transient `Bytes` (pack into `Text` or copy into a buffer if you need to keep them), and open peripherals return live `Handle` values that don't survive a reboot. Reopen needed handles inside `boot`.

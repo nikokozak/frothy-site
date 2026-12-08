@@ -4,93 +4,74 @@ weight: 3
 url: /limits/
 aliases:
   - /reference/limits/
-description: "The fixed sizes of a Frothy board, and what to do when one is full."
+description: "Every fixed table size on ESP32 and RP2040 boards, and what to do when you hit one."
 icon: gauge
 tags: [limits, capacity, memory, errors]
 guideTopic: true
 ---
 
-A Frothy board keeps your program in tables of fixed size. When a table is
-full, the board stops the form with error 4. A `note:` line names the table and
-its size:
+Frothy runs out of fixed-size tables with no garbage collector. When a table fills up, the board stops the form with `capacity exceeded (4)` and usually adds a `note:` line naming the exact table and limit:
 
 ```text
 error: capacity exceeded (4)
 note: pending code is full (limit 4178 bytes) -- a save that succeeds frees it
 ```
 
-The numbers on this page are for Frothy v0.1.23. All ESP32 boards have the same
-limits, except the code area of the XIAO ESP32C3. The two RP2040 boards have the
-same limits. `mem` shows how much of each table is in use.
+These numbers match Frothy v0.1.24. Every ESP32 board shares the same limits except for the XIAO ESP32C3's smaller pending-code budget, and both RP2040 boards share the same limits. Run `mem` at the prompt anytime to see how full each table currently is.
 
-| What | ESP32 boards | RP2040 boards |
+| Table or limit | ESP32 boards | RP2040 boards |
 | --- | --- | --- |
-| Names that you define, saved or not | 256 | 192 |
-| Compiled code and parameter names that wait for `save` | 4,178 bytes (1,114 on the XIAO ESP32C3) | 4,178 bytes |
-| One line | 511 bytes | 511 bytes |
+| User-defined names (saved or unsaved) | 256 | 192 |
+| Pending compiled code and parameter names before `save` | 4,178 bytes (1,114 on XIAO ESP32C3) | 4,178 bytes |
+| Input line length | 511 bytes | 511 bytes |
 | Parse nodes in one form | 64 | 64 |
-| Object table entries (Text, Cells, records, buffers) | 128 | 96 |
-| New Text and the capacities of buffers (RAM Text pool) | 4,096 bytes | 4,096 bytes |
-| Cells in use | 128 | 128 |
-| Elements in one Cells value | 32 | 32 |
-| Fields in one record | 4 | 4 |
+| Object table entries (`Text`, `Cells`, records, buffers) | 128 | 96 |
+| RAM Text pool (new `Text` + total buffer capacities) | 4,096 bytes | 4,096 bytes |
+| Total `Cells` elements in use | 128 | 128 |
+| Elements in a single `Cells` value | 32 | 32 |
+| Fields in a single record | 4 | 4 |
 | Open handles | 16 | 12 |
 | Event bindings | 16 | 16 |
-| Bytes values in use | 8 | 8 |
-| PAD | 64 bytes | 64 bytes |
+| Concurrent `Bytes` values | 8 (4,096 bytes total) | 8 (4,096 bytes total) |
+| PAD size | 64 bytes | 64 bytes |
 | Parameters in one word | 8 | 8 |
-| Locals in one word, with one for each loop level | 16 | 16 |
+| Locals in one word (including 1 per nested loop) | 16 | 16 |
 | Expressions in one block | 24 | 24 |
-| Levels of parentheses | 15 | 15 |
-| Nested calls | 24 | 24 |
-| Bytes in one name | 48 | 48 |
-| Integers | -1,073,741,824 to 1,073,741,823 | the same |
+| Nested parentheses | 15 | 15 |
+| Call depth | 24 | 24 |
+| Bytes in one identifier | 48 | 48 |
+| Integer range | -1,073,741,824 to 1,073,741,823 | same |
 
-`save` does not free a name that you defined. It frees a reserved name when no
-saved code calls it. `clear` removes the names that you did not save.
-`wipe-user` removes all of your names and your saved program. The
-[network words](/reference/modules/wifi/) have their own limits.
+A few slot-lifetime details: `save` doesn't free user names you've defined (though it does clean up reserved names left behind by removed library words once no saved code references them). `clear` drops unsaved names, and `wipe-user` clears all user names and saved user code at once. Network words have a few separate caps (4 TCP connections on ESP32, 2 on Nano RP2040 Connect, 4,096-byte HTTP body cap), listed on [Wi-Fi, HTTP & TCP](/reference/modules/wifi/).
 
-## Code That Waits For `save`
+## Pending code before `save`
 
-Each definition adds its compiled code and its parameter names to an area of
-4,178 bytes, or 1,114 bytes on the XIAO ESP32C3. The code stays there until
-`save` moves it into the saved image. When you define a word again, the board
-adds the new code, and the old code also stays until `save`.
+Every definition you send writes its compiled bytecode and parameter names into a 4,178-byte RAM staging area (1,114 bytes on the XIAO ESP32C3). Redefining a word appends the new bytecode while leaving the old copy in staging until `save` compacts everything into flash.
 
-This word uses 51 bytes. On most boards, 81 definitions of it fit, and the 82nd
-fails. On the XIAO ESP32C3, the 22nd definition fails:
+Take a short 51-byte word like this:
 
 ```frothy
 to pulse with pin [ gpio.write: pin, 1; gpio.write: pin, 0; gpio.write: pin, 1; gpio.write: pin, 0 ]
 ```
 
-When the area is full, type `save`. Then send your definitions again, from the
-one that failed. In a long file, put a `save` line after each group of words.
-`mem code` shows how much of the area is in use.
+You can define or redefine it 81 times on most boards before the 82nd hits the cap (on the XIAO ESP32C3, the 22nd fails).
 
-## Long Words
+When pending code fills up, run `save`, then re-send from the definition that failed. If you're sending a big `.fr` file, drop a `save` line between chunks of definitions. `mem code` shows how much staging room is left.
 
-The board reads at most 511 bytes in one line. The editor and `frothy send`
-send each form, for example one `to` definition, as one line. In a form with
-line breaks, each line break and each backslash count as 2 bytes, and the tools
-add 12 bytes. Indentation also counts. The board does not run a line that is too long:
+## Long lines and large forms
+
+The serial reader accepts at most 511 bytes per line. Because the browser editor and `frothy send` flatten each multiline form onto a single wire line (escaping newlines and backslashes as two bytes each, plus 12 bytes of framing, and counting indentation), a very long or heavily indented word can trip the limit before it even reaches the parser:
 
 ```text
 error: capacity exceeded (4)
 note: the line limit is 511 bytes
 ```
 
-A form must also fit in 64 parse nodes. A word with 20 calls such as
-`gpio.write: pin, 1` fits, and a word with 21 of these calls does not. Split a
-long word into smaller words, and let one word call the next.
+A single form also has to fit in 64 parse nodes. A word containing 20 calls like `gpio.write: pin, 1` fits; 21 calls won't. Break big words into smaller helpers and call one from the next — it also makes live redefinition nicer anyway.
 
-## Text And Bytes In A Loop
+## `Text` vs. `Bytes` inside loops
 
-Each new Text value uses one entry of the object table. The entry stays in use
-until the next `save`, `clear` or restart, also when your program does not keep
-the value. This loop stops after 128 values on an ESP32 board, and after 96
-values on an RP2040 board:
+Every newly created `Text` value takes an entry in the object table and holds it until the next `save`, `clear`, or reboot — even if you never bind it to a name. Running this loop runs out of object slots after 128 iterations on ESP32 (96 on RP2040):
 
 ```frothy
 repeat 200 as i [ text.from-int: i ]
@@ -101,15 +82,8 @@ error: capacity exceeded (4)
 note: object table is full (limit 128)
 ```
 
-To print numbers in a loop, use `print:` or `print.value:`. They make no Text
-value. To keep a value that changes, such as the latest reply, use a
-[buffer](/reference/language/#buffers).
+For printing numbers inside loops, use `print:` or `print.value:` — neither allocates a `Text` object. For strings or payloads that keep changing (like polling an HTTP endpoint), use a [buffer](/reference/language/#buffers), which claims its space once and reuses it forever.
 
-Bytes values do not fill a table in a loop. Each pass of `repeat`, `while` and
-`forever` frees the Bytes values that the pass made. So a loop that calls
-`i2c.read` or `http.get` can run for as long as you want. At one time, 8 Bytes
-values with 4,096 bytes of data in total can be in use.
+`Bytes` values don't leak across loops. Every iteration of `repeat`, `while`, and `forever` frees the `Bytes` created during that pass, so calling `i2c.read` or `http.get` inside a `forever` loop runs indefinitely as long as no single pass exceeds 8 live `Bytes` values or 4,096 total bytes.
 
-Each loop level uses one of the 16 locals of its word. A word with 16 locals
-and a loop answers `capacity exceeded (4)` with the note
-`space for locals in one form is full (limit 16)`.
+Finally, each loop level consumes one of a word's 16 local slots. A word with 16 locals plus a loop fails with `capacity exceeded (4)` and `note: space for locals in one form is full (limit 16)`.

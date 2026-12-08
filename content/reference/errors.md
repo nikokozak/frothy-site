@@ -1,6 +1,6 @@
 ---
 title: "Error and Notice Codes"
-description: "Every stable Frothy status code and the usual recovery."
+description: "Every Frothy status code (0 to 27) and notice code (100+), why it happens, and how to recover."
 weight: 3
 url: /errors/
 aliases:
@@ -15,225 +15,225 @@ referenceCatalog: true
 <a id="code-0"></a>
 **`0 — ok`** *(success)*
 
-The operation completed. Code 0 appears as an `ok` completion rather than an error headline.
+The form succeeded. Printed as `ok` rather than an error line.
 
 ---
 
 <a id="code-1"></a>
 **`1 — out of range`** *(runtime)*
 
-A number or index crossed an ordered bound. Use the reported value and any bound detail to choose an in-range value.
+A number, index, or left shift went past its allowed bounds. The error prints the offending value and usually the limit it crossed.
 
 ---
 
 <a id="code-2"></a>
 **`2 — wrong type`** *(runtime)*
 
-A value has the wrong kind for this operation. Pass the kind named by the detail line.
+A value has the wrong type for this word or operator (for example, adding a `Text` to an `Int`, or calling a slot that doesn't hold `Code`). Pass the type named in the detail line.
 
 ---
 
 <a id="code-3"></a>
 **`3 — bad value`** *(runtime)*
 
-The kind is acceptable, but that particular value is invalid in this domain. Argument details identify the rejected position.
+The type is fine, but that specific value isn't valid here (for example, dividing by `0`, passing a shift count outside `0..30`, or picking an unsupported pin mode). The detail line names which argument was rejected.
 
 ---
 
 <a id="code-4"></a>
 **`4 — capacity exceeded`** *(runtime)*
 
-A fixed table, buffer, image, or other bounded store is full. Store less data. Many of these errors add a note line that names the full store and its limit. The note gives a remedy only when one always works. For example: `note: pending code is full (limit 4178 bytes) -- a save that succeeds frees it`. A line longer than the device reads answers this code with `note: the line limit is <n> bytes`. A value that does not fit a buffer answers it with `note: buffer is full (limit <n> bytes)`, and the buffer does not change. [Limits](/limits/) lists each table and its size.
+One of the board's fixed tables, buffers, or line limits filled up. Most code-4 errors include a `note:` line naming the exact store and limit (for example `note: pending code is full (limit 4178 bytes) -- a save that succeeds frees it`, `note: the line limit is <n> bytes`, or `note: buffer is full (limit <n> bytes)` — in the buffer case, the old bytes stay untouched). Check `mem` and [Limits](/limits/).
 
 ---
 
 <a id="code-5"></a>
 **`5 — overflow`** *(runtime)*
 
-A result or stack would exceed its representable capacity. Reduce the input or the amount of nested work.
+An arithmetic result or call stack exceeded its ceiling (such as exceeding 24 nested calls, including an event firing on top of deep code). Shrink the input or flatten the recursion.
 
 ---
 
 <a id="code-6"></a>
 **`6 — underflow`** *(runtime)*
 
-An operation needed a value that was not available, commonly on a stack. Supply the expected values or fix the calling shape.
+An internal evaluation expected a value on the VM stack that wasn't there. Check the expression or call shape.
 
 ---
 
 <a id="code-7"></a>
 **`7 — not found`** *(runtime)*
 
-A requested name, field, or item does not exist. Check the reported name or define it first.
+The requested word, variable, or record field doesn't exist. Check `words` for typos or define it first.
 
 ---
 
 <a id="code-8"></a>
 **`8 — invalid`** *(language)*
 
-Source could not be read, parsed, or compiled. Fix the token identified by the message and caret.
+The reader, parser, or compiler rejected the source (for example, `==` instead of `=`, a float like `3.14`, a missing `:`, or two forms on one top-level line). Look at the caret under the echoed source line.
 
 ---
 
 <a id="code-9"></a>
 **`9 — unsupported`** *(device)*
 
-The operation or value is not supported by the active firmware or profile. Use a supported operation or a build that provides it.
+This firmware build or chip profile doesn't support that operation or feature. Check `words` or [Boards](/boards/) to see what your target includes.
 
 ---
 
 <a id="code-10"></a>
 **`10 — interrupted`** *(runtime)*
 
-Evaluation was deliberately interrupted and is not catchable. At the prompt this is `interrupted` followed by `ok`; while restored `boot` code is running it is `error: interrupted (10)`.
+You pressed Ctrl-C (or clicked **Interrupt**). Interrupts are never catchable by `attempt`/`rescue`. At the prompt this prints `interrupted` followed by `ok`; while `boot` is running it prints `error: interrupted (10)`.
 
 ---
 
 <a id="code-11"></a>
 **`11 — corrupt data`** *(device)*
 
-Persisted or incoming data failed validation: a bad magic number, a bad checksum, or a bad length. The data is damaged, so restore, wipe, rebuild, or reacquire it instead of using a partial result. An image with a different format or profile hash reports `other release (27)` instead. That answer does not check the rest of the image.
+Saved flash data or an incoming payload failed a magic-number, length, or checksum check. Don't trust partial data — re-send, restore, or wipe it. Note that a saved image from a different firmware release reports `other release (27)` instead of checking the checksum.
 
 ---
 
 <a id="code-12"></a>
 **`12 — i/o failed`** *(device)*
 
-A peripheral or storage operation failed. Check power, wiring, media, and device state, then retry when safe.
+A hardware peripheral or flash operation failed (for instance, an I2C NACK, disconnected breakout, or storage error). Check power, pull-ups, and wiring before retrying.
 
 ---
 
 <a id="code-13"></a>
 **`13 — not saved`** *(persistence)*
 
-Volatile state cannot be made durable. A rejected store is an error.
+Volatile state couldn't be written safely.
 
-At the prompt, a bare `save` or `save:` stores slots holding handle values as nil and reports [notice 100](#notice-100) instead. It still refuses with this code when the value cannot be made nil safely: a live Bluetooth connection, a slot installed in library mode, or more handle-bound slots than the device can hold at once. Rebind the named slot and retry.
+At the prompt, a bare `save` stores open peripheral handle slots as `nil` and prints [notice 100](#notice-100) instead. It still refuses with code 13 when nulling the slot wouldn't be safe: a live Bluetooth connection, a slot installed in library mode, or more handle-bound slots than the device can track at once. Close the resource, rebind the slot, and run `save` again.
 
-`set` of a local to a Bytes value also answers this code, because the next loop pass can free the value. Make the value with `here` in the loop body.
+Running `set` to store a `Bytes` value into a local also raises code 13, because the next loop pass frees `Bytes` and would leave the local dangling. Bind it with `here` inside the loop body instead.
 
-Inside a program, `save:` does not reach this check at all — see [code 26](#code-26).
+Calling `save:` inside a word fails earlier with [code 26](#code-26).
 
 ---
 
 <a id="code-14"></a>
 **`14 — bad handle`** *(resource)*
 
-A handle is closed, stale, or belongs to the wrong driver. Reopen the resource and pass a live handle of the expected kind.
+The `Handle` is already closed, stale from an earlier session, or belongs to a different peripheral driver. Reopen the peripheral and pass the live handle.
 
 ---
 
 <a id="code-15"></a>
 **`15 — no network`** *(network)*
 
-The network interface is disconnected. Reconnect it before retrying the operation.
+Wi-Fi isn't connected. Call `wifi.connect:` (or `wifi.host:`) before retrying.
 
 ---
 
 <a id="code-16"></a>
 **`16 — timed out`** *(network)*
 
-A network operation did not complete in time. Check reachability and retry according to the application.
+A network connect, read, or HTTP request hit its timeout. Check reachability and retry (or wrap in `attempt`/`rescue`).
 
 ---
 
 <a id="code-17"></a>
 **`17 — dns failed`** *(network)*
 
-A hostname could not be resolved. Check the hostname, DNS service, and network connection.
+Hostname lookup failed. Check spelling, DNS reachability, and `wifi.ready?:`.
 
 ---
 
 <a id="code-18"></a>
 **`18 — refused`** *(network)*
 
-The remote endpoint rejected the connection. Check the address, port, and server state.
+The remote host actively rejected the TCP connection. Check the IP, port, and whether the server is actually listening.
 
 ---
 
 <a id="code-19"></a>
 **`19 — too large`** *(network)*
 
-A network payload or response exceeds the supported bound. Reduce or split it.
+A network request or response went past the board's buffer cap (for example, an HTTP body over 4,096 bytes). Trim or split the payload.
 
 ---
 
 <a id="code-20"></a>
 **`20 — bad protocol`** *(network)*
 
-A peer returned malformed or unexpected protocol data. Check that the endpoint and protocol agree.
+The remote server sent malformed or unexpected protocol bytes (such as a non-2xx HTTP status or broken headers). Verify both sides agree on plain HTTP/TCP.
 
 ---
 
 <a id="code-21"></a>
 **`21 — ble not ready`** *(bluetooth)*
 
-The required Bluetooth state has not been established. Enable or configure the prerequisite state first.
+The BLE stack or prerequisite state isn't up yet. Call `ble.on:` (or install the GATT table / start scanning first) before running this word.
 
 ---
 
 <a id="code-22"></a>
 **`22 — ble busy`** *(bluetooth)*
 
-Another Bluetooth procedure is active or stopping. Wait for it to finish, or stop it before retrying.
+Another BLE scan, advertising job, or GATT procedure is still active or winding down. Wait for it to finish or stop it first.
 
 ---
 
 <a id="code-23"></a>
 **`23 — ble timed out`** *(bluetooth)*
 
-A Bluetooth operation did not finish in time. Check range and peer state, then reconnect or retry.
+A BLE connect, discovery, read, write, or indication didn't finish before its timeout. Check range, peer state, and `ble.info:`.
 
 ---
 
 <a id="code-24"></a>
 **`24 — ble disconnected`** *(bluetooth)*
 
-The Bluetooth peer disconnected. Reconnect before using peer-owned state.
+The remote BLE peer dropped the link. Close the dead handle and reconnect before touching peer characteristics again.
 
 ---
 
 <a id="code-25"></a>
 **`25 — busy`** *(resource)*
 
-A valid exclusive resource is already claimed. Reuse or close its existing handle, or select a different resource.
+A valid exclusive pin, UART port, PWM channel, or TCP listener is already claimed by another handle or the active console. Reuse or close the existing handle, or pick another resource.
 
 ---
 
 <a id="code-26"></a>
 **`26 — prompt only`** *(persistence)*
 
-This operation replaces the running program; issue it as its own complete prompt form. `save`, `restore`, and `dangerous.wipe` swap the image the running program is executing from, so they refuse while any word, event body, or `boot` routine is running. Catchable with `attempt`/`rescue`. Close the form first and run the word on its own.
+`save`, `restore`, and `dangerous.wipe` replace the image that running code executes out of, so they refuse to run inside any word, event body, or `boot` routine. This error is catchable with `attempt`/`rescue`. Run the command by itself at the prompt instead.
 
 ---
 
 <a id="code-27"></a>
 **`27 — other release`** *(persistence)*
 
-The saved image has a different image format or profile hash than this firmware. The device reads an image only when both match its own (see [An Image From Another Release](/reference/device/image-and-persistence/#an-image-from-another-release)). You see this at boot, when the device finds a saved image it cannot load, and from `restore`. Send your source again. Then type `save`. A `save` before you send your source writes an empty program over the old image.
+The saved flash image has a different binary format or `profile_hash` than the running firmware (see [An image from another release](/reference/device/image-and-persistence/#an-image-from-another-release)). You'll see this at boot or from `restore` right after flashing a newer release. Re-send your source files first, then run `save` — running `save` before sending your source writes an empty overlay over the old image.
 
 ---
 
 ## Notice Codes
 
-A notice reports something worth saying about a form that succeeded. Notice codes start at 100 so they can never be confused with a status code; they never appear as an error and cannot be caught.
+Notices flag something worth knowing about a form that still succeeded (the reply ends with `ok`). Notice codes start at 100 so they never collide with error codes, and they cannot be caught with `attempt`/`rescue`.
 
 <a id="notice-100"></a>
 **`100 — saved; handle values stored as nil`** *(persistence)*
 
-`save` at the prompt kept your program running and wrote everything the image can carry. The slots named in the detail line hold handles — live connections to hardware — and no saved image can carry those, so they were stored as `nil`. Open those resources in `boot` and a reboot brings them back.
+`save` succeeded and left your running session untouched. The slots listed in the detail lines currently hold open hardware handles, which flash can't carry across reboots, so those slots were written as `nil` in flash. Reopen those peripherals inside `boot` so they come back after power loss.
 
 <a id="notice-101"></a>
 **`101 — handles are still open`** *(handles)*
 
-`close-handles` could not close the kinds of handle that the detail line names. The platform keeps them, and a later `close-handles` tries again.
+`close-handles` couldn't release the handle kinds named in the detail line. The platform keeps tracking them; calling `close-handles` again will retry.
 
 <a id="notice-102"></a>
 **`102 — word not called`** *(prompt)*
 
-The line was a bare word, such as `led.on`, so the prompt shows the word and runs nothing. The detail says how to call it: `led.on:`.
+You typed a bare word name (like `led.on`) without a trailing colon, so the prompt displayed the word value without running it. Add the colon to call it: `led.on:`.
 
 <a id="notice-103"></a>
 **`103 — base word replaced`** *(prompt)*
 
-A binding gave a new value to a name that held a base or library word, such as `wait is 5`. The binding stays. In the user tier, `clear` brings the old word back before `save`; after `save`, run `wipe-user` and restart the board, and note that `wipe-user` also removes the rest of the saved program. In library mode (after `install-library`) the binding is saved at once, and `clear` and `wipe-user` keep it: install the library again without it, then restart the board. The detail says to use another name to keep the word. Binding `boot` never gives this notice.
+You rebound a name that belonged to a base-image or library word (like `wait is 5`). The new binding takes effect, so watch out if that wasn't intentional. In user mode, `clear` brings the original word back if you haven't saved yet; after `save`, run `wipe-user` and reboot (note that `wipe-user` also clears the rest of your saved program). In library mode (after `install-library`), definitions save immediately and survive `clear` and `wipe-user` — reinstall the library without the collision and reboot. Defining `boot` never triggers this notice.

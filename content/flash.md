@@ -2,5 +2,5 @@
 title: "Flash Frothy"
 layout: "redirect"
 redirectTo: "https://app.frothy.dev/flash"
-description: "Install Frothy on a compatible ESP32 board from your browser."
+description: "Flash Frothy onto a supported ESP32 board from the browser, or grab a UF2 for RP2040."
 ---

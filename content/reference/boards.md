@@ -2,76 +2,51 @@
 title: "Boards"
 weight: 2
 url: /boards/
-description: "The boards that run Frothy, how each one connects, and the boards that do not work."
+description: "The seven ESP32 and RP2040 boards with official Frothy firmware, how each connects, and which boards aren't supported."
 icon: cpu
 tags: [boards, esp32, rp2040, hardware]
 guideTopic: true
 ---
 
-Frothy has official firmware for seven boards. Install it once with the
-[browser flasher](https://app.frothy.dev/flash). Then program the board in the
-[browser editor](https://app.frothy.dev/editor).
+Frothy ships prebuilt firmware for seven boards. Flash it once from the [browser flasher](https://app.frothy.dev/flash) (or with `frothy flash`), then connect from the [browser editor](https://app.frothy.dev/editor) or any serial terminal.
 
-| Board | Chip | USB connection | `$led_builtin` | Radio |
+| Board | Chip | USB interface | `$led_builtin` | Radio |
 | --- | --- | --- | --- | --- |
-| ESP32 DevKit V1 | ESP32 | USB-to-UART chip | LED pin | Wi-Fi, Bluetooth LE |
-| NodeMCU ESP-32S | ESP32 | USB-to-UART chip | `nil` | Wi-Fi, Bluetooth LE |
+| ESP32 DevKit V1 | ESP32 | USB-to-UART bridge | LED pin | Wi-Fi, Bluetooth LE |
+| NodeMCU ESP-32S | ESP32 | USB-to-UART bridge | `nil` | Wi-Fi, Bluetooth LE |
 | Seeed Studio XIAO ESP32C3 | ESP32-C3 | USB Serial/JTAG | `nil` | Wi-Fi, Bluetooth LE |
 | Seeed Studio XIAO ESP32C6 | ESP32-C6 | USB Serial/JTAG | LED pin | Wi-Fi, Bluetooth LE |
 | Seeed Studio XIAO ESP32S3 | ESP32-S3 | USB Serial/JTAG | LED pin | Wi-Fi, Bluetooth LE |
-| Seeed Studio XIAO RP2040 | RP2040 | native USB | LED pin | none |
-| Arduino Nano RP2040 Connect | RP2040 | native USB | LED pin | Wi-Fi, Bluetooth LE |
+| Seeed Studio XIAO RP2040 | RP2040 | Native USB | LED pin | none |
+| Arduino Nano RP2040 Connect | RP2040 | Native USB | LED pin | Wi-Fi, Bluetooth LE |
 
-All seven boards have `$a0`, `$sda` and `$scl`, and the ESP32 boards also have
-`$boot_button`. Use these names, not pin numbers, and the same program runs on
-more than one board. When `$led_builtin` is `nil`, the `led.*` words stop with
-an error. Connect an LED to a pin, and use `gpio.write: pin, 1`.
+Every supported board defines `$a0`, `$sda`, and `$scl`, and all five ESP32 boards also define `$boot_button`. Using those constants instead of hardcoded pin numbers lets the same `.fr` file move between boards unchanged. On boards where `$led_builtin` is `nil`, calling `led.*` raises an error — wire an external LED and resistor to a GPIO pin and drive it with `gpio.write: pin, 1`.
 
-The pins of these boards use 3.3 V. Do not connect a 5 V signal to a pin.
+Every pin on these boards runs at 3.3 V. Don't feed a 5 V signal into any GPIO or ADC pin.
 
-## ESP32 Boards
+## ESP32 boards
 
-The flasher writes Frothy to an ESP32 board over USB. If it cannot connect,
-start the board in download mode, as [Install](/install/#if-no-port-appears)
-shows.
+The browser flasher writes ESP32 boards directly over Web Serial. If the flasher can't talk to the bootloader, put the board into download mode manually (see [If no serial port appears](/start/#if-no-port-appears)).
 
-When an ESP32 board starts, it prints `boot: Ctrl-C or BOOT skips saved code`.
-Press Ctrl-C or the BOOT button in the next 600 ms, and the board starts without
-your saved program. Use this when your saved program does not let the prompt
-appear.
+Right after reset, every ESP32 board prints `boot: Ctrl-C or BOOT skips saved code` and gives you a 600 ms safe-boot window. Press Ctrl-C or tap **BOOT** during that window to bypass your saved program whenever a bad `boot` word locks out the prompt.
 
-The DevKit V1 and the NodeMCU ESP-32S connect through a USB-to-UART chip,
-CP210x or CH340. On some computers, this chip needs a driver.
+A few board-specific quirks to know up front:
 
-The XIAO ESP32C3, ESP32C6 and ESP32S3 connect through the USB Serial/JTAG unit
-in the chip. This connection has no flow control. When you paste more than
-about 1 KB into a terminal or `frothy connect`, the board can lose bytes with no
-error. The editor and `frothy send` wait for the prompt after each form, so
-they do not send too much at one time.
+- **DevKit V1 and NodeMCU ESP-32S** sit behind a CP210x or CH340 USB-to-UART bridge chip, which on some systems requires installing the vendor's serial driver first.
+- **XIAO ESP32C3, ESP32C6, and ESP32S3** talk through the chip's built-in USB Serial/JTAG block, which has no hardware flow control. Pasting more than ~1 KB straight into a raw terminal or `frothy connect` can drop bytes silently. Use the browser editor or `frothy send` for larger chunks — both wait for the board's prompt after every form.
+- **XIAO ESP32C3** doesn't include `trace.*` and has a smaller pending-code budget (1,114 bytes vs. 4,178 bytes on the other boards).
 
-The XIAO ESP32C3 has no `trace.*` words.
+## RP2040 boards {#rp2040-boards}
 
-## RP2040 Boards
+For RP2040 boards, the flasher downloads a `.uf2` file. Reboot the board into BOOTSEL mode and drag that file onto the `RPI-RP2` USB drive. The browser flasher can trigger BOOTSEL over USB automatically; if `RPI-RP2` doesn't appear:
 
-For an RP2040 board, the flasher downloads a UF2 file. Restart the board in
-BOOTSEL mode, and drag the file to the `RPI-RP2` drive. The flasher can restart
-the board in BOOTSEL mode over USB. If the drive does not appear:
+- **XIAO RP2040:** hold **BOOT**, tap **RESET**, then release **BOOT**.
+- **Nano RP2040 Connect:** with USB plugged in, jumper **REC** to **GND** and tap **RESET**, then pull the jumper once `RPI-RP2` mounts.
 
-- XIAO RP2040: hold BOOT, press and release RESET, then release BOOT.
-- Nano RP2040 Connect: with USB connected, connect REC to GND and press RESET.
-  Remove the jumper when the `RPI-RP2` drive appears.
+RP2040 boards don't have a 600 ms safe-boot window; press Ctrl-C to break out of a `boot` routine that won't return.
 
-An RP2040 board has no safe-boot window. Press Ctrl-C to stop a `boot` word
-that does not end.
+A few modules aren't available on RP2040 yet: `uart.*`, `trace.*`, `pulse.*`, `sleep.*`, `watchdog.*`, and the console-routing words (`console.uart`, `console.default`, `console.info`). The Nano RP2040 Connect has Wi-Fi, HTTP, and TCP, plus BLE scanning and advertising (no BLE connections yet). The XIAO RP2040 has no radio at all. Both RP2040 boards also ship with slightly smaller fixed tables — see [Limits](/limits/).
 
-RP2040 boards do not have the `uart.*`, `trace.*`, `pulse.*`, `sleep.*` and
-`watchdog.*` words, or `console.uart`, `console.default` and `console.info`.
-The Nano RP2040 Connect has the Wi-Fi, HTTP and TCP words. Its Bluetooth words
-scan and advertise, but they do not connect. The XIAO RP2040 has no radio
-words. RP2040 boards also have smaller tables. See [Limits](/limits/).
+## Boards that aren't supported
 
-## Boards That Do Not Work
-
-Frothy has no firmware for the Arduino UNO, UNO R4, Nano, Nano Every, Nano 33
-IoT or Nano R4. Their chips are not ESP32 or RP2040 chips. The Arduino Nano
-ESP32 has an ESP32-S3 chip, but it has no official Frothy firmware yet.
+Frothy doesn't run on the Arduino UNO, UNO R4, Nano, Nano Every, Nano 33 IoT, or Nano R4 — none of those use ESP32 or RP2040 silicon. The Arduino Nano ESP32 does use an ESP32-S3, though it doesn't have an official Frothy board definition yet.

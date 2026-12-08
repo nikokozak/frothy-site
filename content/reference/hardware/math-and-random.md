@@ -2,16 +2,14 @@
 title: "Math & Random"
 weight: 5
 url: /reference/modules/math-and-random/
-description: "Transform bounded integers and generate repeatable pseudo-random values with the base-image helpers."
+description: "Integer scaling, clamping, floor square roots, wrapping, and deterministic pseudo-random numbers."
 icon: calculator
 tags: [math, random, integers]
 ---
 
-Frothy math is integer math. These words keep common sensor scaling, bounds,
-cyclic indexes, and pseudo-random choices readable without introducing a
-floating-point value kind.
+Because Frothy doesn't have floating-point numbers, you end up scaling raw ADC counts, clamping ranges, and taking integer roots constantly. These base-image words cover the common cases cleanly.
 
-## Scale A Sensor Reading
+## Scaling a sensor reading
 
 ```frothy
 raw is adc.read: $a0
@@ -19,26 +17,26 @@ percent is map: raw, 0, 4095, 0, 100
 limited is clamp: percent, 10, 90
 ```
 
-## Word Table
+## Word list
 
-| Word | Result | Use |
+| Word | Result | What it does |
 | --- | --- | --- |
 | [`abs`](/reference/words/#abs) | `Int` | Absolute value |
-| [`min`](/reference/words/#min) | `Int` | Smaller input |
-| [`max`](/reference/words/#max) | `Int` | Larger input |
-| [`clamp`](/reference/words/#clamp) | `Int` | Limit a value to an inclusive range |
-| [`map`](/reference/words/#map) | `Int` | Linearly remap between two ranges |
+| [`min`](/reference/words/#min) | `Int` | Smaller of two integers |
+| [`max`](/reference/words/#max) | `Int` | Larger of two integers |
+| [`clamp`](/reference/words/#clamp) | `Int` | Clamp `x` into `[lo, hi]` |
+| [`map`](/reference/words/#map) | `Int` | Linear remap between two ranges (truncating integer division) |
 | [`mod`](/reference/words/#mod) | `Int` | C-style truncating remainder |
-| [`sqrt`](/reference/words/#sqrt) | `Int` | Floor square root of a nonnegative integer |
-| [`wrap`](/reference/words/#wrap) | `Int` | Cyclic remainder, or `0` for a nonpositive size |
-| [`sign`](/reference/words/#sign) | `Int` | Clamp to `-1`, `0`, or `1` |
+| [`sqrt`](/reference/words/#sqrt) | `Int` | Floor integer square root (`x >= 0`) |
+| [`wrap`](/reference/words/#wrap) | `Int` | Remainder, or `0` if size `<= 0` |
+| [`sign`](/reference/words/#sign) | `Int` | Returns `-1`, `0`, or `1` |
 | [`random.next`](/reference/words/#random-next) | `Int` | Next nonnegative pseudo-random integer |
 | [`random.below`](/reference/words/#random-below) | `Int` | Random integer in `[0, limit)` |
-| [`random.seed`](/reference/words/#random-seed) | `nil` | Reset the pseudo-random sequence |
-| [`random.chance?`](/reference/words/#random-chance) | `Bool` | Numerator-over-denominator chance |
-| [`random.percent?`](/reference/words/#random-percent) | `Bool` | Percentage chance |
+| [`random.seed`](/reference/words/#random-seed) | `nil` | Seed the PRNG |
+| [`random.chance?`](/reference/words/#random-chance) | `Bool` | True with probability `num / den` |
+| [`random.percent?`](/reference/words/#random-percent) | `Bool` | True `p` percent of the time |
 
-## Bounds And Mapping
+## Bounds and remapping
 
 ```frothy
 min: 4, 9
@@ -47,30 +45,23 @@ clamp: 120, 0, 100
 map: 2048, 0, 4095, 0, 100
 ```
 
-`clamp` rejects a lower bound greater than its upper bound. `map` uses integer
-division, so fractional results truncate toward zero. It permits ascending or
-descending ranges, rejects a zero-width input range, and reports a range error
-if the final result cannot fit a Frothy integer.
+`clamp` throws an error if `lo > hi`. `map` handles both ascending and descending output ranges, rejects a zero-width input range (`in_lo = in_hi`), truncates toward zero (plain integer division), and throws `out of range (1)` if the result overflows 31-bit signed integers.
 
-`abs` reports a range error for the one most-negative integer because its
-positive counterpart is outside the tagged integer range.
+One edge case on `abs`: taking `abs:` of the single most-negative integer (`-1073741824`) raises `out of range (1)` because `+1073741824` doesn't fit in 31-bit signed two's complement.
 
-## Remainders, Wrapping, And Roots
+## Remainders, wrapping, and roots
 
 ```frothy
-mod: 37, 10
-mod: -3, 10
-wrap: 37, 10
-sign: -20
-sqrt: 80
+mod: 37, 10        -- 7
+mod: -3, 10        -- -3
+wrap: 37, 10       -- 7
+sign: -20          -- -1
+sqrt: 80           -- 8
 ```
 
-`mod` follows C truncating remainder semantics and rejects a zero divisor.
-`wrap` is the small source helper `if size <= 0 [ 0 ] else [ value % size ]`;
-it does not normalize every negative remainder into a positive index. `sqrt`
-returns the floor root (`8` for `80`) and rejects negative inputs.
+`mod` matches `%`: C-style truncating remainder, and `0` as a divisor throws `bad value (3)`. `wrap` is just a small Frothy helper (`if size <= 0 [ 0 ] else [ value % size ]`), so watch out — it does *not* turn negative numbers into positive circular indexes (if you need true Euclidean wrap-around for negative inputs, add `size` when the remainder is below zero). `sqrt` returns the floor root and rejects negative numbers.
 
-## Repeatable Random Sequences
+## Deterministic pseudo-random numbers
 
 ```frothy
 random.seed: 12345
@@ -79,18 +70,13 @@ first is random.next:
 coin? is random.percent?: 50
 ```
 
-This is deterministic pseudo-randomness, suitable for variation, simulation,
-and repeatable tests—not cryptographic keys or security decisions. The same
-seed starts the same sequence on a given implementation.
+This is a small deterministic PRNG — fine for generative patterns, jitter, or repeatable tests, and definitely not cryptographic. Setting the same seed reproduces the exact same sequence.
 
-`random.below` requires a positive limit. Use numerator and denominator values
-that describe a meaningful probability:
+`random.below` requires a positive limit. For quick probability checks:
 
 ```frothy
 random.chance?: 1, 4
 random.percent?: 25
 ```
 
-`random.chance?` returns false for a nonpositive denominator. Percent callers
-normally stay in `0..100`; the helper itself is ordinary Frothy source and does
-not clamp the input.
+`random.chance?` returns `false` if the denominator isn't positive. `random.percent?` is ordinary Frothy code and doesn't clamp inputs outside `0..100`.

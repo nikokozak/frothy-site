@@ -1,31 +1,31 @@
 ---
 title: "Editor"
 weight: 3
-description: "Browser editor (Run Line, Plot, Controls, Try A/B, and Agent pairing) and VS Code extension."
+description: "The browser editor (Run Line, Plot, Controls, Try A/B, Agent pairing) and the VS Code extension."
 aliases:
   - /reference/editor/
   - /reference/vscode/
 tags: [editor, plot, controls, agents, vs code]
 ---
 
-You do not need a special editor to use Frothy. Any text editor with `frothy send file.fr`, or any serial terminal at `115200 8N1`, works directly.
+You never have to use a dedicated editor with Frothy — any text editor paired with `frothy send`, or any serial terminal at `115200 8N1`, talks to the exact same prompt. The browser editor and VS Code extension just make live tuning, plotting, and sending forms much faster.
 
-## Browser Editor
+## Browser editor
 
-The [browser editor](https://app.frothy.dev/editor) talks to a connected board over Web Serial in desktop Chrome, Edge, or Opera.
+The [browser editor](https://app.frothy.dev/editor) connects straight to a board over Web Serial in desktop Chrome, Edge, or Opera (Safari and Firefox don't expose Web Serial).
 
-- **Connect / Interrupt** — Connect opens the Web Serial picker and verifies the board profile. If a `forever` loop holds the prompt, **Interrupt and connect** sends Ctrl-C first. **Interrupt** stops running code without disconnecting.
-- **Run Line / Run File** — **Run Line** (`Cmd/Ctrl+Enter`) sends the selection or the form at the cursor. **Run File** sends the open file with local `include` directives resolved; running `main.fr` clears user definitions first, while other files run into the live session.
-- **Browse Words** — Queries the live board for user-defined and built-in words and displays definitions with `see`. Live device words also join autocomplete.
-- **Pin** — Saves one line or block as a one-click rerun action while you edit definitions elsewhere in the file.
-- **Plot** — Open **Plot** beside **Output** (or select **Plot** on a `print.value:` line with `Ctrl/Cmd+Alt+P`) to chart decimal lines such as `123`, `light:123`, or `light:123 temp:24.5`. Plot tracks up to four signals (4,096 samples each) with minimum, maximum, mean, count, **Hold** / **Resume**, and explicit gain/offset calibration.
-- **Live Controls** — Select **Tune** on any top-level integer binding (`cutoff is 4500`) or open **Controls** beside **Plot** to attach a live slider. Moving a slider sends `set <name> to <int>` quietly in RAM. Select **Write to code** on the control card to write the tuned number back to your `.fr` file.
-- **Try A/B Audition and AI Agent Pairing** — Select **Agent** in the header to create a project-scoped pairing token and copy the **MCP JSON** block for `tools/frothy-agent/frothy-agent.mjs`. When an agent proposes code, the editor stages **Candidate B** with an inline diff. Alternate **A: Current** and **B: Candidate** in RAM while timers and **Plot** continue running. Select **Keep B** to save into your `.fr` file, or **Discard** to restore Candidate A. The browser blocks `save`, `restore`, `wipe-user`, `dangerous.wipe`, `clear`, and library install commands on agent requests. See [Agent and MCP Guide](/agent-guide/).
-- **Local Projects** — Edits autosave locally in the browser; accounts support explicit private saves on `app.frothy.dev`, and Download exports your `.fr` files at any time.
+- **Connect / Interrupt:** Opens the browser's serial picker and verifies the board profile. If a `forever` loop is hogging the prompt, **Interrupt and connect** sends Ctrl-C first. **Interrupt** breaks out of running code without dropping the serial connection.
+- **Run Line / Run File:** **Run Line** (`Cmd/Ctrl+Enter`) sends the selection or the complete form under the cursor. **Run File** resolves local `include` lines and sends the whole file. Running `main.fr` runs `clear` first so you start from a clean user overlay; running any other file loads into the live session as-is.
+- **Browse Words:** Queries the live chip for both user and base words and lets you read any definition via `see`. Live device words also feed autocomplete.
+- **Pin:** Pins one line or block as a one-click rerun button while you edit definitions elsewhere in the file.
+- **Plot:** Open **Plot** beside **Output** (or click **Plot** next to a `print.value:` line with `Ctrl/Cmd+Alt+P`) to chart incoming numeric lines (`123`, `light:123`, or `light:123 temp:24.5`). Tracks up to 4 signals (4,096 samples each) with live min, max, mean, sample count, **Hold** / **Resume**, and optional gain/offset scaling.
+- **Live Controls:** Click **Tune** on any top-level integer binding (`cutoff is 4500`) or open **Controls** next to **Plot** to attach a slider. Dragging it sends `set <name> to <int>` quietly in RAM without pausing timers. Click **Write to code** on a control card once you like a value to bake it back into your `.fr` source.
+- **Try A/B audition and Agent pairing:** Click **Agent** in the header to generate a project-scoped pairing token and copy the **MCP JSON** block for `tools/frothy-agent/frothy-agent.mjs`. Proposals from an agent land in the Audition bar as **Candidate B** with an inline diff rather than running right away. Flip between **A: Current** and **B: Candidate** in RAM while timers and **Plot** stay live, then hit **Keep B** to write into your `.fr` file or **Discard** to put Candidate A back. The editor blocks `save`, `restore`, `wipe-user`, `dangerous.wipe`, `clear`, and library install commands on all agent requests. See [Agent and MCP Guide](/agent-guide/).
+- **Projects and export:** Edits autosave locally in the browser; signing in on `app.frothy.dev` adds private project saves, and **Download** exports plain `.fr` files anytime.
 
-## VS Code Extension
+## VS Code extension
 
-Install **Frothy** from the VS Code Marketplace (publisher: **NikolaiKozak**) for local `.fr` and `.frothy` files. The extension runs one `frothy session --records` child process and requires the `frothy` CLI on your `PATH` (or set via `frothy.binaryPath`).
+Install **Frothy** from the VS Code Marketplace (publisher `NikolaiKozak`) for local `.fr` and `.frothy` files. It spawns a single `frothy session --records` child process, so it needs the `frothy` CLI on your `PATH` (or configured via `frothy.binaryPath`).
 
 ### Shortcuts
 
@@ -36,13 +36,13 @@ Cmd/Ctrl+Alt+R          Rerun
 Cmd/Ctrl+Alt+.          Interrupt while running
 ```
 
-### Commands And Settings
+### Commands and settings
 
-Common commands in the Command Palette: `Frothy: Connect`, `Frothy: Run Form`, `Frothy: Run File`, `Frothy: Browse Words`, `Frothy: Inspect Word`, `Frothy: Show Status`, `Frothy: Memory`, `Frothy: Save Overlay`, `Frothy: Restore Overlay`, and `Frothy: Interrupt`.
+Command Palette actions: `Frothy: Connect`, `Frothy: Run Form`, `Frothy: Run File`, `Frothy: Browse Words`, `Frothy: Inspect Word`, `Frothy: Show Status`, `Frothy: Memory`, `Frothy: Save Overlay`, `Frothy: Restore Overlay`, and `Frothy: Interrupt`.
 
 Settings: `frothy.binaryPath`, `frothy.port`, `frothy.baud`, and `frothy.autoConnect`.
 
-For local development builds of the extension:
+If you're building the extension locally from a source checkout:
 
 ```sh
 make vsix

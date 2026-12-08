@@ -1,15 +1,13 @@
 ---
 title: "Device & Sessions"
 weight: 4
-description: "Prompt sessions, control sessions, diagnostics, persistence, boot, and recovery on a Frothy device."
+description: "How the serial prompt, diagnostics, image persistence, boot, recovery, and host tool sessions behave."
 icon: monitor-cog
 tags: [repl, sessions, persistence]
 guideTopic: true
 ---
 
-Use this section when you need the device contract rather than the language syntax.
+These two pages cover how the board behaves outside of language syntax itself:
 
-The device surface has two parts:
-
-- [Interactive profile](/reference/device/interactive-profile/) covers the REPL contract, multiline input, interrupts, inspection, structured tooling sessions, diagnostics with carets, and did-you-mean help.
-- [Image and persistence](/reference/device/image-and-persistence/) covers `save`, `restore`, `boot`, recovery, and why old saves are rejected after firmware profile changes.
+- [Prompt, Errors, and Recovery](/reference/device/interactive-profile/): how the serial prompt handles input, error carets, notices, Ctrl-C interrupts, safe boot, and NDJSON tool sessions.
+- [Image and Persistence](/reference/device/image-and-persistence/): base image vs. user overlay, `save`, `restore`, `dangerous.wipe`, `boot`, handle lifecycles, and what happens across firmware updates.

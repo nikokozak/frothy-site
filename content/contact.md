@@ -1,11 +1,11 @@
 ---
 title: "Contact"
 layout: "contact"
-description: "Contact the author of Frothy, report issues, or inspect the source repository."
+description: "Author, source repository, issue tracker, and contact details for Frothy."
 ---
 
-Frothy is created and maintained by **Nikolai Kozak** and released under the MIT License. The project started at the [Interactive Telecommunications Program](https://itp.nyu.edu/) (ITP) at NYU.
+Frothy is built and maintained by **Nikolai Kozak** under the MIT License. It started as a thesis project at NYU's [Interactive Telecommunications Program](https://itp.nyu.edu/) (ITP) around a simple question: what does a microcontroller look like when it can explain itself over a serial line?
 
-- **Source and issue tracker:** [github.com/nikokozak/frothy](https://github.com/nikokozak/frothy)
+- **Source and issues:** [github.com/nikokozak/frothy](https://github.com/nikokozak/frothy)
 - **Early project talk:** [Watch on YouTube](https://www.youtube.com/watch?v=TIlcf1ZAGdc)
 - **Email:** <a class="contact-email" data-user="nkozak" data-domain="nyu.edu" href="#">nkozak [at] nyu [dot] edu</a>

@@ -1,7 +1,7 @@
 ---
 title: "Image and Persistence"
 weight: 2
-description: "Base image versus user overlay, stable slot rebinding, atomic save, restore, dangerous.wipe, boot, and volatile handles."
+description: "Base image vs. user overlay, stable slot rebinding, atomic save, restore, dangerous.wipe, boot, and why live handles don't persist."
 aliases:
   - /reference/image-and-persistence/
   - /reference/snapshot-format/
@@ -10,46 +10,20 @@ aliases:
 tags: [save, restore, boot]
 ---
 
-Frothy persists the overlay image and rebuilds the base image at boot.
+Frothy splits everything on the board into two halves: a firmware-owned **base image** that gets rebuilt fresh on every boot, and a **user overlay** that holds everything you define. Only the overlay gets written to flash.
 
-## Image Shape
+## Base image and overlay
 
-**`base image and overlay image`** *(image model)*
-
-Layer: `core`  
-Behavior: The base image contains built-ins, foreign bindings, standard
-library, and board library. The overlay contains user-created top-level state
-after boot.  
-Example:
-
-```text
-`gpio.write` is a base-image slot; `myProgram` is usually an overlay slot.
-```
-
-Worked example:
+The base image holds all built-ins, native C words, board constants (`$led_builtin`, `$a0`, and so on), and the small standard source library (`led.on`, `adc.percent`, etc.). Everything you define after boot goes into the overlay:
 
 ```frothy
 pulse is fn [ led.on: ]
 message is "draft"
 ```
 
-Here `pulse` and `message` live in the overlay. `led.on` remains a base-image
-name even when your overlay code calls it.
+Here `pulse` and `message` live in the overlay, while `led.on` stays in the base image even though your code calls it.
 
-**`rebinding and base-name shadowing`** *(image model)*
-
-Layer: `core`  
-Behavior: Rebinding updates the current value stored in a stable slot. Base
-names may be shadowed by overlay writes, but `dangerous.wipe` restores the
-boot-rebuilt base value.  
-Example:
-
-```frothy
-blink is fn [ 99 ]
-dangerous.wipe
-```
-
-Worked example:
+Because top-level names resolve through a stable slot table, rebinding a name updates its slot in place. You can even shadow a base-image word if you want to (Frothy warns you with `notice: base word replaced (103)` so you don't do it by accident), and `clear` or `dangerous.wipe` brings the original base word right back:
 
 ```frothy
 see blink
@@ -59,23 +33,11 @@ dangerous.wipe
 see blink
 ```
 
-The first and third `see blink` come from the base image. The middle one is
-your overlay shadowing that same stable slot name.
+The first and third `see blink` show the base-image definition; the middle one shows your temporary overlay shadowing the same slot.
 
-## Persistence Operations
+## Saving to flash (`save`)
 
-**`save`** *(interactive base image)*
-
-Layer: `core`  
-Behavior: Snapshots the overlay image only. The saved walk includes overlay
-top-level bindings plus persistable objects they own.  
-Example:
-
-```frothy
-save
-```
-
-Worked example:
+`save` snapshots only the overlay — your top-level bindings plus the durable objects they point to (`Code`, `Text`, `Cells`, records, buffers, and active event registrations). It writes atomically to A/B flash storage, so losing power halfway through leaves the previous saved image intact.
 
 ```frothy
 record Cursor [ x, y ]
@@ -83,27 +45,17 @@ cursor is Cursor: 2, 3
 save
 ```
 
-What is saved here is the overlay slot `cursor` plus the persistable record
-value it owns.
+At the prompt, a non-error `save` produces one of three responses:
 
-At the prompt, `save` has three non-error response shapes:
+- `ok` with no notice: everything saved cleanly.
+- `notice: saved; handle values stored as nil (100)` followed by detail lines and `ok`: the overlay saved, with the listed hardware-handle slots written as `nil` in flash.
+- `notice: not saved (13)` followed by detail lines and `ok`: the command finished without crashing, but nothing was written to flash.
 
-- `ok` with no notice means the new overlay was made durable
-- `notice: saved; handle values stored as nil (100)` followed by its details
-  and `ok` means the overlay was made durable, with the named slots written as
-  `nil`
-- `notice: not saved (13)` followed by its details and `ok` means evaluation
-  completed, but the durable write did not happen
+If the snapshot exceeds flash capacity or storage I/O fails, `save` prints an `error:` line instead and does not end in `ok`.
 
-`save` can also fail outright—for example because the snapshot exceeds
-capacity or storage I/O fails. Those responses use an `error:` headline and do
-not end in `ok`.
+### Live handles and `save`
 
-### Live Handles and `save`
-
-A handle is a live connection to hardware. Nothing in a saved image can carry
-one: after a reboot the peripheral is closed and the number that named it means
-nothing. So `save` stores those slots as `nil` and says which ones:
+A `Handle` is a live connection to a peripheral — an open PWM channel, I2C bus, UART, or TCP socket. Flash can't carry that across a reboot because the hardware resets anyway and the old handle index won't mean anything. Rather than blocking your save every time you're experimenting with a live channel, `save` writes those slots as `nil` in the flash image and tells you which ones:
 
 ```text
 > save
@@ -113,9 +65,7 @@ ok
 >
 ```
 
-Your running program is untouched—`led` still holds its open channel, the LED
-stays lit, and you keep working. Only the image says `nil` there. Put the
-opening step in `boot` and the next reboot brings the resource back:
+Your running session stays completely untouched: `led` still holds its open PWM handle, the LED stays lit, and you can keep working. Only the copy written to flash has `nil` in that slot. Reopen the channel in `boot` so power-cycling brings it back:
 
 ```frothy
 led is pwm.open: $led_builtin, 1000
@@ -127,10 +77,7 @@ boot is fn [
 save
 ```
 
-A few cases still refuse rather than write `nil`, because `nil` there could
-lose something the device cannot recover: a live Bluetooth connection, a slot
-installed in library mode, and more handle-bound slots than the device can hold
-at once. Those keep the older response:
+A few situations still refuse to save rather than silently turning slots into `nil`, because doing so would drop something you probably didn't expect: a live Bluetooth connection, a slot installed in library mode, or more open handle-bound slots than the device can track at once. Those answer with `notice: not saved (13)`:
 
 ```text
 > save
@@ -140,47 +87,23 @@ ok
 >
 ```
 
-The live overlay remains usable and the previously saved overlay remains
-intact. Close the resource, rebind the named top-level slot to `nil` or another
-persistable value, and save again.
+Your live session and your previous saved image both stay intact. Close the resource, set the slot to `nil` (or another durable value), and run `save` again.
 
-Both notice shapes belong to the complete prompt form—bare `save` or `save:`.
-Inside another word or expression, `save:` does not save at all: it answers
-`error: prompt only (26)` and stops the rest of that form. Saving replaces the
-image the running program is executing from, so it belongs to the prompt; the
-same holds for `restore` and `dangerous.wipe`. The error is catchable with
-`attempt`/`rescue`. See the complete
-[error and notice contract](/errors/#code-26).
+All of this only applies to a bare `save` (or `save:`) typed at the prompt. Calling `save:` inside another word, event body, or expression refuses immediately with `error: prompt only (26)`. Saving replaces the image that running code executes out of, so it isn't allowed mid-execution — the same goes for `restore` and `dangerous.wipe`. That error is catchable with `attempt`/`rescue`; see [code 26](/errors/#code-26).
 
-### Buffers and `save`
+### Buffers and `save` {#buffers-and-save}
 
-`save` keeps the contents of a [buffer](/reference/language/#buffers), and the
-board has them again after a restart. A buffer from library mode goes back to
-its contents in the library image at each `save`, `restore` and `wipe-user`. A
-buffer that both the library and your program hold does the same, as does a
-library Cells value.
+`save` stores the current bytes inside every [buffer](/reference/language/#buffers) so they come back intact after a reboot. A buffer defined in library mode resets back to its library-image contents on every `save`, `restore`, or `wipe-user` (same for a library `Cells` value or any buffer shared between a library and user code).
 
-A buffer keeps its capacity in the Text pool also when it is empty. When no
-name holds a buffer, `save`, `clear`, `restore` or a restart frees it. A
-running program cannot make, resize or free a buffer; only a top-level
-definition makes one.
+An empty buffer still keeps its full capacity reserved out of the 4,096-byte RAM Text pool. If you rebind the slot so nothing points to the buffer anymore, the next `save`, `clear`, `restore`, or reboot reclaims that space. Only top-level definitions create buffers; running code can't allocate, resize, or free them.
 
-Flash keeps the older saved image until a later save writes over it. So saved
-contents can stay in flash after you change them. `dangerous.wipe` removes
-them.
+Because flash alternates between A and B banks, an older saved image stays in the inactive bank until a later `save` overwrites it. If you want old data completely erased from flash, run `dangerous.wipe`.
 
-**`restore`** *(interactive base image)*
+## `restore`, `clear`, and `dangerous.wipe`
 
-Layer: `core`  
-Behavior: Replaces the live overlay with the persisted overlay. If restore
-fails, the runtime must remain in a usable base state.  
-Example:
-
-```frothy
-restore
-```
-
-Worked example:
+- **`restore`** discards unsaved RAM changes and reloads the last saved overlay from flash (re-arming saved events and running `boot` if defined). If loading fails, the runtime stays in a clean base-only state so you always keep a working prompt.
+- **`clear`** drops every unsaved change since the last `save` (returning to the saved definitions, or the base image if nothing is saved), closes open handles, and cancels active events without modifying flash.
+- **`dangerous.wipe`** erases both RAM and flash, putting the board back to a factory base-only image.
 
 ```frothy
 record Cursor [ x, y ]
@@ -188,155 +111,87 @@ cursor is Cursor: 2, 3
 save
 set cursor->x to 9
 restore
-cursor->x
+cursor->x       -- back to 2
 ```
-
-After `restore`, `cursor->x` is back to `2`.
-
-**`dangerous.wipe`** *(interactive base image)*
-
-Layer: `core`  
-Behavior: Clears both the live overlay and the stored overlay and returns the
-running image to base-only state.  
-Example:
-
-```frothy
-dangerous.wipe
-```
-
-Worked example:
 
 ```frothy
 record Session [ count ]
 session is Session: 4
 save
 dangerous.wipe
-session
+session         -- error: not found (7)
 ```
 
-After `dangerous.wipe`, reading `session` is an error because both the live and
-saved overlay copies are gone.
+## `boot` and safe-boot recovery
 
-## Boot and Recovery
-
-**`boot`** *(top-level slot)*
-
-Layer: `core`  
-Behavior: If `boot` holds `Code` after restore, the runtime executes it before
-entering the prompt.  
-Example:
-
-```frothy
-boot is fn [ led.on: ]
-```
-
-Worked example:
+If a top-level slot named `boot` holds `Code` after a power-on or `restore`, Frothy runs it automatically before printing the prompt:
 
 ```frothy
 record State [ ready ]
 state is State: false
 
 boot is fn [
-  set state->ready to true;
+  set state->ready to true
   led.on:
 ]
 
 save
 ```
 
-On the next restore path, `boot` runs before the prompt and can finish that
-small startup step.
+Sooner or later you will save a `boot` word that enters an infinite loop or locks up the board before the prompt ever prints. Recovery depends on the chip:
 
-**`safe boot`** *(recovery surface)*
+- **ESP32 boards:** Right after reset, the board prints `boot: Ctrl-C or BOOT skips saved code` and waits 600 ms. Tap the **BOOT** button or press Ctrl-C during that window to skip `restore` and `boot` completely and land at a clean base prompt.
+- **RP2040 boards:** There is no 600 ms safe-boot window. Press Ctrl-C while `boot` is running to interrupt it back to the prompt.
 
-Layer: `core`  
-Behavior: On an ESP32 board, Ctrl-C or the BOOT button in the 600 ms after
-start skips restore and `boot`, so a bad saved program cannot keep the prompt
-closed. An RP2040 board has no such window; Ctrl-C stops a `boot` that runs.  
-Example:
+The normal recovery sequence once you break in:
 
 ```text
-Press Ctrl-C in the safe-boot window. Then run `restore` and `see boot`, or run `dangerous.wipe`.
+1. Connect over serial and reset the board.
+2. Hit Ctrl-C or BOOT during the 600 ms window (on RP2040, hit Ctrl-C while boot runs).
+3. Run `restore`, then `see boot` to inspect what went wrong.
+4. Redefine `boot` and run `save` — or run `dangerous.wipe` to start fresh.
 ```
 
-Typical recovery flow:
+Watch out for one trap in safe boot: because the board skipped loading your saved image, your overlay is empty. Running `save` right away would overwrite flash with an empty program. Run `restore` first if you want to keep the rest of your saved words.
 
-```text
-1. Connect to the board, and reset it.
-2. Press Ctrl-C in the safe-boot window. On RP2040, press it while `boot` runs.
-3. Run `restore`, and then `see boot`.
-4. Define `boot` again and `save`, or run `dangerous.wipe`.
-```
+## An image from another release {#an-image-from-another-release}
 
-In safe boot, the board does not load the saved program. So a `save` writes
-only the words that you define after the start. Run `restore` before `save` to
-keep the saved program.
+Every saved image stamps its binary format version and the firmware's `profile_hash` (visible in `status`). A board only loads a saved image when both match exactly. If either changed across a firmware update, the board refuses the old image and reports `other release (27)` at boot and on `restore`.
 
-## An Image From Another Release
+The `profile_hash` covers the profile's table sizes and features, the slot, type, value, arity, and signature of every base word, the base Frothy library source, and the names and arities of built-in library natives. It doesn't hash the C implementation inside a native or base-word renames. If a firmware update keeps both the format and hash unchanged, your old saves keep working; when either changes, the changelog calls it out.
 
-A saved image records the image format and the profile hash of the firmware
-that wrote it; `status` shows the hash as `profile_hash`. A device reads a
-saved image only when both match its own. When either differs, it reports
-`other release` at boot and from `restore`.
+When a board rejects an image with `other release (27)`, it leaves the old bytes untouched in flash until you explicitly run `save` or wipe. Re-send your source files first, then run `save`. Running `save` *before* re-sending your source writes an empty overlay over the old one.
 
-The profile hash covers the limits and features of the profile, the slot,
-kind, value, arity and signature of each base word, the source of the base
-library, and the names and arities of the library natives built into the
-firmware. It
-does not cover the code inside a native or the names of base words. A release
-that keeps the hash and the image format reads the images of the release
-before it; the changelog says when a release changes either.
+Note that the browser flasher performs a full chip erase on ESP32 boards (starting empty), while `frothy flash` and RP2040 UF2 copies preserve the flash region holding the old image.
 
-The device does not load such an image, and the image stays on the board until
-a `save` or a wipe. To go on, send your source again. Then type `save`. A
-`save` before you send your source writes an empty program over the old image.
+### Upgrading from v0.1.23 (or earlier) to v0.1.24
 
-The web flasher erases an ESP32 board, so that board starts empty. A UF2 copy
-to an RP2040 board and `frothy flash` keep the old image.
+Frothy v0.1.24 updates the bytecode format to version 3 (for checked bitwise operators) and changes every board's `profile_hash`. There is no automatic migration, so upgrade in this order:
 
-### Update From v0.1.22
+1. Back up your source first — your editor project or local `.fr` files. (`see` reconstructs individual words, not full state or project files.)
+2. Flash v0.1.24.
+3. Reinstall any libraries (`frothy install`).
+4. Send your `.fr` source again.
+5. Re-initialize any saved state your program relies on (cell contents, record values, and `wifi.save` credentials if you used the browser flasher).
+6. Run `save`.
 
-v0.1.23 changes the saved image and the profile hash of every board, and it
-has no migration. Do these steps in this order:
+If you flashed v0.1.24 via `frothy flash` or UF2 and forgot to save your source first, **do not run `save` or wipe** — the old image is still sitting in flash, and flashing the previous firmware version back will read it again.
 
-1. Before you update, keep your source: the editor project or your `.fr` files.
-   `see` is not a full backup.
-2. Flash v0.1.23.
-3. Install your libraries again.
-4. Send your program again.
-5. Set again the state that your program needs, for example cell contents,
-   records, and the `wifi.save` credentials after a browser flash.
-6. Type `save`.
+## Why saved images stay pointer-safe
 
-If you updated without your source, do not type `save`. Do not use a wipe
-command. When the flash did not erase the old image, the image stays on the
-board, and v0.1.22 firmware can read it again.
+The binary layout of snapshots is an internal detail and can change between pre-release versions, but the model underneath stays fixed:
 
-## Snapshot Format Boundary
+- The base image is never copied into flash.
+- Overlay bindings restore by symbol identity, not raw addresses.
+- Code, `Text`, records, `Cells`, and buffers serialize as values, never C pointers.
+- Native handles and live execution stacks never serialize; handle slots become `nil`.
+- Incompatible snapshots are rejected outright instead of half-loaded.
 
-The public contract is the model above: base image, overlay image, pointer-safe
-restore, and recovery to a usable prompt. The binary snapshot format is an
-implementation detail and may change while the pre-release runtime settles.
+That is why saved code can call `gpio.write` after a reboot without storing a C function pointer — when the overlay loads, it resolves `gpio.write` against the fresh base image built at boot.
 
-The important public constraints are stable:
+## Persist the recipe, not the handle {#persist-the-recipe-not-the-handle}
 
-- the base image is not duplicated into the snapshot
-- overlay bindings are restored by symbol identity
-- persistable code, text, records, and cells payload are serialized as values,
-  not raw pointers
-- native driver handles and live execution state do not persist; a slot holding
-  one is saved as `nil`
-- incompatible snapshots must be rejected rather than half-restored
-
-That is why persisted code can call `gpio.write` after restore without storing
-the C function pointer. The restored overlay resolves `gpio.write` against the
-boot-rebuilt base image.
-
-## Persist The Recipe, Not The Handle
-
-A live `Handle` (such as an open PWM, UART, I2C, or TCP resource) cannot persist across a reboot. A bare `save` writes slots that hold open handles as `nil` and reports `notice: saved; handle values stored as nil (100)` while leaving the current session open.
-
-Keep your setup words in `boot` so the board reopens each resource after a restart:
+Open peripheral handles (PWM, UART, I2C, TCP, trace, pulse) don't survive power loss. Keep the handle slot initialized to `nil` (or `false`) and put the code that opens the peripheral in a setup word called by `boot`:
 
 ```frothy
 bus is nil
@@ -350,5 +205,4 @@ to boot [
 ]
 ```
 
-Run `init-hw:` to test interactively, then run `save` at the prompt. Do not hide `save`, `restore`, or `dangerous.wipe` inside a word; calling them inside a word returns `error: prompt only (26)`.
-
+Run `init-hw:` interactively to test your wiring, then run `save` at the prompt. Don't put `save`, `restore`, or `dangerous.wipe` inside a word — they'll fail with `error: prompt only (26)`.

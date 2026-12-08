@@ -2,61 +2,53 @@
 title: "Power"
 weight: 11
 url: /reference/modules/power/
-description: "Supervise a live program with the watchdog and cold-boot after timed or GPIO-triggered deep sleep."
+description: "Reset wedged loops with the hardware watchdog, or drop into deep sleep with timed or GPIO wake."
 icon: battery-charging
 tags: [power, watchdog, sleep]
 ---
 
-Power words cover two distinct jobs: reset a program that stops making
-progress, or put the chip into deep sleep and cold-boot it later.
+These words handle two separate jobs on ESP32 boards: resetting a board automatically if your loop hangs (`watchdog.*`), and shutting down almost everything to save battery between readings (`sleep.*`).
 
-## Arm And Feed The Watchdog
+(Neither module is available on RP2040 yet.)
+
+## Hardware watchdog
 
 ```frothy
 watchdog.arm: 5000
 
 forever [
-  -- do one bounded unit of useful work
+  -- do one bounded chunk of real work
   watchdog.feed:
   wait: 1000
 ]
 ```
 
-| Word | Result | Use |
+| Word | Result | What it does |
 | --- | --- | --- |
-| [`watchdog.arm`](/reference/words/#watchdog-arm) | `nil` | Arm or re-arm with a 1000–60000 ms timeout |
-| [`watchdog.feed`](/reference/words/#watchdog-feed) | `nil` | Restart the window of an armed watchdog |
-| [`sleep.wake-on-gpio`](/reference/words/#sleep-wake-on-gpio) | `nil` | Configure an ext0 wake level for the next sleep |
-| [`sleep.deep`](/reference/words/#sleep-deep) | `nil` | Enter timed deep sleep and cold-boot on wake |
+| [`watchdog.arm`](/reference/words/#watchdog-arm) | `nil` | Arm or re-arm the watchdog (`1000..60000` ms) |
+| [`watchdog.feed`](/reference/words/#watchdog-feed) | `nil` | Reset the watchdog countdown |
+| [`sleep.wake-on-gpio`](/reference/words/#sleep-wake-on-gpio) | `nil` | Arm an ext0 wake pin and level (`0` or `1`) for the next sleep |
+| [`sleep.deep`](/reference/words/#sleep-deep) | `nil` | Enter deep sleep for `ms`; cold-boots on wake |
 
-Feeding before `watchdog.arm` is an error. Re-arming replaces the timeout and
-starts a new window immediately. Put feeds after demonstrated progress, not in
-a loop that could continue while the real work is stuck.
+Calling `watchdog.feed:` before `watchdog.arm:` raises an error. Re-arming replaces the timeout and immediately resets the countdown. Only feed the watchdog *after* real work finishes — feeding it blindly inside a timer while your main sensor or network task is wedged defeats the point.
 
-## Timed Deep Sleep
+## Deep sleep
 
 ```frothy
 sleep.deep: 60000
 ```
 
-The duration is a nonnegative number of milliseconds. The call normally does
-not return on hardware: wake restarts the chip, restores the saved image, and
-runs `boot` as a cold boot. Save required durable state before sleeping.
+`sleep.deep:` takes a nonnegative millisecond count and cuts power to the CPU and RAM so the board draws microamps instead of tens of milliamps. On real hardware, the call doesn't return: when the timer runs out, the chip cold-boots, restores your saved overlay from flash, and runs `boot`. Save anything worth keeping before calling `sleep.deep:`.
 
-## GPIO Wake
+## Waking from a GPIO pin
 
-Configure wake for the next `sleep.deep` call:
+Configure a wake pin right before sleeping:
 
 ```frothy
 sleep.wake-on-gpio: $boot_button, 0
 sleep.deep: 3600000
 ```
 
-The level must be `0` or `1`, and the selected pin must support the target's
-ext0 deep-sleep wake mechanism. The wake configuration is pending state for the
-next sleep, not a persistent event handler. The same sleep can wake because the
-timer expires or the configured pin reaches the requested level.
+The pin has to support the chip's ext0 deep-sleep wake path, and `level` is `0` or `1`. This setting only applies to the next `sleep.deep:` call — it isn't a saved event binding, so if you want pin wake on every cycle, call `sleep.wake-on-gpio:` inside `boot` before sleeping again. When both a wake pin and a duration are set, whichever triggers first wakes the board.
 
-Deep sleep is not `wait`: it tears down live handles and runtime state. Reopen
-peripherals in `boot`, and design the boot path so a permanently asserted wake
-pin does not create a rapid sleep/wake loop.
+Remember that deep sleep wipes RAM and tears down every open handle. Reopen I2C, PWM, or Wi-Fi in `boot`, and make sure a button or sensor stuck at the wake level doesn't trap the board in an instant sleep/wake loop.

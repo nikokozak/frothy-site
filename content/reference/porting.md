@@ -1,223 +1,125 @@
 ---
-title: "Porting to a new target"
+title: "Porting to a New Target"
 weight: 7
-description: "Bring Frothy to a new MCU by implementing one platform header."
+description: "Bring Frothy up on a new microcontroller by implementing src/platform.h plus a board manifest and profile."
 advanced: true
 icon: cpu
 tags: [porting, platform, target, board]
 guideTopic: true
 ---
 
-Frothy's kernel — parser, compiler, VM, persistence, event scheduler — is
-portable C with no target dependencies. Everything hardware-specific sits
-behind **one header, `src/platform.h`**. Porting Frothy to a new MCU (STM32,
-RP2040, nRF, an AVR variant) means implementing that header against your chip's
-SDK. Nothing else in `src/` should need to change.
+Everything in Frothy's kernel — reader, parser, compiler, VM, persistence engine, and event dispatcher — is plain portable C with zero chip-specific includes. All hardware glue sits behind **one header: `src/platform.h`**. Bringing Frothy to another MCU (STM32, nRF, RP2350, whatever you have on the bench) means implementing that header against your chip's SDK without touching `src/`.
 
-This guide is the contract. The authoritative surface is always the header
-itself — read `src/platform.h` alongside this document, and read
-`targets/host/platform.c` as the reference implementation (it implements the
-whole seam in a single file).
+Read `src/platform.h` alongside this page as the real spec, and keep `targets/host/platform.c` open next to it — the host port implements the entire seam in a single readable file.
 
-## The four layers
+## The four pieces of a port
 
-A working target is four small pieces. Only the first is real porting work; the
-rest are declaration.
+Only the first row is real C porting work; the other three are small declarations:
 
-| Layer | Lives in | What it is |
-|-------|----------|------------|
-| **Target** | `targets/<name>/platform.c` + `target.mk` | The `fr_platform_*` implementation. This is the port. |
-| **Board** | `boards/<board>/{board.h, board.json, board.mk, board_defs.c}` | Pin numbers and the board-owned base words (`$led_builtin`, `$a0`, …). |
-| **Profile** | `profiles/<name>.h` | Sizing: slot count, image bytes, stack depth, table sizes. |
-| **Build wiring** | `board.json` names the target + profile; `target.mk` lists sources | How the three above get selected. |
+| Piece | Where it lives | What it does |
+| --- | --- | --- |
+| **Target** | `targets/<name>/platform.c` + `target.mk` | Implements the `fr_platform_*` hooks. This is the actual port. |
+| **Board** | `boards/<board>/{board.h, board.json, board.mk, board_defs.c}` | Pin numbers and board-owned constants (`$led_builtin`, `$a0`, `$sda`, `$scl`, ...). |
+| **Profile** | `profiles/<name>.h` | Sizing macros: slot counts, image size, stack depth, table limits. |
+| **Build wiring** | `board.json` + `target.mk` | Points the board at a target and profile and adds your C sources. |
 
-The build selects a target with `TARGET` (defaulted from the board). It then
-includes `targets/$(TARGET)/target.mk`, which appends your `platform.c` to the
-source list. A missing `target.mk` is a hard build error. So a new target is
-literally: create `targets/<name>/`, drop in `target.mk` and `platform.c`,
-point a board at it.
+The build picks a target from `TARGET` (defaulting to the board's setting) and includes `targets/$(TARGET)/target.mk`, which appends your `platform.c` to `TARGET_SOURCES`. A missing `target.mk` fails the build immediately.
 
 ```make
-# targets/host/target.mk — the whole thing
+# targets/host/target.mk — the whole file
 TARGET_CC ?= cc
 TARGET_SOURCES += targets/common/target_defs.c targets/host/platform.c
 ```
 
-## The hook checklist
+## Hook checklist
 
-`src/platform.h` is the complete list; implement every function it declares.
-They group into six families. The host port implements all of them in
-`targets/host/platform.c` — copy its structure.
+The functions in `src/platform.h` fall into six groups. Copy the skeleton straight out of `targets/host/platform.c`.
 
-**Timing** — the scheduler's heartbeat.
+**Timing** (the scheduler heartbeat):
 - `fr_platform_delay_ms`, `fr_platform_millis`, `fr_platform_micros`
-- `fr_platform_yield` — let the platform scheduler run without changing Frothy
-  program state. On a bare-metal port this can be empty; on an RTOS it yields.
+- `fr_platform_yield`: let an RTOS tick without mutating Frothy state (no-op on bare metal).
 
-**GPIO / ADC** — the first hardware anyone tests.
+**GPIO and ADC** (the first hardware bring-up):
 - `fr_platform_gpio_mode`, `fr_platform_gpio_write`, `fr_platform_gpio_read`
 - `fr_platform_adc_read`
 
-**Handles** — resource cleanup.
-- `fr_platform_handle_close(kind, platform_index)` — release a peripheral a
-  Frothy handle owned (a PWM channel, an I2C bus).
+**Handles** (teardown):
+- `fr_platform_handle_close(kind, platform_index)`: release whatever peripheral a Frothy `Handle` owns (PWM channel, I2C bus, UART, socket).
 
-**Heap reporting** — optional, honest defaults.
-- `fr_platform_heap_free`, `fr_platform_heap_largest` — return `0` with an OK
-  status when the platform can't report. That is not an error; it means "don't
-  know", and the language surfaces it as such.
+**Heap reporting** (optional):
+- `fr_platform_heap_free`, `fr_platform_heap_largest`: return `0` with `FR_OK` if your target doesn't track heap stats; Frothy reports that honestly as unknown rather than failing.
 
-**Events** — see the event contract below.
-- `fr_platform_event_drain` — hand queued candidates to the kernel.
-- `fr_platform_event_gpio_install/remove`,
-  `fr_platform_event_timer_install/remove` (and the WiFi pair under
-  `FR_FEATURE_NET`) — arm and disarm the sources.
+**Events** (details below):
+- `fr_platform_event_drain`: hand ISR-queued candidates to the kernel.
+- `fr_platform_event_gpio_install/remove`, `fr_platform_event_timer_install/remove` (plus Wi-Fi hooks under `FR_FEATURE_NET`).
 
-**Interrupt polling** — a safe-point check, unrelated to the event queue.
-- `fr_platform_poll_interrupt(runtime)` — the kernel calls this at safe points
-  (between VM steps, while blocked) to check whether the user interrupted
-  (Ctrl-C). On the host it is a no-op returning `FR_OK`. It does NOT touch the
-  event queue; do not drain events here.
+**Interrupt polling** (Ctrl-C, separate from events):
+- `fr_platform_poll_interrupt(runtime)`: called at safe points (between VM steps and during blocking waits) to check if the user hit Ctrl-C. Returns `FR_OK` as a no-op on host. Never drain the event queue from inside this hook.
 
-**Persistence** — see the persistence contract below.
-- the `fr_platform_persist_stream_*` family (write path) and the
-  `fr_platform_persist_*` mount/read/clear family (restore path).
+**Persistence** (details below):
+- `fr_platform_persist_stream_*` for writing snapshots and `fr_platform_persist_*` for mounting, reading, and wiping them.
 
-You do not have to land all six at once. A useful port order is: timing → GPIO
-→ ADC → handles (stub heap as `0`, events and persistence as
-`FR_ERR_UNSUPPORTED`). That gets you a live REPL blinking an LED. Add events and
-persistence after.
+Don't try to implement all six groups before seeing a prompt. A good bring-up order is **timing → GPIO → ADC → handles** (returning `0` for heap and `FR_ERR_UNSUPPORTED` for events and persistence). That gets you a live serial prompt blinking an LED in an afternoon; layer in events and flash persistence afterward.
 
-## The persistence contract
+## Persistence contract
 
-Persistence is a save/restore of the live image to non-volatile storage. The
-kernel drives it through two seams your port must satisfy; how you store bytes
-(internal flash, external QSPI, an NVS partition, a file on host) is yours.
+How you store snapshot bytes (internal flash sectors, external QSPI, NVS, a flat file on disk) is completely up to your target. The kernel talks to storage through two interfaces:
 
-**Write path** — a streaming sink, called by `fr_persist_save`:
-1. `fr_platform_persist_stream_begin()` — open a fresh write region.
-2. `fr_platform_persist_stream_write(bytes, length)` — append, possibly many
-   times. Must tolerate the total image size for your profile.
-3. `fr_platform_persist_stream_finalize(header)` — commit atomically. After
-   this returns OK, the image is durable and discoverable by the read path.
-4. `fr_platform_persist_stream_abort()` — discard a partial write. After abort,
-   no partially-written image is ever visible to the read path.
+**Write path** (streaming sink driven by `fr_persist_save`):
+1. `fr_platform_persist_stream_begin()`: open a clean staging region.
+2. `fr_platform_persist_stream_write(bytes, length)`: append chunks up to the profile's max image size.
+3. `fr_platform_persist_stream_finalize(header)`: commit atomically so the read path immediately sees the new image.
+4. `fr_platform_persist_stream_abort()`: throw away an unfinished write so the read path never sees a half-written snapshot.
 
-The commit must be atomic in the face of power loss: a half-written image must
-never present a valid envelope. Do the commit as the last step (flip a header,
-swap an active-slot marker), never in the middle of streaming.
+Power loss mid-save must never corrupt the previous working image. Write the full payload first and flip a header or active A/B bank marker as the very last step.
 
-**Restore path** — borrow or copy a committed image:
-- `fr_platform_persist_mount(image_index, &image, &image_length)` — hand back a
-  pointer to a committed image. Index `0` is the newest valid-envelope image;
-  higher indexes walk older ones (this is how recovery falls back). The pointer
-  may be into memory-mapped flash (zero-copy / XIP) — it need not be RAM.
-- `fr_platform_persist_mount_commit()` / `fr_platform_persist_mount_discard()`
-  / `fr_platform_persist_unmount()` — the mount lifecycle for a restore that
-  may or may not accept the image.
-- `fr_platform_persist_read(bytes, cap, &out_length, image_index)` — the
-  copying variant, when the caller needs its own byte array.
-- `fr_platform_persist_clear()` — wipe all committed images.
+**Restore path** (borrow directly from flash or copy):
+- `fr_platform_persist_mount(image_index, &image, &image_length)`: return a pointer to a committed image (`0` is the newest valid envelope; higher indexes walk older backups for fallback). Zero-copy pointers straight into memory-mapped / XIP flash are welcome.
+- `fr_platform_persist_mount_commit()`, `fr_platform_persist_mount_discard()`, `fr_platform_persist_unmount()`: mount lifecycle while the kernel validates a candidate snapshot.
+- `fr_platform_persist_read(bytes, cap, &out_length, image_index)`: copying variant when the caller wants its own buffer.
+- `fr_platform_persist_clear()`: erase all committed snapshots.
 
-The image envelope carries the profile hash. A save taken under one profile is
-cleanly rejected at restore under an incompatible profile — your port does not
-need to check this, but it must preserve the bytes faithfully so the kernel's
-check works. Preserve bytes exactly; do not reorder or pad the stream.
+The kernel stamps the profile hash into the envelope and rejects mismatched images itself — your target just needs to return the exact bytes untouched (no padding or reordering).
 
-**If your mount hands back a pointer into flash**, two predicates tell the
-kernel what that pointer is, and both must be right or it will copy image
-bytes it should borrow — or borrow bytes it should copy:
+**Zero-copy flash mounts:** If your `mount` returns a pointer directly into flash, implement these two predicates accurately so the kernel knows what it can execute in place vs. what it has to copy:
 
-- `fr_platform_persist_pointer_is_mounted(ptr, length)` — is this span inside
-  the image currently mounted?
-- `fr_platform_persist_code_pointer_is_direct(ptr, length)` — is it inside the
-  mounted image *or* the candidate one being validated? Saved code executes
-  straight out of the answer to this, which is what makes an image
-  flash-resident instead of a RAM copy.
+- `fr_platform_persist_pointer_is_mounted(ptr, length)`: true if the range sits inside the currently mounted image.
+- `fr_platform_persist_code_pointer_is_direct(ptr, length)`: true if the range sits inside the mounted image *or* the candidate image being validated. Saved bytecode runs straight out of flash when this returns true.
 
-A port that copies images into RAM answers `false` to both and is done; the
-kernel then keeps its own copies. There is no third case to handle.
+If your port copies snapshots into RAM instead, return `false` from both and you're done.
 
-**Invalidating the old mapping on commit is allowed.**
-`fr_platform_persist_mount_commit` may unmap or repoint whatever the previous
-mount handed out. The kernel guarantees no VM frame is executing from it: the
-words that replace the image refuse while an evaluation is running, and answer
-`prompt only (26)` instead. Your port does not need to defer, refcount, or
-keep the old mapping alive.
+**Unmapping the old mount on commit is safe.** `fr_platform_persist_mount_commit` is allowed to unmap or repoint whatever the previous mount returned without deferring or refcounting. The kernel guarantees no VM frame is executing out of the old image because `save`, `restore`, and `dangerous.wipe` refuse mid-execution with `prompt only (26)`.
 
-## The event contract
+## Event contract
 
-Frothy's `every`, `after`, and pin-edge handlers are driven by a candidate
-queue. Your port produces candidates from interrupts and timers; the kernel
-drains and dispatches them on the main loop — handlers never run in ISR
-context.
+`every`, `after`, and GPIO edge handlers run through a simple producer/consumer split so Frothy code never executes inside an interrupt handler:
 
-There are three distinct roles here — keep them straight:
+- **Your ISR or hardware timer** only captures `{ binding_index, generation, timestamp_ms }` (using the `binding_index` and `generation` handed to you at install time), pushes that `fr_event_candidate_t` into a small ring buffer, and returns immediately.
+- **`fr_platform_event_drain(out_events, out_cap, out_count, overflow_delta)`** copies up to `out_cap` queued candidates out of your ring buffer and reports how many candidates had to be dropped since the last drain (`*overflow_delta`).
+- **The kernel (`fr_event_dispatch`)** runs the actual Frothy bodies on the main loop at safe points.
 
-- **Your ISR/timer side** produces candidates. On a hardware event (GPIO edge,
-  timer expiry), enqueue an
-  `fr_event_candidate_t { binding_index, generation, timestamp_ms }` into a
-  small queue and return. The install calls
-  (`fr_platform_event_gpio_install`, `fr_platform_event_timer_install`) tell you
-  which `binding_index` and `generation` to stamp on that source.
-- **`fr_platform_event_drain(out_events, out_cap, out_count, overflow_delta)`**
-  is the hook that empties your queue. The kernel calls it (from its own
-  `fr_event_drain`) with an output array of capacity `out_cap`; copy up to `out_cap`
-  queued candidates into `out_events`, set `*out_count`, and report via
-  `*overflow_delta` how many candidates you had to drop since the last drain
-  (queue full). This is the seam between your ISR queue and the kernel.
-- **The kernel** then dispatches: its `fr_event_dispatch` runs the actual
-  handler bodies on the main loop. Handlers never run in ISR context, which is
-  why heavy work in an ISR is never required.
+`generation` prevents stale interrupt edges from firing a replaced handler: whenever a user cancels or re-registers a binding, the kernel bumps its generation and quietly drops any drained candidates carrying the old number. Just stamp every candidate with the generation given at install time and let the kernel filter them.
 
-`generation` guards against stale bindings: when a handler is replaced or
-removed, its generation is bumped, and drained candidates carrying the old
-generation are discarded by the kernel. Stamp every candidate with the
-generation you were given at install time; the kernel does the discarding.
+## Board files and profiles
 
-Keep the ISR side minimal: capture `binding_index`, `generation`, and a
-timestamp into the queue, and return. `event_drain` moves them out; the kernel
-does the rest.
+Once `targets/<name>/` compiles, declare the concrete board and profile:
 
-## Board and profile
+- `board.h`: `#define`s for pin numbers (`FR_BOARD_LED_BUILTIN`, etc.).
+- `board_defs.c`: base-image table binding `$led_builtin`, `$a0`, `$boot_button`, and friends (board-local slots begin at `FR_SLOT_BOARD_LOCAL_BASE`).
+- `board.json`: board metadata (`name`, `chip`, `target`, `profile`, `peripherals`, `pins`).
+- `board.mk`: any board-specific build flags.
+- `profiles/<name>.h`: `FR_PROFILE_*` table sizes plus `FR_WORD_SIZE`. Copy `profiles/host_normal.h` and trim table sizes to fit your chip's RAM. Remember the profile feeds the save-compatibility hash, so builds that share flash images need identical profiles.
 
-Once the target compiles, a board declares the concrete pins and words:
+## Bringing up an STM32 from scratch
 
-- `board.h` — plain `#define`s for pin numbers (`FR_BOARD_LED_BUILTIN`, …).
-- `board_defs.c` — the base-def table binding user-facing base words
-  (`$led_builtin`, `$a0`, `$boot_button`) to those pins. Board-local slots
-  start at `FR_SLOT_BOARD_LOCAL_BASE`.
-- `board.json` — metadata: `name`, `chip`, `target`, `profile`, `peripherals`,
-  `pins`. This is what selects your target and profile.
-- `board.mk` — board-specific build variables.
+As a concrete order of operations:
 
-A profile (`profiles/<name>.h`) is a header of `FR_PROFILE_*` sizing macros
-plus `FR_WORD_SIZE`. Start by copying `profiles/host_normal.h` and shrinking the
-table sizes to your RAM budget. The profile is also what the save-compatibility
-hash is computed against, so two builds that must share saves need the same
-profile.
+1. Create `targets/stm32/target.mk` pointing `TARGET_CC` at your cross-compiler and appending `targets/common/target_defs.c` and `targets/stm32/platform.c`.
+2. Implement `targets/stm32/platform.c` against `src/platform.h`: hook timing to SysTick, GPIO/ADC to the HAL, return `0` from heap queries, and return `FR_ERR_UNSUPPORTED` from events and persistence for now.
+3. Copy `profiles/host_normal.h` to `profiles/stm32_plain.h` and tune table sizes for your SRAM.
+4. Add `boards/nucleo_f4/` with `board.h`, `board_defs.c` (`$led_builtin`), `board.json` (selecting `stm32` + `stm32_plain`), and `board.mk`.
+5. Build, flash, and connect over UART — `gpio.write: $led_builtin, 1` should light the LED right away.
+6. Wire up the ISR candidate queue and `fr_platform_event_drain` for `every`, `after`, and pin edges (plus `poll_interrupt` for Ctrl-C).
+7. Implement the flash streaming and mount hooks last so `save` and `restore` persist across power cycles.
 
-## A minimal port, start to finish
-
-Say you're bringing up an STM32.
-
-1. `targets/stm32/target.mk` — set `TARGET_CC` to your cross-compiler and
-   `TARGET_SOURCES += targets/common/target_defs.c targets/stm32/platform.c`.
-2. `targets/stm32/platform.c` — implement `src/platform.h`. Wire timing to
-   SysTick, GPIO/ADC to the HAL. Return `FR_ERR_UNSUPPORTED` from the event and
-   persistence functions for now; return `0` from the heap functions.
-3. `profiles/stm32_plain.h` — copy `host_normal.h`, size the tables to your RAM.
-4. `boards/nucleo_f4/` — `board.h` with your pins, `board_defs.c` binding
-   `$led_builtin` to the on-board LED, `board.json` naming target `stm32` and
-   profile `stm32_plain`.
-5. Build and flash. You now have a live Frothy REPL over UART; `gpio.write:
-   $led_builtin, 1` lights the LED.
-6. Add the event installs + `fr_platform_event_drain` (backed by a small
-   ISR-filled queue) to get `every`/`after`/edges. `poll_interrupt` can stay a
-   no-op until you want Ctrl-C interruption.
-7. Add the persistence family last, against your flash layout, so `save` and
-   `restore` work across reboots.
-
-Each step is independently testable on hardware. Don't try to land all of
-`platform.h` before the first blink — the seam is designed so a partial port is
-a running port.
+Every step gives you a running board you can test interactively on the bench before writing the next layer.

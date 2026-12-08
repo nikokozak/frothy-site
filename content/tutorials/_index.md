@@ -3,23 +3,23 @@ title: "Examples"
 weight: 2
 aliases:
   - /examples/
-description: "Task-shaped live hardware experiments, sensor plotting, AI candidate audition, and language exercises."
+description: "Small hardware sketches, live plotting and tuning walkthroughs, AI candidate audition, and standalone language exercises."
 ---
 
-These pages start from a concrete hardware or live-coding task. Every hardware example works in both the [browser editor](https://app.frothy.dev/editor) and the `frothy` CLI.
+Small, concrete sketches you can run right away in the [browser editor](https://app.frothy.dev/editor) or from the `frothy` CLI.
 
-## Live Experiments And Hardware
+## Live hardware and tuning
 
-- [Live Tuning and AI Candidate Audition](/tutorials/live-tuning-and-agent-audition/) — Combine `every`, live **Controls** sliders, `print.value:` **Plot** charting, and `Candidate B` audition with an AI agent in RAM.
-- [Blink an LED](/tutorials/blink-an-led/) — Start a periodic blink event, redefine its behavior while it runs, inspect with `see`, and commit with `save`.
-- [Read a Button](/tutorials/read-a-button/) — Read a digital input and trigger behavior on a press.
-- [Read a Sensor and Plot](/tutorials/read-a-sensor/) — Sample an analog pin with `adc.read:`, stream named samples with `print.value:`, and tune a live threshold.
-- [Fade an LED with PWM](/tutorials/fade-an-led/) — Open a PWM handle, shape duty cycles, and attach a live brightness slider.
+- [Live Tuning and AI Candidate Audition](/tutorials/live-tuning-and-agent-audition/): run a live signal loop, chart it in **Plot**, drag sliders in **Controls**, and A/B test AI-proposed code in RAM.
+- [Blink an LED](/tutorials/blink-an-led/): start a periodic timer, redefine what it does mid-run, inspect it with `see`, and commit with `save`.
+- [Read a Button](/tutorials/read-a-button/): read a digital input, invert an active-low switch cleanly, and catch individual presses.
+- [Read a Sensor and Plot](/tutorials/read-a-sensor/): sample `$a0`, stream readings to **Plot** with `print.value:`, and move a threshold live.
+- [Fade an LED with PWM](/tutorials/fade-an-led/): open a PWM handle, drive duty cycles, and wire up a brightness slider.
 
-## Pure Language Exercises
+## Pure language exercises
 
-These exercises run on any connected board or on the host build with no extra wiring:
+No breadboard needed — these run on any connected board or on the local host build:
 
-- [Build a Calculator](/tutorials/build-a-calculator/) — Named top-level state and small arithmetic words.
-- [Advent of Code: Safe Dial](/tutorials/advent-of-code-safe-dial/) — Fixed `Cells` storage and modular arithmetic.
-- [Advent of Code: Grid Scan](/tutorials/advent-of-code-grid-scan/) — Flattened 2D `Cells` with nested `repeat` loops.
+- [Build a Calculator](/tutorials/build-a-calculator/): top-level state, small composable words, and passing words as values.
+- [Advent of Code: Safe Dial](/tutorials/advent-of-code-safe-dial/): fixed `Cells` arrays and modular wrap-around.
+- [Advent of Code: Grid Scan](/tutorials/advent-of-code-grid-scan/): flattened 2D `Cells` with bounds checks and nested `repeat` loops.

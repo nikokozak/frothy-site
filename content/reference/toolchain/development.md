@@ -1,25 +1,21 @@
 ---
 title: "Developer Setup"
 weight: 4
-description: "Clone Frothy, build its CLI, install ESP-IDF, and produce firmware or editor packages."
+description: "Clone Frothy from source, build the CLI, install ESP-IDF, and build firmware or VS Code packages locally."
 icon: code-2
 tags: [development, build, esp-idf]
 ---
 
-This is the source checkout path for firmware and Frothy contributors. Most
-users should start with the [browser flasher](https://app.frothy.dev/flash) instead; it needs no
-local compiler or ESP-IDF installation.
+You only need this page if you're hacking on the Frothy runtime, adding a native C library, or building firmware yourself. If you just want to run Frothy on a board, use the [browser flasher](https://app.frothy.dev/flash) or Homebrew — no compiler or ESP-IDF needed.
 
 ## Requirements
 
-- macOS or Linux
+- macOS or Linux (Windows isn't a supported local CLI build target yet)
 - Go 1.22 or newer
 - `git`, `make`, and a C compiler
-- an ESP32 development board with USB serial
+- A supported ESP32 or RP2040 board over USB
 
-Windows is not a supported local CLI build path yet.
-
-## Build The CLI
+## Build the CLI
 
 ```sh
 git clone https://github.com/nikokozak/frothy
@@ -28,45 +24,41 @@ make cli
 frothy --help
 ```
 
-`make cli` prints the directory containing `frothy` if it is not already on
-your `PATH`.
+`make cli` prints the directory where it put `frothy` if that folder isn't already on your `PATH`.
 
-## Install The Firmware Toolchain
+## Install ESP-IDF
 
-Firmware development uses Espressif's ESP-IDF. Install it once under
-`~/.froth/`:
+ESP32 firmware builds use Espressif's ESP-IDF, installed once under `~/.froth/`:
 
 ```sh
 frothy bootstrap
 frothy doctor
 ```
 
-Use `frothy bootstrap --force` only when you intentionally want to replace the
-local toolchain installation.
+Only pass `--force` to `frothy bootstrap` if you want to wipe and reinstall the local ESP-IDF checkout.
 
-## Build And Flash A Board
+## Build and flash from your checkout
 
-With one supported board connected:
+With one supported board plugged in:
 
 ```sh
 frothy flash esp32_devkit_v1
 frothy connect
 ```
 
-When several serial devices are connected, pass the board explicitly:
+If multiple serial ports are attached, specify the port explicitly:
 
 ```sh
 frothy flash esp32_devkit_v1 --port /dev/cu.usbserial-0001
 ```
 
-The browser flasher's release bundle is built from every official board
-manifest and each ESP-IDF build's own flash addresses:
+To rebuild the full multi-board release bundle consumed by the browser flasher (reading each board manifest and its ESP-IDF partition offsets):
 
 ```sh
 tools/build-flasher-bundle.sh ../app/priv/static/firmware
 ```
 
-## Local Projects
+## Quick project test
 
 ```sh
 mkdir my-sketch
@@ -75,17 +67,13 @@ frothy init
 frothy send main.fr
 ```
 
-## VS Code Development
+## Building the VS Code extension locally
 
-Ordinary users can install **Frothy** from the VS Code Marketplace. To test a
-local extension build instead, replace `VERSION` with the version in the file
-name that `make vsix` prints:
+Normal users should install **Frothy** straight from the VS Code Marketplace. To test local changes to the extension instead (swapping `VERSION` for whatever filename `make vsix` prints):
 
 ```sh
 make vsix
 code --install-extension editors/vscode/frothy-VERSION.vsix
 ```
 
-Set `frothy.binaryPath` when the extension cannot find your locally built CLI.
-The [editor reference](/reference/toolchain/editor/) describes the commands and
-shortcuts.
+Point `frothy.binaryPath` in VS Code settings at your locally built `frothy` binary if it isn't first on `PATH`. See [Editor](/reference/toolchain/editor/) for shortcuts and commands.

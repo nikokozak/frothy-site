@@ -4,62 +4,47 @@ weight: 14
 url: /reference/modules/bluetooth/
 aliases:
   - /reference/hardware/bluetooth/
-description: "Scan, advertise, connect, and exchange short GATT values on BLE-enabled ESP32 firmware."
+description: "Scan, advertise, connect, and read or serve short GATT characteristics over BLE on ESP32."
 advanced: true
 icon: bluetooth
 tags: [bluetooth, ble, esp32, gatt]
 ---
 
-Frothy can sit on either side of a small Bluetooth Low Energy conversation. It
-can find a nearby sensor and use one of its characteristics, or expose a small
-service that a phone or computer can use.
+Frothy can play either end of a small Bluetooth Low Energy link: act as a central scanning for a nearby sensor and reading its characteristics, or act as a peripheral exposing a tiny GATT service that a phone or laptop can talk to.
 
-The interface keeps the useful parts of BLE visible: scan reports, peer
-addresses, connection handles, UUIDs, ATT handles, queue pressure, and raw
-errors are all inspectable. The common path is still short.
+BLE debugging gets frustrating quickly when a library hides everything behind callbacks, so Frothy keeps the low-level pieces inspectable — scan queues, peer addresses, ATT handles, queue drops, and raw stack error codes are all readable from the prompt while keeping the common path short.
 
-## Availability
+## What's supported right now
 
-This page applies to BLE-enabled `esp32_plain` firmware. The current hardware
-proof target is the classic `esp32_devkit_v1` with its original ESP32 chip. The
-XIAO ESP32-S3 and other targets have not been hardware-validated for this BLE
-tranche.
+This page covers BLE-enabled `esp32_plain` firmware. Hardware testing so far has focused on the classic `esp32_devkit_v1` (original ESP32); other ESP32 variants haven't been fully hardware-validated for BLE yet. On the Arduino Nano RP2040 Connect, BLE supports scanning and advertising only, not connections.
 
-This is Bluetooth Low Energy only. It does not provide Bluetooth Classic.
+This is Bluetooth Low Energy only — no Bluetooth Classic (SPP/audio).
 
-The current profile supports all four BLE roles, with one live connection in
-total:
+On ESP32, all four BLE roles are compiled in, with a hard limit of **one active connection total**:
 
-- observer: scan for advertisements
-- broadcaster: advertise
-- central: connect to another peripheral
-- peripheral: accept a connection to Frothy's local GATT server
+- **observer:** scan for advertisements
+- **broadcaster:** send advertisements
+- **central:** connect out to a peripheral
+- **peripheral:** accept an incoming connection to your local GATT server
 
-If your firmware does not include `ble.on`, it was built without this profile
-feature.
+If `ble.on` isn't listed by `words`, your build doesn't include BLE.
 
-## Start With The Radio
+## Turning the radio on and off
 
 ```frothy
 ble.on:
 ble.info:
 ```
 
-`ble.on` initializes the compiled BLE roles and waits for the radio to become
-ready. `ble.info` prints the radio state, enabled roles, scan and advertising
-state, connection count, queue pressure, and the last platform or protocol
-reason.
+`ble.on:` brings up the BLE stack and waits until the radio is ready. `ble.info:` prints radio state, enabled roles, scanning/advertising status, active connection count, queue counters, and the last platform or protocol error reason.
 
 ```frothy
 ble.off:
 ```
 
-`ble.off` closes links, invalidates BLE connection handles, clears scan,
-advertising, subscription, queue, and remote-client state, and releases the
-active stack memory. An installed local GATT table can be reused by a later
-`ble.on` until the project is cleared or restored.
+`ble.off:` tears down any live link, invalidates connection handles, clears scan/advertising/subscription queues, and frees the active stack memory. If you installed a local GATT table, it stays around for the next `ble.on:` until you `clear` or `restore`.
 
-## Find And Connect To A Peripheral
+## Scanning and connecting to a peripheral
 
 Start an active scan:
 
@@ -67,12 +52,9 @@ Start an active scan:
 ble.scan.start: 100, 50, 1, 0, -90
 ```
 
-The arguments are `(interval_ms, window_ms, active, repeats, minimum_rssi)`.
-Here Frothy scans for 50 ms in every 100 ms, requests scan responses, filters
-duplicate reports, and ignores signals below -90 dBm. Use `1` for `repeats`
-when every repeated advertisement matters.
+Arguments are `(interval_ms, window_ms, active, repeats, min_rssi)` — here, scan 50 ms out of every 100 ms, ask for scan responses, filter duplicates (`0`), and ignore anything weaker than -90 dBm. Set `repeats` to `1` if you want every repeated advertisement packet.
 
-Move through the bounded report queue until a report is available:
+Pull reports off the scan queue one at a time:
 
 ```frothy
 ble.scan.next?:
@@ -81,12 +63,9 @@ ble.scan.flags:
 ble.scan.data:
 ```
 
-The current profile keeps eight reports with up to 31 advertisement bytes
-each. `ble.info` shows reports received, accepted, filtered, dequeued, or
-dropped.
+The queue holds up to 8 reports (up to 31 payload bytes each). Check `ble.info:` if you suspect packets are being filtered or dropped.
 
-`ble.scan.peer` and `ble.scan.data` return transient Bytes. Pack the selected
-peer before stopping the scan, because stopping clears the current report:
+`ble.scan.peer:` and `ble.scan.data:` return transient `Bytes`. Pack the peer address into `Text` *before* stopping the scan, because `ble.scan.stop:` wipes the current report:
 
 ```frothy
 peer is text.pack: (ble.scan.peer:)
@@ -95,11 +74,9 @@ link is ble.connect: (bytes.from-text: peer), 5000
 ble.connection.info: link
 ```
 
-The packed `peer` contains seven bytes: one address-type byte followed by the
-six canonical address bytes. Pass it back through `bytes.from-text` when
-connecting.
+That packed `peer` is 7 bytes: one address-type byte followed by the 6 address bytes. Pass it back via `bytes.from-text:` when connecting.
 
-`link` is a Handle owned by the runtime. Use it for connection and GATT words:
+`link` is a runtime `Handle`:
 
 ```frothy
 ble.connection.ready?: link
@@ -107,47 +84,40 @@ ble.connection.rssi: link
 ble.connection.mtu: link, 128, 5000
 ```
 
-Connection tuning is available when a device needs it:
+If a picky peripheral needs tighter or looser connection timing:
 
 ```frothy
 ble.connection.params: link, 15, 30, 0, 4000
 ```
 
-Those arguments are `(connection, minimum_interval_ms, maximum_interval_ms,
-latency, supervision_timeout_ms)`. Leave them alone unless the peripheral or
-power budget gives you a reason to change them.
+Arguments are `(connection, min_interval_ms, max_interval_ms, latency, supervision_timeout_ms)`. Most peripherals work fine with defaults, so leave this alone unless a datasheet or power budget tells you otherwise.
 
-## Use A Remote GATT Characteristic
+## Reading and writing a remote characteristic
 
-Find a characteristic by its service and characteristic UUIDs:
+Look up a characteristic by service UUID and characteristic UUID:
 
 ```frothy
 battery is ble.gatt.find: link, "180F", "2A19", 5000
 ```
 
-Frothy accepts four-hex-digit 16-bit UUIDs and canonical hyphenated 128-bit
-UUIDs. `ble.gatt.find` returns the remote characteristic's ATT handle. That
-integer belongs to this connection; find it again after reconnecting instead
-of saving and reusing it.
+Both 4-hex-digit 16-bit UUIDs and standard hyphenated 128-bit UUIDs work. `ble.gatt.find:` returns the remote characteristic's ATT handle integer — that handle is only valid for this connection, so rediscover it after reconnecting rather than hardcoding or saving it.
 
-Read and write short values:
+Read and write short values (up to 20 bytes on the client side):
 
 ```frothy
 ble.gatt.read: link, battery, 5000
 ble.gatt.write: link, battery, (bytes.from-byte: 42), 1, 5000
 ```
 
-Reads return Bytes. The fourth write argument is `1` for a write with response
-or `0` for a write without response. Client values are currently limited to 20
-bytes.
+Reads return `Bytes`. The fourth argument to `ble.gatt.write:` is `1` for write-with-response or `0` for write-without-response.
 
-Subscribe to notifications:
+Subscribe to notifications (or pass `$ble.gatt.indications` if the peripheral uses indications):
 
 ```frothy
 ble.gatt.subscribe: link, battery, $ble.gatt.notifications, 5000
 ```
 
-Poll the notification queue from ordinary Frothy code:
+Poll the notification queue from normal Frothy code:
 
 ```frothy
 when ble.gatt.next-notification: [
@@ -156,29 +126,17 @@ when ble.gatt.next-notification: [
 ]
 ```
 
-`ble.gatt.next-notification` returns the owning connection Handle, or `nil`
-when the queue is empty. The attribute and data words read the notification it
-just selected. Use `$ble.gatt.indications` instead when the remote
-characteristic supports indications.
+`ble.gatt.next-notification:` returns the connection `Handle`, or `nil` when nothing is queued. Calling `notification-attribute:` and `notification-data:` inspects whichever notification `next-notification:` just popped. Unsubscribe when done:
 
 ```frothy
 ble.gatt.unsubscribe: link, battery, 5000
 ```
 
-The client keeps four discovered characteristics and four queued notifications.
-When the notification queue is full, the oldest entries stay available and a
-new arrival is dropped. `ble.gatt.info` shows the cache, subscriptions, queue
-high-water mark, dropped or stale arrivals, active procedure, and raw ATT and
-platform errors.
+The GATT client caches up to 4 discovered characteristics and queues up to 4 incoming notifications (when the queue fills, older unread entries stay and new arrivals drop). Only one foreground GATT procedure runs at a time, waiting interruptibly up to its timeout — keeping serial predictable instead of running a hidden second BLE task. Check `ble.gatt.info:` for cache state, high-water marks, drops, and raw ATT errors.
 
-Only one foreground GATT procedure runs at a time. Discovery, reads, writes
-with response, subscriptions, and unsubscriptions wait interruptibly for their
-bounded timeout. This keeps serial use predictable and avoids a second hidden
-BLE scheduler.
+## Exposing a local GATT server
 
-## Expose A Small GATT Server
-
-A local GATT table is ordinary Frothy data. Each row has one visible shape:
+A local GATT table is just a `Cells` array of `GattRow` records:
 
 ```frothy
 record GattRow [ kind, uuid, flags, size ]
@@ -194,12 +152,9 @@ set gatt_rows[0] to service
 set gatt_rows[1] to value
 ```
 
-Characteristic rows belong to the service row immediately before them. Their
-source row number is also the attribute ID used by Frothy's server words. In
-this example the characteristic is attribute `1`.
+Each characteristic row belongs to the service row above it, and its row index in `gatt_rows` becomes the attribute ID you pass to server words (`1` in this example).
 
-Install the complete table while the radio is off, seed its value, then start
-advertising:
+Install the table while the radio is off, seed its initial value, turn BLE on, and start advertising:
 
 ```frothy
 ble.gatt.install: gatt_rows
@@ -208,61 +163,40 @@ ble.on:
 ble.advertise.start: "\x02\x01\x06", "\x07\x09Frothy", 100, 1
 ```
 
-Advertising and scan-response arguments are raw BLE AD payloads, each limited
-to 31 bytes. The final argument is `1` for connectable advertising and `0` for
-non-connectable advertising.
+The first two arguments to `ble.advertise.start:` are raw BLE AD and scan-response payloads (31 bytes max each). The last argument is `1` for connectable advertising or `0` for non-connectable beacons. Stop with `ble.advertise.stop:`.
 
-```frothy
-ble.advertise.stop:
-```
+Valid `kind` constants are `$ble.gatt.service` and `$ble.gatt.characteristic`. Services take `$ble.gatt.primary` or `$ble.gatt.secondary`. Characteristics combine `$ble.gatt.read`, `$ble.gatt.write`, `$ble.gatt.write-command`, `$ble.gatt.notify`, and `$ble.gatt.indicate`.
 
-Server rows use `$ble.gatt.service` or `$ble.gatt.characteristic` for `kind`.
-Services use `$ble.gatt.primary` or `$ble.gatt.secondary`. Add the supported
-characteristic properties as needed: `$ble.gatt.read`, `$ble.gatt.write`,
-`$ble.gatt.write-command`, `$ble.gatt.notify`, and `$ble.gatt.indicate`.
-
-When a phone or computer connects, accept the pending link:
+When a phone or computer connects, pick up the handle with `ble.accept:` (returns `nil` if nobody is waiting), then poll for incoming writes (4-entry queue):
 
 ```frothy
 link is ble.accept:
-```
 
-`ble.accept` returns a Handle, or `nil` when no connection is waiting. Remote
-writes enter a four-entry queue:
-
-```frothy
 when ble.gatt.next-write: [
   ble.gatt.write-attribute:
   ble.gatt.write-data:
 ]
 ```
 
-Read or replace the local value directly:
+Read or update your local characteristic value directly:
 
 ```frothy
 ble.gatt.get: 1
 ble.gatt.set: 1, "awake"
 ```
 
-Send an update after the remote side subscribes:
+Push updates once the peer subscribes:
 
 ```frothy
 ble.gatt.notify: link, 1, "awake"
 ble.gatt.indicate: link, 1, "awake", 5000
 ```
 
-Notifications return after enqueueing. Indications wait for the peer's
-acknowledgement or the timeout. `ble.gatt.info` reports table capacity, value
-bytes, subscriptions, write-queue pressure, and indication state.
+Notifications return as soon as they're queued; indications wait for the peer's ack or the timeout. The server budget caps at 2 services, 6 characteristics, 256 total value bytes, 4 queued writes (up to 64 bytes each), and 2 CCCD subscriptions.
 
-The current server budget is two services, six characteristics, 256 value
-bytes in total, four queued remote writes of up to 64 bytes, and two subscribed
-CCCD entries.
+## Closing and saving
 
-## Close And Save Cleanly
-
-Connection Handles and the radio are volatile. Close a link and remove the
-Handle from persistent project state before saving:
+A live BLE connection blocks `save` with `notice: not saved (13)` (unlike PWM or I2C handles, Frothy won't silently null out an active radio link). Close the connection and clear the slot first:
 
 ```frothy
 ble.connection.close: link
@@ -270,31 +204,22 @@ set link to false
 save
 ```
 
-Saving shuts down the BLE radio and drops live connections, subscriptions,
-queues, and discovered remote handles. Restoring or clearing the project also
-clears the installed platform GATT table. Put GATT installation and radio
-startup in `boot` when the device should resume BLE behavior after restore.
+Running `save` also shuts down the BLE radio and clears connections, queues, and discovered remote handles; `restore` and `clear` wipe the installed local GATT table too. Put `ble.gatt.install:`, `ble.on:`, and advertising startup inside `boot` if the board needs to come back up advertising after a reboot.
 
-## Current Limits
+## Hard limits
 
-The restrained surface is deliberate:
+BLE in Frothy stops short of a full Bluetooth framework on purpose:
 
-- one connection total
-- one GATT procedure at a time
-- short client values up to 20 bytes
-- no long or prepared GATT values
-- no arbitrary descriptor API
-- no pairing, bonding, encryption, or authenticated characteristics
-- no Bluetooth Classic
-- no user-visible multicore or parallel-procedure machinery
+- 1 live connection total
+- 1 GATT procedure running at a time
+- 20-byte max client reads/writes (no long or prepared writes)
+- No arbitrary descriptor API
+- No pairing, bonding, encryption, or authenticated characteristics
+- No Bluetooth Classic
 
-These limits cover the common Arduino-style BLE peripheral and central paths
-without hiding BLE's useful diagnostics or committing Frothy to a large
-framework.
+## When something won't connect
 
-## Diagnose Before Guessing
-
-Use the built-in reports first:
+Before guessing at timeouts or UUID typos, dump the three diagnostic views:
 
 ```frothy
 ble.info:
@@ -302,8 +227,4 @@ ble.gatt.info:
 ble.connection.info: link
 ```
 
-They expose requested and actual timings, queue pressure, connection state,
-ATT errors, stack return codes, and disconnect reasons. That is the escape
-hatch when the friendly path is not enough. The [BLE entries in the word
-catalog](/reference/words/#ble-on) give the exact signature for every radio,
-scan, advertising, connection, GATT, and constant word.
+They show requested vs. actual intervals, queue drops, ATT error codes, stack status, and disconnect reasons. Every BLE word signature is listed in the [Word Catalog](/reference/words/#ble-on).

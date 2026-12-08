@@ -1,7 +1,7 @@
 ---
 title: "Word Catalog"
 weight: 2
-description: "Canonical lookup entries for Frothy words, forms, constants, and prompt-facing built-ins."
+description: "Complete lookup catalog for every Frothy language form, prompt command, constant, and hardware word."
 icon: hash
 tags: [words, built-ins, catalog]
 wordCatalog: true
@@ -394,14 +394,13 @@ if false [ 1 ] else [ 2 ]
 
 Runs after restore when the top-level slot holds `Code`.
 
-`boot` is an ordinary top-level name with one special property: after the
-saved image is restored at power-on, if it holds `Code`, the device runs it
-before it opens the prompt. Bind it and `save`, and the board runs it after
-each reset. Handles do not survive a reset, so open them in `boot`.
-Use `boot` for work that must happen at start: open handles, set pin modes,
-and register events. An event keeps the prompt available while it runs. A
-`forever` loop in `boot` keeps the prompt closed until you press Ctrl-C. Use an
-event, not a loop in `boot`, when you can.
+`boot` is an ordinary top-level slot with one special rule: after loading the
+saved image on power-on or `restore`, if `boot` holds `Code`, the board runs it
+before opening the prompt. Hardware handles don't survive a reset, so use `boot`
+to open peripherals, set pin modes, and register events. Prefer registering
+`every`/`on` events inside `boot` instead of a `forever` loop so the prompt
+stays reachable (if a loop does hold the prompt, Ctrl-C or ESP32 safe boot
+breaks out of it).
 
 **Example**
 
@@ -441,19 +440,19 @@ one + 41
 
 Writes the current overlay image to persistent storage.
 
-Words, top-level values, records, and event registrations live in an overlay
-over the base image. `save` writes that overlay to flash, so it survives power
-loss. Nothing persists until you run `save`.
+Writes your overlay (words, top-level values, records, buffers, and event
+registrations) atomically to flash so it survives power loss. Nothing persists
+until you run `save`.
 
-Frothy reinstalls each event registration after startup or `restore`. A restored
-timer starts its interval again. Elapsed timer time and queued candidates do not
-persist. Live handles and transient `Bytes` also do not persist. Re-establish
-live handles in `boot`.
+After a reboot or `restore`, Frothy re-arms saved event registrations from
+scratch (elapsed timer counts and queued events don't carry over). Open
+peripheral handles and transient `Bytes` don't survive flash either; reopen
+hardware inside `boot`.
 
-A slot holding a live handle is written as `nil` and named in the response;
-your running program keeps the handle, so saving never interrupts the
-hardware you are working on. Inside a larger form, `save:` refuses instead —
-see [image and persistence](/reference/device/image-and-persistence/).
+A top-level slot holding an open peripheral handle is written as `nil` in flash
+(with notice 100) while your live session keeps its handle open and running.
+Inside a word or larger form, `save:` refuses with `prompt only (26)` — see
+[Image and Persistence](/reference/device/image-and-persistence/).
 
 **Example**
 
@@ -507,10 +506,11 @@ words
 <a id="see"></a>
 **`see`** *(inspection)* `see name`
 
-Renders the source form for a binding. After `save` and a restart or
-`restore`, `see` shows the parameter names of a word, but not its local names,
-comments or layout. A local shows as `local0`, `local1` and so on, and `and` and
-`or` show as nested `if` forms. So keep your `.fr` source.
+Reconstructs the source of a word or describes a slot's value. After `save` and
+a reboot or `restore`, `see` still recovers parameter names, but comments,
+formatting, and local names don't live in flash (locals show up as `local0`,
+`local1`, and `and`/`or` print as nested `if` forms) — keep your `.fr` files as
+your real backup.
 
 **Example**
 
@@ -537,7 +537,7 @@ status
 **`frothy.release`** *(inspection)* `() -> Text`
 
 Returns the firmware release name baked into the running build (for
-example `"v0.1.11"`).
+example `"v0.1.24"`).
 
 The same value leads the `status` line as `release=...`, so tools can read
 it without evaluating code; `frothy.release` is the in-language form for
@@ -568,10 +568,10 @@ events
 <a id="mem"></a>
 **`mem`** *(inspection)* `mem [heap|slots|code|objects|events]`
 
-Reports live capacity usage, optionally narrowed to one topic. `mem code`
-shows `code.pending.used` and `code.pending.total`: the bytes of user code
-that wait for the next `save`, and the room for them, without the base
-library.
+Reports live table usage, optionally narrowed to one group (`heap`, `slots`,
+`code`, `objects`, or `events`). `mem code` shows `code.pending.used` and
+`code.pending.total`: how many bytes of user bytecode are sitting in staging
+waiting for the next `save` (excluding the base library).
 
 **Example**
 
@@ -585,9 +585,9 @@ mem code
 <a id="clear"></a>
 **`clear`** *(inspection)* `clear`
 
-Removes every change since the last `save`: the saved words and values come
-back, and the saved image does not change. `clear` also closes the open handles
-and cancels all events. Without a saved program, only the base words stay.
+Drops every unsaved change since the last `save` without modifying flash:
+saved words and values come back (or just the base image if nothing is saved),
+open handles are closed, and all active events are cancelled.
 
 **Example**
 
@@ -690,19 +690,18 @@ status words events commands clear see apply run install-library install-user wi
 
 Closes every open handle and returns how many it closed.
 
-When you interrupt a running program, the program stops but its handles stay
-open. The board keeps the pins, and the next program that wants one of them
-reports `busy`. `close-handles` releases all of them, so you do not have to
-name each handle or reach for `wipe-user`, which also removes your
-definitions.
+When you Ctrl-C a running program, execution stops, but any peripheral handles
+it opened stay open and keep their pins marked `busy`. `close-handles` releases
+all of them at once so you don't have to close each handle by name or wipe your
+definitions with `wipe-user`.
 
-Your words, your slot values, and your registered events are not changed. A
-slot that held a closed handle keeps the old value, and a program that uses
-it reports `bad handle`. Open the resource again to get a new handle.
+Your words, top-level values, and registered events stay intact. Any slot that
+held a closed handle still contains the stale handle value (using it raises
+`bad handle (14)`) until you reopen the peripheral.
 
-If the board still holds a resource, a notice names the kinds that are still
-open. Inside a larger form `close-handles:` refuses with `prompt only`: a
-program must not close the handles its own words are using.
+If the platform can't close a resource, Frothy prints [notice 101](/errors/#notice-101)
+naming the kinds still open. Calling `close-handles:` inside a word or larger
+form fails with `prompt only (26)`.
 
 **Example**
 
@@ -732,10 +731,10 @@ print: 42
 <a id="print-value"></a>
 **`print.value`** *(io)* `(label, value) -> nil`
 
-Writes the label, a colon, the integer value and a line end in one write, so
-an event cannot print inside the line. The label is Text of 1 to 48 bytes: a
-letter or `_` first, then letters, digits, `_`, `.` or `-`. The word makes no
-Text or Bytes value, so a loop can call it for as long as it runs.
+Writes `label:value\n` in a single atomic serial write so event output can't
+interleave mid-line. Labels are 1 to 48 bytes starting with a letter or `_`,
+followed by letters, digits, `_`, `.`, or `-`. Because it allocates neither
+`Text` nor `Bytes`, you can call it indefinitely inside a loop.
 
 **Example**
 
@@ -1807,11 +1806,11 @@ text.from-int: 42
 
 Copies a text value into a new Bytes value.
 
-`Bytes` values use a small transient arena. A Bytes value cannot stay in a
-top-level binding. Use each value during its evaluation or loop pass. Copy a
-result with `text.pack` when it must stay. For a result that changes, use a
-buffer. [Text, Bytes & PAD](/reference/modules/text-bytes-pad/#bytes) gives the
-lifetime rules.
+`Bytes` live in a small transient arena and can't sit in top-level slots,
+`Cells`, or record fields. Consume them during the current form or loop pass,
+copy a fixed snapshot with `text.pack`, or use a buffer for values that change
+repeatedly. See [Text, Bytes & PAD](/reference/modules/text-bytes-pad/#bytes)
+for the lifetime rules.
 
 **Example**
 
@@ -1904,16 +1903,16 @@ bytes.concat: (bytes.from-text: "A"), bytes.from-text: "T"
 <a id="text-pack"></a>
 **`text.pack`** *(text)* `(bytes) -> Text`
 
-Copies a Bytes value into Text. Frothy reuses an equal Text value when one
-exists.
+Copies a `Bytes` slice into durable `Text` (reusing an existing identical
+`Text` entry if one already lives in the pool).
 
-The door out of bytes-transience: `Bytes` die when the line ends, but the
-`Text` this returns lives in the text pool and can sit in a binding like
-any other value. The usual shape is receive-then-pack — read from a
-socket, UART, or I2C device into transient bytes, then pack the part
-worth keeping.
+`Bytes` values are freed when the current form or loop iteration ends, while
+the `Text` returned here can sit in a top-level slot and survive `save`. Read
+from I2C, UART, or a socket into transient `Bytes`, then call `text.pack` on
+the slice you want to keep.
 
-Use a buffer and `buffer.set` for bytes that change many times.
+If the value changes repeatedly inside a loop, write into a `buffer` with
+`buffer.set` instead.
 
 **Example**
 
@@ -1928,11 +1927,11 @@ Deeper: [Text, bytes, and pad](/reference/modules/text-bytes-pad/).
 <a id="buffer-set"></a>
 **`buffer.set`** *(buffer)* `(buffer, value) -> nil`
 
-Replaces the contents of a buffer with the bytes of the value. The value is an
-integer, Text, Bytes or a buffer; an integer gives its decimal digits. A value
-that does not fit answers `capacity exceeded (4)` with the note
-`buffer is full (limit N bytes)`, and the contents do not change. Make a buffer
-at the top level with `name is buffer: N`.
+Replaces a buffer's contents with an `Int` (formatted in decimal), `Text`,
+`Bytes`, or another buffer. If the new bytes exceed the buffer's capacity,
+Frothy leaves the old contents untouched and fails with `capacity exceeded (4)`
+(`note: buffer is full (limit N bytes)`). Create buffers at top level with
+`name is buffer: N`.
 
 **Example**
 
@@ -2418,9 +2417,9 @@ pad.peek-byte: 0
 
 Packs the transient pad bytes into a text value.
 
-The harvest step: whatever has accumulated in the pad becomes a durable
-`Text` value that can sit in a binding. Packing does not clear the pad —
-call `pad.reset` when you start the next message.
+Copies the accumulated PAD bytes into durable `Text` so they can sit in a
+binding or survive `save`. Packing leaves the PAD untouched — call `pad.reset:`
+before building the next message.
 
 **Example**
 
@@ -2919,8 +2918,8 @@ ble.scan.rssi:
 <a id="ble-scan-peer"></a>
 **`ble.scan.peer`** *(ble scan)* `() -> Bytes`
 
-Returns the current peer as one address-type byte followed by its six canonical
-address bytes.
+Returns the current peer as one address-type byte followed by its six address
+bytes.
 
 **Example**
 
@@ -3001,12 +3000,10 @@ ble.advertise.stop:
 
 Connects to a peer returned by `ble.scan.peer`.
 
-The central-role move: scan first, take the peer bytes of the device you
-want (`ble.scan.peer`, one address-type byte plus six address bytes), and
-connect. The call blocks until the link is up or `timeout_ms` passes —
-failures raise catchable errors, so unattended connects belong in
-`attempt`/`rescue`. The returned connection handle is volatile like every
-handle, and `ble.off` invalidates it.
+Central-role connect: scan first, grab the 7-byte peer address from
+`ble.scan.peer`, and call `ble.connect`. Blocks until the link comes up or
+`timeout_ms` expires (wrap unattended connects in `attempt`/`rescue`). The
+returned connection handle is volatile and invalidated by `ble.off`.
 
 **Example**
 
@@ -3024,11 +3021,10 @@ Deeper: [Bluetooth module](/reference/modules/bluetooth/).
 Accepts one pending peripheral connection, or returns `nil` when none is
 waiting.
 
-The peripheral-role counterpart of `ble.connect`: after connectable
-advertising, a central's incoming connection parks as pending until this
-word claims it. It never blocks — `nil` means "no one yet" — so the
-usual shape is a periodic poll that stores the handle when a link
-arrives.
+Peripheral-role counterpart to `ble.connect`: once you are advertising as
+connectable, an incoming central parks as pending until `ble.accept` claims it.
+It never blocks (`nil` means nobody is waiting), so poll it inside an `every`
+timer and store the handle once a client shows up.
 
 **Example**
 
