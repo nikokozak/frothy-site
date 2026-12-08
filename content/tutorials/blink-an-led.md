@@ -32,11 +32,11 @@ Create a top-level `delay` slot, a `tick` word, and a starter word that register
 ```frothy
 delay is 400
 
-to tick [
+tick is fn [
   led.toggle:
 ]
 
-to blink.start [
+blink.start is fn [
   every delay [ tick: ]
 ]
 
@@ -50,7 +50,7 @@ The LED starts blinking every 400 ms, and the prompt comes right back.
 Don't stop the timer or reset the board. Just send a new `tick` that double-pulses the LED and prints uptime:
 
 ```frothy
-to tick [
+tick is fn [
   led.toggle:
   wait: 40
   led.toggle:
@@ -73,7 +73,7 @@ events
 Stop the timer with `cancel every 400`. If you want the blink to start automatically every time the board gets power, put it in `boot` and run `save`:
 
 ```frothy
-to boot [ blink.start: ]
+boot is fn [ blink.start: ]
 save
 ```
 

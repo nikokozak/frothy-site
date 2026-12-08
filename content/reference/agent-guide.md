@@ -73,7 +73,7 @@ to blink-twice with pin, delay [
 blink-twice: $led_builtin, 100
 ```
 
-1. **Define words with `to`.** Write `to name with a, b [ ... ]`, or `to name [ ... ]` for zero parameters. The last expression in the block is the return value. There is no `return`.
+1. **Define words with `is fn` or `to`.** Write `name is fn [ ... ]` for zero parameters (equivalent to `to name [ ... ]`), or `to name with a, b [ ... ]` when taking parameters. The last expression in the block is the return value. There is no `return`.
 2. **Call words with a colon.** Write `name: a, b`, or `name:` with no arguments (`led.on:`). A bare name without `:` reads the value in the slot without calling it.
 3. **Calls consume every argument after `:`.** Wrap a nested call in parentheses whenever another argument follows it (`max: (abs: -5), 3`). A nested call in the last argument position doesn't need parentheses (`print: abs: -42`).
 4. **Compare integers with `=` and `<>`.** Other comparisons are `<`, `>`, `<=`, and `>=`. Writing `==` or `!=` fails with `invalid (8)`. Comparisons don't chain: write `1 < x and x < 3`. Compare `Text` with `text.equals?`.

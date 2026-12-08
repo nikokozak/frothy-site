@@ -62,11 +62,11 @@ Once a pin holds an open PWM channel, calling `pwm.open:` on it with a *differen
 ```frothy
 channel is false
 
-to dimmer.open [
+dimmer.open is fn [
   set channel to pwm.open: 4, 1000
 ]
 
-to dimmer.close [
+dimmer.close is fn [
   pwm.close: channel
   set channel to false
 ]

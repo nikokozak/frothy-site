@@ -88,7 +88,7 @@ to scan.accessible? with x, y [
 ```frothy
 scan.total is 0
 
-to scan.solve [
+scan.solve is fn [
   set scan.total to 0
   repeat grid.h as y [
     repeat grid.w as x [

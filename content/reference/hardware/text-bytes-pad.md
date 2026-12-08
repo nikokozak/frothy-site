@@ -90,7 +90,7 @@ Because each loop pass frees its `Bytes`, you can't smuggle a `Bytes` value out 
 You also can't store `Bytes` in top-level slots, `Cells`, or record fields. Consume them immediately, hold them in a `here` local for one word call, copy them into a buffer, or pack them into `Text`:
 
 ```frothy
-to make-frame [
+make-frame is fn [
   here head is bytes.from-text: "value="
   here value is bytes.from-int: 42
   here frame is bytes.concat: head, value

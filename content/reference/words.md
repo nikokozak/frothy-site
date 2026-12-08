@@ -23,7 +23,7 @@ lexical local. Use `set` to mutate an existing name after initialization.
 ```frothy
 counter is 0
 set counter to counter + 1
-to demo [ local-value is 42; local-value ]
+demo is fn [ local-value is 42; local-value ]
 ```
 
 ---
@@ -67,7 +67,7 @@ Explicitly declares a lexical local in the current block. Inside a block,
 **Example**
 
 ```frothy
-to demo [ here speed is 10; speed ]
+demo is fn [ here speed is 10; speed ]
 ```
 
 ---
@@ -265,11 +265,11 @@ sensors, or call other words.
 **Example**
 
 ```frothy
-to arm-button [ on $boot_button falling [ led.toggle: ] ]
+arm-button is fn [ on $boot_button falling [ led.toggle: ] ]
 ```
 
 ```frothy
-to arm-button [
+arm-button is fn [
   on $boot_button falling debounce 25 [
     print: "pressed\n"
   ]
@@ -295,12 +295,12 @@ body per definition: give each registration its own small word. Cancel with
 **Example**
 
 ```frothy
-to start-ticking [ every 1000 [ print: "tick" ] ]
+start-ticking is fn [ every 1000 [ print: "tick" ] ]
 ```
 
 ```frothy
-to heartbeat [ every 500 [ led.toggle: ] ]
-to arm-all [ heartbeat: start-ticking: ]
+heartbeat is fn [ every 500 [ led.toggle: ] ]
+arm-all is fn [ heartbeat: start-ticking: ]
 ```
 
 Deeper: [Events module](/reference/modules/events/).
@@ -320,7 +320,7 @@ removes a pending one-shot before it fires.
 **Example**
 
 ```frothy
-to once [ after 500 [ led.off: ] ]
+once is fn [ after 500 [ led.off: ] ]
 ```
 
 Deeper: [Events module](/reference/modules/events/).
@@ -410,7 +410,7 @@ save
 ```
 
 ```frothy
-to arm-button [
+arm-button is fn [
   on $boot_button falling debounce 25 [ led.toggle: ]
 ]
 
@@ -1028,7 +1028,7 @@ adc.read: $a0
 ```
 
 ```frothy
-to knob [
+knob is fn [
   map: (adc.read: $a0), 0, 4095, 0, 100
 ]
 ```
@@ -1084,7 +1084,7 @@ wait: 75
 ```
 
 ```frothy
-to slow-blink [
+slow-blink is fn [
   repeat 5 [
     led.toggle:
     wait: 2000
@@ -1480,7 +1480,7 @@ uart.read-byte: aux
 ```
 
 ```frothy
-to drain [
+drain is fn [
   forever [
     here b is uart.read-byte: aux
     when b >= 0 [ pad.emit-byte: b ]
@@ -1609,7 +1609,7 @@ i2c.read-reg: bus, 104, 117
 ```
 
 ```frothy
-to sensor-alive? [
+sensor-alive? is fn [
   (i2c.read-reg: bus, 104, 117) = 104
 ]
 ```
@@ -2172,8 +2172,8 @@ Poll it inside an `every` loop.
 **Example**
 
 ```frothy
-to serve [ client is tcp.accept: server; if client [ tcp.close: client ] ]
-to start-serving [ every 150 [ serve: ] ]
+serve is fn [ client is tcp.accept: server; if client [ tcp.close: client ] ]
+start-serving is fn [ every 150 [ serve: ] ]
 ```
 
 ---
@@ -2890,7 +2890,7 @@ when ble.scan.next?: [ ble.scan.rssi: ]
 ```
 
 ```frothy
-to drain-reports [
+drain-reports is fn [
   while ble.scan.next?: [
     print: (ble.scan.rssi:)
     print: "\n"
@@ -3035,7 +3035,7 @@ link is ble.accept:
 ```frothy
 link is nil
 
-to watch-links [
+watch-links is fn [
   every 500 [
     here candidate is ble.accept:
     when candidate [ set link to candidate ]
@@ -3556,7 +3556,7 @@ Internal native used by compiled event registration forms.
 **Example**
 
 ```frothy
-to start-ticking [ every 1000 [ print: "tick" ] ]
+start-ticking is fn [ every 1000 [ print: "tick" ] ]
 ```
 
 ---

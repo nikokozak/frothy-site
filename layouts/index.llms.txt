@@ -7,7 +7,7 @@ Frothy has its own syntax — Forth, Arduino C, and MicroPython do not load. Rea
 
 Quick rules:
 
-- Define words with `to name with a, b [ ... ]`. Call them with `name: a, b`, or `name:` for zero arguments.
+- Define words with `name is fn [ ... ]` (zero parameters) or `to name with a, b [ ... ]`. Call them with `name: a, b`, or `name:` for zero arguments.
 - Compare integers with `=` and `<>` (not `==` or `!=`). Line comments start with `--`.
 - All numbers are 31-bit signed integers (no floats). Bitwise operators (`&`, `|`, `^`, `~`, `<<`, `>>`) have higher precedence than comparisons.
 - Inside `[ ... ]`, line breaks or `;` separate expressions.

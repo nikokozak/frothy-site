@@ -196,11 +196,11 @@ Open peripheral handles (PWM, UART, I2C, TCP, trace, pulse) don't survive power 
 ```frothy
 bus is nil
 
-to init-hw [
+init-hw is fn [
   set bus to i2c.open: 0, $sda, $scl, 100000
 ]
 
-to boot [
+boot is fn [
   init-hw:
 ]
 ```

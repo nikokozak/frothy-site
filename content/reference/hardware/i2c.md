@@ -57,7 +57,7 @@ set bus to nil
 ```frothy
 i2c.write: bus, 0x68, "\x6b\x00"
 
-to inspect-reply [
+inspect-reply is fn [
   here reply is i2c.read: bus, 0x68, 2
   bytes.at: reply, 0
   bytes.at: reply, 1
@@ -95,11 +95,11 @@ I2C handles don't survive power loss — `save` writes open handle slots as `nil
 ```frothy
 bus is false
 
-to sensor.open [
+sensor.open is fn [
   set bus to i2c.open: 0, $sda, $scl, 400000
 ]
 
-to sensor.close [
+sensor.close is fn [
   i2c.close: bus
   set bus to false
 ]

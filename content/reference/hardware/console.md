@@ -14,7 +14,7 @@ The console is whatever serial link is currently carrying your REPL prompt, resp
 `console.read-line:` pauses a running word until one line arrives on the active console, strips the line ending, and returns the printable characters as transient `Bytes` instead of evaluating them as Frothy code:
 
 ```frothy
-to echo-once [
+echo-once is fn [
   here line is console.read-line:
   print: line
   print: "\n"

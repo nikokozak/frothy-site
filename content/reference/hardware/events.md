@@ -14,15 +14,15 @@ Events are how you keep hardware doing things without locking up the serial prom
 Put event registrations inside a word rather than running them bare at the prompt, then call that word to arm them:
 
 ```frothy
-to start-ticks [
+start-ticks is fn [
   every 1000 [ print: "tick\n" ]
 ]
 
-to stop-later [
+stop-later is fn [
   after 10000 [ led.off: ]
 ]
 
-to watch-button [
+watch-button is fn [
   on $boot_button falling debounce 25 [
     led.toggle:
   ]
@@ -70,11 +70,11 @@ Event bodies don't capture parameters or `here` locals from the word that regist
 ```frothy
 presses is 0
 
-to count-press [
+count-press is fn [
   set presses to presses + 1
 ]
 
-to arm-button [
+arm-button is fn [
   on $boot_button falling debounce 25 [ count-press: ]
 ]
 ```
@@ -98,11 +98,11 @@ If events arrive faster than the main loop drains them and the hardware queue ov
 Register Wi-Fi handlers before calling `wifi.connect:`:
 
 ```frothy
-to watch-wifi-down [
+watch-wifi-down is fn [
   on wifi.disconnected [ print: "wifi down\n" ]
 ]
 
-to watch-wifi-up [
+watch-wifi-up is fn [
   on wifi.reconnected [ print: "wifi back\n" ]
 ]
 

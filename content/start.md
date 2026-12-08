@@ -66,8 +66,8 @@ Send these four lines. In the browser editor, click **Run File**, or step throug
 
 ```frothy
 rate is 400
-to tick [ led.toggle: ]
-to blink.start [ every rate [ tick: ] ]
+tick is fn [ led.toggle: ]
+blink.start is fn [ every rate [ tick: ] ]
 blink.start:
 ```
 
@@ -76,7 +76,7 @@ If your board doesn't have an onboard LED (`$led_builtin` is `nil` on NodeMCU ES
 The timer is now firing every 400 ms while the prompt sits open and waiting. Without stopping anything, redefine `tick`:
 
 ```frothy
-to tick [
+tick is fn [
   led.toggle:
   print.value: "ms", millis:
 ]
@@ -102,7 +102,7 @@ When you want to tweak a number live:
 To keep your code across power cycles, put startup work in a word named `boot` and run `save`:
 
 ```frothy
-to boot [ blink.start: ]
+boot is fn [ blink.start: ]
 save
 ```
 

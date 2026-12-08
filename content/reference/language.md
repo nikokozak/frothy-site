@@ -265,10 +265,10 @@ You can bind a word-call result as long as the slot can hold that type. `Bytes` 
 
 ## Words and calls
 
-Frothy calls functions "words." Define one with `to` and call it with a trailing colon `:`:
+Frothy calls functions "words." Bind a zero-parameter word with `name is fn [ ... ]`, define a word with parameters using `to`, and call any word with a trailing colon `:`:
 
 ```frothy
-to add-three [ 1 + 2 ]
+add-three is fn [ 1 + 2 ]
 add-three:                       -- 3
 
 to add with a, b [ a + b ]
@@ -313,7 +313,7 @@ Arity is checked when a word compiles or runs: too few or too many arguments rai
 
 ## Code values
 
-`fn` produces a `Code` value directly. `to name ...` is just shorthand for binding a `fn` to a top-level slot:
+`fn` produces a `Code` value directly. `to name ...` is shorthand for binding a `fn` to a top-level slot (and is the form `see` prints back):
 
 ```frothy
 double is fn with n [ n * 2 ]
@@ -363,7 +363,7 @@ Lookup walks outward: nearest block local, outer local, parameter, then top-leve
 ```frothy
 speed is 100
 
-to demo [
+demo is fn [
   speed is 20
   if true [
     here speed is 5
@@ -382,7 +382,7 @@ One quirk worth knowing early: `set` refuses to store a `Bytes` value into a loc
 Bodies sit inside `[ ... ]` and must contain at least one expression. Line breaks separate expressions automatically:
 
 ```frothy
-to pulse [
+pulse is fn [
   led.on:
   wait: 50
   led.off:
@@ -392,7 +392,7 @@ to pulse [
 When you want a one-liner at the prompt, use `;` between expressions:
 
 ```frothy
-to pulse [ led.on:; wait: 50; led.off: ]
+pulse is fn [ led.on:; wait: 50; led.off: ]
 ```
 
 Trailing semicolons are ignored. At top level, though, one input line holds one form: `a is 1; b is 2` is a syntax error.
@@ -555,11 +555,11 @@ Events let timers, GPIO edges, and Wi-Fi state changes run Frothy code cooperati
 Repeating and one-shot timers:
 
 ```frothy
-to start-ticking [
+start-ticking is fn [
   every 1000 [ print: "tick\n" ]
 ]
 
-to stop-later [
+stop-later is fn [
   after 5000 [ led.off: ]
 ]
 ```
@@ -567,7 +567,7 @@ to stop-later [
 GPIO edges (`rising`, `falling`, or `changes`, with optional `debounce <ms>`):
 
 ```frothy
-to watch-button [
+watch-button is fn [
   on $boot_button falling debounce 25 [
     led.toggle:
   ]
@@ -577,11 +577,11 @@ to watch-button [
 Wi-Fi drop and recovery:
 
 ```frothy
-to watch-network-down [
+watch-network-down is fn [
   on wifi.disconnected [ led.off: ]
 ]
 
-to watch-network-up [
+watch-network-up is fn [
   on wifi.reconnected [ led.on: ]
 ]
 ```
@@ -635,7 +635,7 @@ Every board boots into a firmware-owned base image, and everything you define go
 
 ```frothy
 threshold is 500
-to alarm [ when adc.read: $a0 > threshold [ led.on: ] ]
+alarm is fn [ when adc.read: $a0 > threshold [ led.on: ] ]
 ```
 
 - `save` writes the overlay to flash.
@@ -689,7 +689,7 @@ Pressing Ctrl-C cancels a half-typed form or interrupts running code at the next
 A `.fr` file is just the same top-level definitions and expressions you type at the prompt:
 
 ```frothy
-to main [
+main is fn [
   led.blink: 3, 75
 ]
 

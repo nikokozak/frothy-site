@@ -25,11 +25,11 @@ Bind a `level` slot and a short periodic updater so you can sweep the brightness
 ```frothy
 level is 2000
 
-to apply-level [
+apply-level is fn [
   pwm.write: led, clamp: level, 0, 10000
 ]
 
-to pwm.watch [
+pwm.watch is fn [
   every 50 [ apply-level: ]
 ]
 

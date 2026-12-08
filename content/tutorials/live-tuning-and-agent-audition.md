@@ -18,13 +18,13 @@ to voice with s, env [
   (env >> 1) + ((s & 1) * accent)
 ]
 
-to tick [
+tick is fn [
   here level is voice: step, (step & 15) * 8
   print.value: "level", level
   set step to (step + 1) & 31
 ]
 
-to run-loop [
+run-loop is fn [
   every 100 [ tick: ]
 ]
 
@@ -79,6 +79,6 @@ node tools/frothy-agent/frothy-agent.mjs propose \
 Agents can't write to flash; only you can. Stop the timer with `cancel every 100`, or wire `run-loop:` into `boot` and run `save` at the prompt:
 
 ```frothy
-to boot [ run-loop: ]
+boot is fn [ run-loop: ]
 save
 ```

@@ -50,11 +50,11 @@ print: reply
 Register disconnect and reconnect handlers before calling `wifi.connect:`:
 
 ```frothy
-to watch-wifi-down [
+watch-wifi-down is fn [
   on wifi.disconnected [ print: "offline\n" ]
 ]
 
-to watch-wifi-up [
+watch-wifi-up is fn [
   on wifi.reconnected [ print: "online\n" ]
 ]
 
@@ -79,8 +79,8 @@ Pass `""` as the password for an open AP, or 8–63 bytes for WPA2 (anything bet
 ```frothy
 wifi.host: "frothy", ""
 server is tcp.listen: 80
-to serve [ c is tcp.accept: server; if c [ tcp.read: c, 1024; tcp.write: c, "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n<h1>hello</h1>"; tcp.close: c ] ]
-to start-serving [ every 150 [ serve: ] ]
+serve is fn [ c is tcp.accept: server; if c [ tcp.read: c, 1024; tcp.write: c, "HTTP/1.1 200 OK\r\nConnection: close\r\n\r\n<h1>hello</h1>"; tcp.close: c ] ]
+start-serving is fn [ every 150 [ serve: ] ]
 start-serving:
 ```
 

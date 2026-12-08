@@ -20,7 +20,7 @@ Hold the button down and run `gpio.read: $boot_button` again. You should see it 
 Hiding that active-low polarity behind a predicate keeps the rest of the code readable:
 
 ```frothy
-to boot.pressed? [
+boot.pressed? is fn [
   (gpio.read: $boot_button) = 0
 ]
 ```
@@ -28,7 +28,7 @@ to boot.pressed? [
 ## Mirror the button onto the LED
 
 ```frothy
-to button.frame [
+button.frame is fn [
   if boot.pressed?: [
     led.on:
   ] else [
@@ -52,14 +52,14 @@ If you want each press to toggle the LED once instead of flickering every 20 ms 
 button.prev is false
 button.led is false
 
-to button.fell? [
+button.fell? is fn [
   here now is boot.pressed?:
   here hit is now and (not button.prev)
   set button.prev to now
   hit
 ]
 
-to button.toggle-frame [
+button.toggle-frame is fn [
   when button.fell?: [
     set button.led to not button.led
     if button.led [ led.on: ] else [ led.off: ]

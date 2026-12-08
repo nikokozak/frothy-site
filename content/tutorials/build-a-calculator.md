@@ -85,16 +85,16 @@ calc.div: 0
 Add store, recall, and clear:
 
 ```frothy
-to calc.store [
+calc.store is fn [
   set calc.memory to calc.current
 ]
 
-to calc.recall [
+calc.recall is fn [
   set calc.current to calc.memory
   calc.current
 ]
 
-to calc.clear [
+calc.clear is fn [
   set calc.current to 0
   set calc.memory to 0
 ]

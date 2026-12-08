@@ -55,7 +55,7 @@ dial.position is 50
 dial.hits is 0
 dial.index is 0
 
-to dial.step [
+dial.step is fn [
   here turn is dial.turns[dial.index]
   set dial.position to dial.wrap: dial.position + turn
   when dial.position = 0 [
@@ -70,7 +70,7 @@ to dial.step [
 Reset the state and walk through every turn:
 
 ```frothy
-to dial.solve [
+dial.solve is fn [
   set dial.position to 50
   set dial.hits to 0
   set dial.index to 0

@@ -17,7 +17,7 @@ Toggling a pin or reading a switch is usually the first thing you want to test o
 gpio.output: $led_builtin
 gpio.input: $boot_button
 
-to show-button [
+show-button is fn [
   if (gpio.read: $boot_button) = 0 [
     led.on:
   ] else [
@@ -63,7 +63,7 @@ The `gpio.*` words always speak raw `0`/`1` electrical levels. The `led.*` helpe
 Instead of polling a pin in a loop, register an edge watcher inside a word and call that word once:
 
 ```frothy
-to arm-button [
+arm-button is fn [
   on $boot_button falling debounce 25 [
     led.toggle:
   ]

@@ -21,11 +21,11 @@ Create a top-level `threshold` slot and a periodic sampler:
 ```frothy
 threshold is 50
 
-to sensor.percent [
+sensor.percent is fn [
   (adc.read: $a0) * 100 / 4095
 ]
 
-to sensor.tick [
+sensor.tick is fn [
   here pct is sensor.percent:
   print.value: "sensor", pct
   if pct > threshold [
@@ -35,7 +35,7 @@ to sensor.tick [
   ]
 ]
 
-to sensor.start [
+sensor.start is fn [
   every 100 [ sensor.tick: ]
 ]
 

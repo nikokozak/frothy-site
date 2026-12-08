@@ -45,21 +45,21 @@ void loop() {
 In Frothy, instead of locking the chip inside a blocking `loop()`, you define small words and let an `every` timer call them while the prompt stays open:
 
 ```frothy
-to tick [ led.toggle: ]
-to blink.start [ every 500 [ tick: ] ]
+tick is fn [ led.toggle: ]
+blink.start is fn [ every 500 [ tick: ] ]
 blink.start:
 ```
 
 Send those lines (**Run Line** in the editor, or Enter at a prompt) and the LED starts blinking while you still have full control of the board. Redefine `tick` while it's running and the next 500 ms tick immediately switches behavior — no compile, no upload, no reset:
 
 ```frothy
-to tick [ led.on: ]
+tick is fn [ led.on: ]
 ```
 
 Stop the timer with `cancel every 500`. When you want the board to start blinking on its own after power loss, put the startup call in `boot` and run `save`:
 
 ```frothy
-to boot [ blink.start: ]
+boot is fn [ blink.start: ]
 save
 ```
 
