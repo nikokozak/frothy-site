@@ -52,6 +52,8 @@ Calling `frothy_propose_candidate` never executes code behind your back. The edi
 
 Every agent request is filtered in the browser before anything hits serial. The editor blocks `save`, `restore`, `wipe-user`, `dangerous.wipe`, `clear`, `install-library`, `install-user`, `apply`, `run`, `include`, and `source-form`. Only a human at the prompt writes to flash.
 
+{{< diagram-agent-loop >}}
+
 ---
 
 ## Syntax rules for AI models

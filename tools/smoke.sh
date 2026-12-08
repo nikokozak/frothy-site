@@ -102,7 +102,7 @@ grep -q 'id=mascot' public/index.html || grep -q 'id="mascot"' public/index.html
 grep -q 'data-search-open' public/index.html || fail "homepage missing search button"
 grep -q 'data-search-shell' public/index.html || fail "homepage missing search dialog"
 grep -q 'fig-arch-title' public/index.html || fail "homepage missing architecture diagram"
-grep -q 'fig-agent-title' public/index.html || fail "homepage missing agent diagram"
+grep -q 'fig-agent-title' public/agent-guide/index.html || fail "agent guide missing agent diagram"
 grep -q 'fonts.googleapis.com' public/index.html && fail "homepage loads external Google Fonts" || true
 grep -q 'unpkg.com' public/index.html && fail "homepage loads external unpkg script" || true
 grep -q 'docs-side' public/guide/index.html || fail "manual missing sidebar"

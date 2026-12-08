@@ -1,70 +1,72 @@
 <figure class="tech-fig">
-  <svg viewBox="0 0 880 236" width="880" height="236" role="img" aria-labelledby="fig-agent-title fig-agent-desc">
+  <svg viewBox="0 0 700 248" width="700" height="248" role="img" aria-labelledby="fig-agent-title fig-agent-desc">
     <title id="fig-agent-title">Human and AI agent live audition loop in Frothy</title>
-    <desc id="fig-agent-desc">An AI agent communicates through frothy-agent.mjs to the browser editor, which enforces a one-time token and blocks flash commands. The editor stages Candidate B in connected board RAM while timers and Plot continue. The human alternates Candidate A and Candidate B, then keeps or discards the change.</desc>
+    <desc id="fig-agent-desc">A local CLI or MCP agent sends requests with a pairing token to the browser editor, which owns the serial port and blocks flash and wipe commands. The editor stages Candidate B in board RAM while timers and Plot keep running, letting the human compare A and B before keeping or discarding the diff.</desc>
     <defs>
-      <marker id="arr-ink-2" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-        <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--ink)"/>
+      <marker id="arr-agent-k" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+        <path d="M0.8,1 L7,4 L0.8,7" fill="none" stroke="var(--ink)" stroke-width="1.25"/>
       </marker>
-      <marker id="arr-sig-2" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
-        <path d="M 1 1.5 L 8.5 5 L 1 8.5 z" fill="var(--signal)"/>
-      </marker>
+      <pattern id="frothy-hatch-2" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <line x1="0" y1="0" x2="0" y2="6" stroke="var(--rule-subtle)" stroke-width="1.2"/>
+      </pattern>
     </defs>
 
-    <!-- AI AGENT -->
-    <rect x="12" y="24" width="224" height="140" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.3"/>
-    <text x="24" y="44" class="svg-zone">LOCAL AI AGENT (CLI / MCP)</text>
-    <line x1="12" y1="53" x2="236" y2="53" stroke="var(--rule)" stroke-width="1"/>
-    <text x="24" y="73" class="svg-code">frothy_observe</text>
-    <text x="24" y="88" class="svg-sub">Read live slots, words, and Plot</text>
-    <text x="24" y="109" class="svg-code">frothy_set_control</text>
-    <text x="24" y="124" class="svg-sub">Adjust integer slot in RAM</text>
-    <text x="24" y="145" class="svg-code">frothy_propose_candidate</text>
-    <text x="24" y="159" class="svg-sub">Stage Candidate B with diff</text>
+    <!-- Lane titles -->
+    <text x="10" y="20" class="svg-lane">Local agent (CLI / MCP)</text>
+    <text x="248" y="20" class="svg-lane">Browser editor (owns serial)</text>
+    <text x="522" y="20" class="svg-lane">Connected board RAM</text>
 
-    <!-- AGENT -> BROWSER -->
-    <line x1="236" y1="94" x2="294" y2="94" stroke="var(--ink)" stroke-width="1.4" marker-end="url(#arr-ink-2)"/>
-    <text x="266" y="83" text-anchor="middle" class="svg-sub">token</text>
-    <text x="266" y="110" text-anchor="middle" class="svg-sub">MCP / CLI</text>
+    <!-- LOCAL AGENT -->
+    <rect x="10" y="34" width="188" height="146" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.2"/>
+    <text x="20" y="56" class="svg-box-t">frothy_observe</text>
+    <text x="20" y="72" class="svg-note">reads live words &amp; Plot</text>
+
+    <text x="20" y="100" class="svg-box-t">frothy_set_control</text>
+    <text x="20" y="116" class="svg-note">updates integer slot in RAM</text>
+
+    <text x="20" y="144" class="svg-box-t">frothy_propose_candidate</text>
+    <text x="20" y="160" class="svg-note">stages Candidate B diff</text>
+
+    <!-- Agent -> Browser -->
+    <line x1="198" y1="106" x2="245" y2="106" stroke="var(--ink)" stroke-width="1.25" marker-end="url(#arr-agent-k)"/>
+    <text x="222" y="96" text-anchor="middle" class="svg-edge">token</text>
+    <text x="222" y="120" text-anchor="middle" class="svg-note">MCP</text>
 
     <!-- BROWSER EDITOR RELAY -->
-    <rect x="298" y="14" width="286" height="162" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="1.4"/>
-    <text x="312" y="34" class="svg-zone">BROWSER EDITOR (SERIAL OWNER)</text>
+    <rect x="248" y="34" width="224" height="146" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="1.3"/>
 
-    <rect x="312" y="46" width="258" height="58" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.1"/>
-    <text x="324" y="65" class="svg-title">Audition Bar · Controls · Plot</text>
-    <text x="324" y="83" class="svg-sub">Shows inline diff for Candidate B</text>
-    <text x="324" y="97" class="svg-sub">Enforces per-project permission toggles</text>
+    <rect x="258" y="45" width="204" height="62" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.1"/>
+    <text x="268" y="65" class="svg-box-t">Audition bar + Plot</text>
+    <text x="268" y="82" class="svg-box-s">shows inline diff for B</text>
+    <text x="268" y="97" class="svg-note">enforces permission toggles</text>
 
-    <rect x="312" y="114" width="258" height="50" fill="var(--sig-bg)" stroke="var(--signal)" stroke-width="1.1"/>
-    <text x="324" y="133" class="svg-sig">BLOCKED ON AGENT REQUESTS</text>
-    <text x="324" y="151" class="svg-code">save · restore · wipe-user · clear</text>
+    <rect x="258" y="117" width="204" height="52" fill="url(#frothy-hatch-2)" stroke="var(--ink)" stroke-width="1.1" stroke-dasharray="3 2"/>
+    <text x="268" y="136" class="svg-box-t">Blocked for agents</text>
+    <text x="268" y="155" class="svg-code">save, restore, clear, wipe</text>
 
-    <!-- BROWSER -> BOARD -->
-    <line x1="584" y1="75" x2="638" y2="75" stroke="var(--signal)" stroke-width="1.4" marker-end="url(#arr-sig-2)"/>
-    <text x="611" y="64" text-anchor="middle" class="svg-sig">RAM swap</text>
-    <text x="611" y="91" text-anchor="middle" class="svg-sub">no reset</text>
+    <!-- Browser -> Board -->
+    <line x1="472" y1="84" x2="519" y2="84" stroke="var(--ink)" stroke-width="1.25" marker-end="url(#arr-agent-k)"/>
+    <text x="496" y="74" text-anchor="middle" class="svg-edge">RAM</text>
+    <text x="496" y="98" text-anchor="middle" class="svg-note">no reset</text>
 
     <!-- BOARD RAM -->
-    <rect x="642" y="24" width="228" height="140" fill="var(--surface)" stroke="var(--ink)" stroke-width="1.3"/>
-    <text x="654" y="44" class="svg-zone">CONNECTED BOARD RAM</text>
-    <line x1="642" y1="53" x2="870" y2="53" stroke="var(--rule)" stroke-width="1"/>
+    <rect x="522" y="34" width="168" height="146" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.2"/>
 
-    <rect x="654" y="65" width="96" height="50" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="1.1"/>
-    <text x="702" y="86" text-anchor="middle" class="svg-title">A: Current</text>
-    <text x="702" y="103" text-anchor="middle" class="svg-sub">Active file</text>
+    <rect x="532" y="48" width="70" height="54" fill="var(--bg)" stroke="var(--ink-3)" stroke-width="1.1"/>
+    <text x="567" y="69" text-anchor="middle" class="svg-box-t">A</text>
+    <text x="567" y="87" text-anchor="middle" class="svg-note">current</text>
 
-    <rect x="760" y="65" width="98" height="50" fill="var(--ok-bg)" stroke="var(--ok)" stroke-width="1.2"/>
-    <text x="809" y="86" text-anchor="middle" class="svg-title">B: Candidate</text>
-    <text x="809" y="103" text-anchor="middle" class="svg-sub">Staged diff</text>
+    <rect x="610" y="48" width="70" height="54" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="1.6"/>
+    <text x="645" y="69" text-anchor="middle" class="svg-box-t">B</text>
+    <text x="645" y="87" text-anchor="middle" class="svg-box-s">candidate</text>
 
-    <text x="654" y="138" class="svg-sub">Timers and Plot continue running</text>
-    <text x="654" y="153" class="svg-sub">Flash image stays untouched</text>
+    <text x="532" y="130" class="svg-box-s">timers &amp; Plot stay live</text>
+    <text x="532" y="148" class="svg-note">flash stays untouched</text>
 
     <!-- HUMAN FEEDBACK LOOP -->
-    <path d="M 756 164 L 756 210 L 441 210 L 441 180" fill="none" stroke="var(--ink)" stroke-width="1.3" marker-end="url(#arr-ink-2)"/>
-    <rect x="442" y="196" width="312" height="26" fill="var(--bg)" stroke="var(--rule-strong)" stroke-width="1"/>
-    <text x="598" y="213" text-anchor="middle" class="svg-title">Human judges hardware: Keep B or Discard</text>
+    <polyline points="606,180 606,220 360,220 360,183" fill="none" stroke="var(--ink)" stroke-width="1.2" marker-end="url(#arr-agent-k)"/>
+    <rect x="366" y="206" width="236" height="26" fill="var(--bg)" stroke="var(--rule-strong)" stroke-width="1"/>
+    <text x="484" y="223" text-anchor="middle" class="svg-box-s">You judge hardware: Keep B or Discard</text>
   </svg>
-  <figcaption>Figure 2. An AI agent observes slots, tunes integer controls, and proposes Candidate B through the browser editor. You switch A and B live in RAM while hardware runs, and only you commit code or write flash.</figcaption>
+  <figcaption>Figure 2. An agent observes slots, nudges controls, and stages Candidate B through the browser editor. You flip between A and B live in RAM while timers and Plot keep running, and flash stays protected.</figcaption>
 </figure>

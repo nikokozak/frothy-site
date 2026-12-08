@@ -137,7 +137,8 @@ hr { border: 0; border-top: 1px solid var(--rule-strong); margin: 20px 0; }
 }
 .raw-main { max-width: 78ch; }
 .raw-h1 { margin: 0 0 6px; font-size: 26px; font-weight: 700; line-height: 1.2; }
-.raw-tagline { margin: 0 0 12px; color: var(--ink-2); font-style: italic; }
+.raw-tagline { margin: 0 0 8px; color: var(--ink-2); font-style: italic; }
+.raw-meta { margin: 0 0 14px; font-family: var(--font-mono); font-size: 12.5px; color: var(--ink-3); }
 .crumb { font-family: var(--font-mono); font-size: 12.5px; color: var(--ink-3); margin-bottom: 8px; }
 
 .raw-main h2, .content h2 { margin: 22px 0 8px; font-size: 20px; font-weight: 700; }
@@ -175,16 +176,16 @@ hr { border: 0; border-top: 1px solid var(--rule-strong); margin: 20px 0; }
 .raw-pager { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; font-size: 14.5px; }
 .raw-foot { max-width: 78ch; margin-top: 28px; font-size: 13.5px; color: var(--ink-3); }
 
-/* Diagrams — pure ink on white */
-.tech-fig { margin: 14px 0 18px; padding: 10px; border: 1px solid var(--rule-strong); background: var(--bg); }
+/* Diagrams — monochrome CS-paper line drawings */
+.tech-fig { margin: 16px 0 20px; padding: 12px 14px; border: 1px solid var(--rule-strong); background: var(--bg); }
 .tech-fig svg { display: block; width: 100%; height: auto; }
-.tech-fig figcaption { margin-top: 8px; font-size: 13.5px; color: var(--ink-2); }
-.svg-zone { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; fill: var(--ink-3); }
-.svg-title { font-family: var(--font-serif); font-size: 13px; font-weight: 700; fill: var(--ink); }
-.svg-sub { font-family: var(--font-serif); font-size: 11px; fill: var(--ink-2); }
-.svg-wire { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; fill: var(--ink); }
-.svg-code { font-family: var(--font-mono); font-size: 10.5px; fill: var(--ink); }
-.svg-sig { font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; fill: var(--signal); }
+.tech-fig figcaption { margin-top: 10px; font-size: 13.5px; line-height: 1.45; color: var(--ink-2); }
+.svg-lane { font-family: var(--font-serif); font-size: 12.5px; font-style: italic; fill: var(--ink-3); }
+.svg-box-t { font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; fill: var(--ink); }
+.svg-box-s { font-family: var(--font-serif); font-size: 12px; fill: var(--ink-2); }
+.svg-edge { font-family: var(--font-mono); font-size: 11px; font-weight: 700; fill: var(--ink); }
+.svg-code { font-family: var(--font-mono); font-size: 11px; fill: var(--ink); }
+.svg-note { font-family: var(--font-serif); font-size: 11px; fill: var(--ink-3); }
 
 /* Syntax highlighting */
 .tk-kw { color: var(--tk-kw); font-weight: 700; }
