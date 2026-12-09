@@ -104,13 +104,77 @@
     return out;
   }
 
+  function splitReplNote(line) {
+    var inStr = false;
+    for (var i = 0; i < line.length; i++) {
+      var c = line[i];
+      if (inStr) {
+        if (c === "\\" && i + 1 < line.length) { i++; continue; }
+        if (c === '"') inStr = false;
+        continue;
+      }
+      if (c === '"') { inStr = true; continue; }
+      if (c === "-" && line[i + 1] === "-" && (i === 0 || line[i - 1] === " " || line[i - 1] === "\t")) {
+        var cut = i;
+        while (cut > 0 && (line[cut - 1] === " " || line[cut - 1] === "\t")) cut--;
+        return [line.slice(0, cut), line.slice(cut, i), line.slice(i)];
+      }
+    }
+    return [line, "", ""];
+  }
+
+  function highlightReplHTML(src) {
+    return src.split("\n").map(function (line) {
+      if (line === "") return "";
+      var parts = splitReplNote(line);
+      var body = parts[0], gap = parts[1], note = parts[2];
+      var out = "";
+      if (body === "" && note !== "") {
+        return esc(gap) + span("repl-note", note);
+      }
+      if (body.slice(0, 2) === "> ") {
+        out = span("repl-ps", "> ") + '<span class="repl-in">' + highlightFrothyHTML(body.slice(2)) + "</span>";
+      } else if (body.slice(0, 2) === "! ") {
+        out = span("repl-bang", "! ") + span("repl-async", body.slice(2));
+      } else if (body === "ok") {
+        out = span("repl-ok", body);
+      } else if (body.indexOf("error:") === 0) {
+        out = span("repl-err", body);
+      } else if (body.indexOf("notice:") === 0) {
+        out = span("repl-notice", body);
+      } else if (
+        body === "overlay code" ||
+        body === "base source code" ||
+        body === "base native" ||
+        body === "library code" ||
+        body.indexOf("detail:") === 0 ||
+        body.indexOf("note:") === 0
+      ) {
+        out = span("repl-meta", body);
+      } else {
+        out = span("repl-out", body);
+      }
+      if (note !== "") {
+        out += esc(gap) + span("repl-note", note);
+      }
+      return out;
+    }).join("\n");
+  }
+
   window.highlightFrothyHTML = highlightFrothyHTML;
+  window.highlightReplHTML = highlightReplHTML;
 
   function paint() {
     document
       .querySelectorAll("pre code.language-frothy, pre code.language-froth")
       .forEach(function (node) {
         node.innerHTML = highlightFrothyHTML(node.textContent || "");
+      });
+    document
+      .querySelectorAll("pre code.language-repl")
+      .forEach(function (node) {
+        if (node.parentElement) node.parentElement.classList.add("is-repl");
+        node.innerHTML = highlightReplHTML(node.textContent || "");
       });
   }
   if (document.readyState === "loading") {

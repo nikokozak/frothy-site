@@ -31,12 +31,12 @@ watch:</code></pre>
 
   <p>Once <code>watch:</code> runs, the timer starts firing in the background and prints asynchronous <code>!</code> lines every 100 ms while the prompt stays open. Suppose the readings hover around 50 and make the LED flicker. Instead of stopping the timer or re-sending the program, you can send one line over serial to raise <code>threshold</code> while it is running:</p>
 
-<pre><code>! sensor:46
+<pre><code class="language-repl">! sensor:46                   -- async output from every 100
 ! sensor:54
 ! sensor:48
-&gt; set threshold to 60
-ok
-! sensor:52</code></pre>
+&gt; set threshold to 60         -- sent live at the open prompt
+ok                            -- threshold updated in RAM
+! sensor:52                   -- timer never paused or reset</code></pre>
 
   <p>If the signal itself is still noisy, send a running-average variable and a new definition for <code>sensor</code> straight to the running chip:</p>
 
@@ -50,24 +50,24 @@ sensor is fn [
 
   <p>Notice that you did not re-send <code>sample</code> or restart <code>watch</code>. Because Frothy looks up word names dynamically when each call runs, the existing <code>every 100</code> timer keeps calling <code>sample</code>, which picks up the new smoothed <code>sensor</code> on its next 100 ms tick. Once the readings settle, bind <code>boot</code> and commit your definitions to flash at the same prompt:</p>
 
-<pre><code>! sensor:50
+<pre><code class="language-repl">! sensor:50                   -- next tick uses the new sensor
 ! sensor:49
 ! sensor:49
-&gt; boot is fn [ watch: ]
+&gt; boot is fn [ watch: ]       -- run watch: automatically on boot
 ok
-&gt; save
+&gt; save                        -- write live definitions to flash
 ok</code></pre>
 
   <p>Running <code>save</code> writes your definitions atomically so losing power partway through leaves the previous copy intact. When you connect to that board later from any serial terminal at 115200 baud, you can inspect what is currently loaded:</p>
 
-<pre><code>&gt; words
+<pre><code class="language-repl">&gt; words                       -- list built-in and saved names
 ... adc.percent threshold sensor sample watch avg boot
 ok
-&gt; see sensor
-overlay code
+&gt; see sensor                  -- print reconstructed source
+overlay code                  -- your saved user definition
 to sensor [ set avg to ((avg * 3) + adc.percent: $a0) / 4 ; avg ]
 ok
-&gt; events
+&gt; events                      -- list active timers and handlers
 every 100
 ok</code></pre>
 

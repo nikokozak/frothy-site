@@ -13,10 +13,11 @@ When you run `save`, the board writes your definitions to flash. If you unplug i
 
 If you plug any serial terminal into that board months later, you can inspect what it is running directly instead of tracking down the original source folder. `words` lists everything installed, `status` reports the firmware and limits, `events` shows active timers and pin watchers, and `see` reconstructs the source of any word:
 
-```text
-see led.toggle
-base source code
-to led.toggle [ gpio.toggle: $led_builtin ]
+```repl
+> see led.toggle              -- ask the board to show led.toggle
+base source code              -- defined in the built-in library
+to led.toggle [ gpio.toggle: $led_builtin ]  -- reconstructed body
+ok                            -- command finished; prompt is open
 ```
 
 ## Where Frothy fits

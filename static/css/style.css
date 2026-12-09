@@ -198,6 +198,26 @@ hr { border: 0; border-top: 1px solid var(--rule-strong); margin: 20px 0; }
 .tk-p { color: var(--tk-p); }
 .tk-w { color: var(--tk-w); }
 
+/* Terminal call-and-response transcripts */
+.raw-main pre.is-repl,
+.content pre.is-repl,
+.raw-main pre:has(> code.language-repl),
+.content pre:has(> code.language-repl) {
+  background: var(--bg);
+  border: 1px solid var(--rule-strong);
+  border-left: 3px solid var(--ink);
+}
+.repl-ps { color: var(--ink-3); user-select: none; }
+.repl-in { color: var(--ink); font-weight: 700; }
+.repl-out { color: var(--ink-2); }
+.repl-meta { color: var(--ink-3); }
+.repl-bang { color: var(--tk-call); font-weight: 700; user-select: none; }
+.repl-async { color: var(--tk-n); }
+.repl-ok { color: var(--ok); font-weight: 700; }
+.repl-err { color: var(--signal); font-weight: 700; }
+.repl-notice { color: var(--warn); font-weight: 700; }
+.repl-note { color: var(--tk-c); font-style: italic; font-weight: 400; }
+
 /* Reference catalogs */
 .docs-catalog { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: 24px; align-items: start; max-width: 960px; }
 .catalog-side { border-right: 1px solid var(--rule-strong); padding-right: 14px; max-height: calc(100vh - 40px); overflow-y: auto; position: sticky; top: 12px; }
