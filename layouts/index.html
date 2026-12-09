@@ -13,41 +13,59 @@
 
   <h2 id="session">A short session</h2>
 
-  <p>With an analog sensor wired to <code>$a0</code>, you can define a threshold, a word to read the pin, a sampler, and a 100 ms timer:</p>
+  <p>With an analog sensor wired to <code>$a0</code>, start by sending a threshold, a word to read the pin, a sampler, and a 100 ms timer:</p>
 
-<pre><code class="language-frothy">threshold is 2200
+<pre><code class="language-frothy">threshold is 50
 
-sensor is fn [ adc.read: $a0 ]
+-- Read the analog pin as a 0..100 percentage.
+sensor is fn [ adc.percent: $a0 ]
 
 sample is fn [
-  here v is sensor:
-  print.value: "sensor", v
-  if v &gt; threshold [ led.on: ] else [ led.off: ]
+  here level is sensor:
+  print.value: "sensor", level        -- send to serial and Plot
+  if level &gt; threshold [ led.on: ] else [ led.off: ]
 ]
 
-watch is fn [ every 100 [ sample: ] ]
+watch is fn [ every 100 [ sample: ] ] -- call sample every 100 ms
 watch:</code></pre>
 
-  <p>Once <code>watch:</code> runs, the board streams lines like <code>sensor:1840</code> and <code>sensor:1852</code> over USB serial while the prompt stays open. If the readings turn out to be noisy, you can redefine <code>sensor</code> to smooth the input, raise <code>threshold</code>, and commit everything to flash while the timer keeps running:</p>
+  <p>Once <code>watch:</code> runs, the timer starts firing in the background and prints asynchronous <code>!</code> lines every 100 ms while the prompt stays open. Suppose the readings hover around 50 and make the LED flicker. Instead of stopping the timer or re-sending the program, you can send one line over serial to raise <code>threshold</code> while it is running:</p>
 
-<pre><code class="language-frothy">avg is 0
+<pre><code>! sensor:46
+! sensor:54
+! sensor:48
+&gt; set threshold to 60
+ok
+! sensor:52</code></pre>
 
+  <p>If the signal itself is still noisy, send a running-average variable and a new definition for <code>sensor</code> straight to the running chip:</p>
+
+<pre><code class="language-frothy">avg is 50
+
+-- Replaces sensor in RAM while watch and sample keep running.
 sensor is fn [
-  set avg to (avg * 3 + (adc.read: $a0)) &gt;&gt; 2
+  set avg to (avg * 3 + (adc.percent: $a0)) / 4
   avg
-]
+]</code></pre>
 
-set threshold to 2400
-boot is fn [ watch: ]
-save</code></pre>
+  <p>Notice that you did not re-send <code>sample</code> or restart <code>watch</code>. Because Frothy looks up word names dynamically when each call runs, the existing <code>every 100</code> timer keeps calling <code>sample</code>, which picks up the new smoothed <code>sensor</code> on its next 100 ms tick. Once the readings settle, bind <code>boot</code> and commit your definitions to flash at the same prompt:</p>
 
-  <p>Because calls look up names dynamically instead of using fixed addresses, <code>every 100</code> keeps calling <code>sample</code>, which picks up the new <code>sensor</code> on its next pass without resetting the board. Running <code>save</code> writes your definitions atomically to flash so losing power partway through leaves the previous copy intact. If you connect to that board later from any serial terminal at 115200 baud, you can inspect what is currently loaded:</p>
+<pre><code>! sensor:50
+! sensor:49
+! sensor:49
+&gt; boot is fn [ watch: ]
+ok
+&gt; save
+ok</code></pre>
+
+  <p>Running <code>save</code> writes your definitions atomically so losing power partway through leaves the previous copy intact. When you connect to that board later from any serial terminal at 115200 baud, you can inspect what is currently loaded:</p>
 
 <pre><code>&gt; words
-threshold sensor sample watch avg boot ...
+... adc.percent threshold sensor sample watch avg boot
+ok
 &gt; see sensor
 overlay code
-to sensor [ set avg to ((avg * 3) + (adc.read: $a0)) &gt;&gt; 2; avg ]
+to sensor [ set avg to ((avg * 3) + adc.percent: $a0) / 4 ; avg ]
 ok
 &gt; events
 every 100
@@ -60,7 +78,7 @@ ok</code></pre>
   <h2 id="bench">On the bench</h2>
 
   <h3>Live sliders and signal plots</h3>
-  <p>Top-level integer variables stay live in RAM, and <code>print.value:</code> formats straight to serial without allocating memory, which lets the <a href="https://app.frothy.dev/editor">browser editor ↗</a> attach directly to running code. Clicking <strong>Plot</strong> on a <code>print.value:</code> line charts up to four traces, and clicking <strong>Tune</strong> on <code>threshold is 2200</code> gives you a slider that updates the variable in place while timers keep running.</p>
+  <p>Top-level integer variables stay live in RAM, and <code>print.value:</code> formats straight to serial without allocating memory, which lets the <a href="https://app.frothy.dev/editor">browser editor ↗</a> attach directly to running code. Clicking <strong>Plot</strong> on a <code>print.value:</code> line charts up to four traces, and clicking <strong>Tune</strong> on <code>threshold is 50</code> gives you a slider that updates the variable in place while timers keep running.</p>
 
   <h3>Pairing a local AI agent</h3>
   <p>An AI model cannot observe physical hardware directly, so Frothy keeps code proposals separate from flash commits. When you pair a local CLI or MCP client through the browser editor with a project token, the agent can read live words and <strong>Plot</strong> samples, adjust integer controls in RAM, and stage proposed code as <strong>Candidate B</strong> with an inline diff. While your timers keep firing, you can switch between <strong>A</strong> and <strong>B</strong> in RAM to compare what the hardware actually does, then keep or discard the change. Flash commands (<code>save</code>, <code>restore</code>, <code>clear</code>, and wipes) are blocked on agent requests so only you write to flash. Setup details live in the <a href="{{ "agent-guide/" | relURL }}">Agent and MCP Guide</a>, and there is a full example in <a href="{{ "tutorials/live-tuning-and-agent-audition/" | relURL }}">Live Tuning and AI Candidate Audition</a>.</p>
