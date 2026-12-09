@@ -67,11 +67,11 @@ error: capacity exceeded (4)
 note: the line limit is 511 bytes
 ```
 
-A single form also has to fit in 64 parse nodes. A word containing 20 calls like `gpio.write: pin, 1` fits; 21 calls won't. Break big words into smaller helpers and call one from the next — it also makes live redefinition nicer anyway.
+A single form also has to fit in 64 parse nodes, so a word containing 20 calls like `gpio.write: pin, 1` fits while 21 calls won't. If you hit that limit, split the word into smaller helpers and call one from the next.
 
 ## `Text` vs. `Bytes` inside loops
 
-Every newly created `Text` value takes an entry in the object table and holds it until the next `save`, `clear`, or reboot — even if you never bind it to a name. Running this loop runs out of object entries after 128 iterations on ESP32 (96 on RP2040):
+Every newly created `Text` value takes an entry in the object table and holds it until the next `save`, `clear`, or reboot, even if you never bind it to a name. Because of that, this loop runs out of object entries after 128 iterations on ESP32 (96 on RP2040):
 
 ```frothy
 repeat 200 as i [ text.from-int: i ]
@@ -82,7 +82,7 @@ error: capacity exceeded (4)
 note: object table is full (limit 128)
 ```
 
-For printing numbers inside loops, use `print:` or `print.value:` — neither allocates a `Text` object. For strings or payloads that keep changing (like polling an HTTP endpoint), use a [buffer](/reference/language/#buffers), which claims its space once and reuses it forever.
+When you print numbers inside a loop, use `print:` or `print.value:` because neither allocates a `Text` object. For strings or payloads that keep changing (such as polling an HTTP endpoint), use a [buffer](/reference/language/#buffers), which claims its space once and reuses it indefinitely.
 
 `Bytes` values don't leak across loops. Every iteration of `repeat`, `while`, and `forever` frees the `Bytes` created during that pass, so calling `i2c.read` or `http.get` inside a `forever` loop runs indefinitely as long as no single pass exceeds 8 live `Bytes` values or 4,096 total bytes.
 

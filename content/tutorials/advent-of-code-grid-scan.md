@@ -5,13 +5,11 @@ description: "Walk a 2D grid stored in flattened Cells with bounds checks and ne
 advanced: true
 ---
 
-This picks up from the safe-dial puzzle. Frothy doesn't have nested arrays, so a 2D grid lives in a single flat `Cells` block with a small `(x, y)` indexing helper.
-
-Each cell holds `1` if it is occupied and `0` if it is empty. The goal is to count every occupied cell that has fewer than four occupied neighbors.
+Because Frothy has flat `Cells` arrays rather than nested arrays, a 2D grid lives in one `Cells` block with a small `(x, y)` indexing helper. In this puzzle each cell holds `1` if it is occupied and `0` if it is empty, and the goal is to count every occupied cell that has fewer than four occupied neighbors.
 
 ## Input
 
-Set up a 4×4 sample grid:
+Set up a 4x4 sample grid:
 
 ```frothy
 grid.w is 4
@@ -41,7 +39,7 @@ set scan.grid[15] to 1
 
 ## Addressing and bounds
 
-Map `(x, y)` into the flat index, and guard reads so checking off the edge of the board returns `0` instead of throwing an out-of-range error:
+Map `(x, y)` into the flat index and guard reads so checking past the edge of the grid returns `0` instead of raising an out-of-range error:
 
 ```frothy
 to scan.index with x, y [
@@ -64,7 +62,7 @@ to scan.at with x, y [
 
 ## Counting neighbors
 
-A cell only has eight neighbors. Writing out the eight calls directly is shorter and easier to read than nested `-1..1` offset loops:
+Because a cell only has eight neighbors, writing the eight lookups directly is shorter and easier to follow than nested `-1..1` offset loops:
 
 ```frothy
 to scan.neighbors with x, y [
@@ -103,4 +101,4 @@ scan.solve is fn [
 scan.solve:
 ```
 
-On the sample grid above, all four occupied cells qualify, so `scan.solve:` returns `4`. You can test individual pieces like `scan.neighbors: 1, 1` right at the prompt without running the whole scan.
+On the sample grid above, all four occupied cells qualify, so `scan.solve:` returns `4`. You can also call helpers like `scan.neighbors: 1, 1` directly at the prompt while testing.

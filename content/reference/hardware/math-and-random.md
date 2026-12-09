@@ -7,7 +7,7 @@ icon: calculator
 tags: [math, random, integers]
 ---
 
-Because Frothy doesn't have floating-point numbers, you end up scaling raw ADC counts, clamping ranges, and taking integer roots constantly. These base-image words cover the common cases cleanly.
+Because Frothy only has integers, you end up scaling raw ADC counts, clamping ranges, and taking integer roots often; these base-image words cover those operations.
 
 ## Scaling a sensor reading
 
@@ -59,7 +59,7 @@ sign: -20          -- -1
 sqrt: 80           -- 8
 ```
 
-`mod` matches `%`: C-style truncating remainder, and `0` as a divisor throws `bad value (3)`. `wrap` is just a small Frothy helper (`if size <= 0 [ 0 ] else [ value % size ]`), so watch out — it does *not* turn negative numbers into positive circular indexes (if you need true Euclidean wrap-around for negative inputs, add `size` when the remainder is below zero). `sqrt` returns the floor root and rejects negative numbers.
+`mod` matches `%`: C-style truncating remainder, and `0` as a divisor throws `bad value (3)`. `wrap` is just a small Frothy helper (`if size <= 0 [ 0 ] else [ value % size ]`), so it does *not* turn negative numbers into positive circular indexes (if you need true Euclidean wrap-around for negative inputs, add `size` when the remainder is below zero). `sqrt` returns the floor root and rejects negative numbers.
 
 ## Deterministic pseudo-random numbers
 
@@ -70,7 +70,7 @@ first is random.next:
 coin? is random.percent?: 50
 ```
 
-This is a small deterministic PRNG — fine for generative patterns, jitter, or repeatable tests, and definitely not cryptographic. Setting the same seed reproduces the exact same sequence.
+This is a small deterministic PRNG, suitable for generative patterns or repeatable tests and not cryptographic; setting the same seed reproduces the same sequence.
 
 `random.below` requires a positive limit. For quick probability checks:
 

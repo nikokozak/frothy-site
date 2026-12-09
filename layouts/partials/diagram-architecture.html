@@ -90,5 +90,5 @@
     <text x="593" y="207" class="svg-note">600 ms safe boot</text>
     <text x="593" y="223" class="svg-note">built-ins in ROM</text>
   </svg>
-  <figcaption>Figure 1. Redefining <code>sensor</code> updates its entry in the name table while <code>every 100</code> keeps calling <code>sample</code>; the next tick looks up the new definition without resetting RAM. Running <code>save</code> at the prompt writes your program atomically to the inactive flash bank.</figcaption>
+  <figcaption>Figure 1. When you redefine <code>sensor</code>, the runtime updates its entry in the name table while <code>every 100</code> keeps calling <code>sample</code>, so the next tick runs the new definition without resetting RAM. Running <code>save</code> at the prompt commits your definitions atomically to the inactive flash bank.</figcaption>
 </figure>

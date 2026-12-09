@@ -20,9 +20,9 @@ tags: [language, syntax, semantics, examples]
 guideTopic: true
 ---
 
-Frothy is a small interactive language that runs directly on the microcontroller. You send source over serial, the chip compiles it into its live image, and you can inspect, replace, run, and save pieces of your program without rebuilding firmware or resetting the board.
+Frothy is a small interactive language that runs directly on the microcontroller. When you send source over serial, the chip compiles it into its live image so you can inspect, replace, run, and save pieces of your program without rebuilding firmware or resetting the board.
 
-This page covers the whole language from start to finish. Read it through once to get the model in your head, then keep the [Word Catalog](/reference/words/) handy when you just need a signature.
+This page covers the whole language from start to finish. If you want the mental model, read it through once; when you just need a signature later, use the [Word Catalog](/reference/words/).
 
 ## The thirty-second version
 
@@ -77,7 +77,7 @@ read-next-byte
 
 ## Integers and math
 
-Frothy only has integers — no floats. You can write them in decimal, hex, or binary, with underscores anywhere you want to break up digits:
+Frothy has integers only (there are no floating-point numbers). You can write them in decimal, hex, or binary, and put underscores anywhere to break up digits:
 
 ```frothy
 42
@@ -87,9 +87,9 @@ Frothy only has integers — no floats. You can write them in decimal, hex, or b
 1_000_000
 ```
 
-There isn't a separate duration type or unit suffix. Durations are plain integers in whatever unit the word expects: most timing words take milliseconds (`wait: 500`), and anything that takes another unit says so in its name (`pulse.duration-ns`, `trace.delta-ns`).
+Durations are plain integers rather than a separate type with unit suffixes. Most timing words take milliseconds (`wait: 500`), while anything that takes another unit says so in its name (`pulse.duration-ns`, `trace.delta-ns`).
 
-On every 32-bit board shipped today, integers are 31-bit signed values running from `-1073741824` to `1073741823` (one tag bit stays reserved for value typing). Overflowing that range in a literal or calculation raises an error instead of wrapping quietly. Running `status` prints the running board's `int_min` and `int_max`.
+On every 32-bit board shipped today, integers are 31-bit signed values running from `-1073741824` to `1073741823` because one bit is reserved for the value tag. If a literal or calculation overflows that range, it raises an error instead of wrapping quietly, and `status` prints the board's `int_min` and `int_max`.
 
 Arithmetic uses `+`, `-`, `*`, `/`, and `%`:
 
@@ -113,7 +113,7 @@ Bitwise math uses `&`, `|`, `^`, `~`, `<<`, and `>>` over 31-bit signed two's-co
 0x0f & ~0x04     -- 11
 ```
 
-A shift count outside `0` to `30` raises `bad value (3)`, and a left shift that pushes a value outside the 31-bit integer range raises `out of range (1)`. Right shifts are arithmetic (they sign-extend negative numbers).
+If a shift count falls outside `0` to `30`, Frothy raises `bad value (3)`, and if a left shift pushes a value past the 31-bit integer range it raises `out of range (1)`. Right shifts are arithmetic, so they sign-extend negative numbers.
 
 ## Comparisons and booleans
 
@@ -150,7 +150,7 @@ Operator precedence from highest to lowest:
 10. `and`
 11. `or`
 
-Unlike C, bitwise operators bind tighter than comparisons, so `flags & 1 = 1` parses as `(flags & 1) = 1`. When a mix of operators looks even slightly ambiguous, add parentheses.
+Unlike C, bitwise operators bind tighter than comparisons, so `flags & 1 = 1` parses as `(flags & 1) = 1`.
 
 ## Values
 
@@ -179,7 +179,7 @@ if nil [ "yes" ] else [ "no" ]     -- "no"
 
 Note that `0x10` is just the integer `16`, not a `Bytes` value. `Bytes` values only come from `bytes.*` words or I/O calls like `i2c.read:` and `http.get:`.
 
-Square brackets `[ ... ]` belong to language forms (`to`, `fn`, `if`, `while`, and so on). A bare `[ 1 + 2 ]` isn't a standalone `Code` literal — write `fn [ 1 + 2 ]`.
+Square brackets `[ ... ]` belong to language forms (`to`, `fn`, `if`, `while`, and so on), so a bare `[ 1 + 2 ]` is not a standalone `Code` literal; write `fn [ 1 + 2 ]` instead.
 
 ## Text
 
@@ -252,7 +252,7 @@ When you are updating a value inside running code rather than redefining it at t
 set count to count + 1
 ```
 
-`set` only writes to a name or place that already exists; it won't create a new variable.
+`set` only writes to a name or place that already exists, so it fails if the variable hasn't been bound yet.
 
 At top level, the right side of `is` can be a literal, an existing name, `fn`, `cells`, `buffer`, a record constructor, or a word call. If you want to initialize a variable from an arithmetic or conditional expression, bind it first and then `set` it:
 
@@ -272,7 +272,7 @@ add-three is fn [ 1 + 2 ]
 to add with a, b [ a + b ]
 ```
 
-They are two spellings for the exact same thing. Both produce the exact same top-level definition, with no difference in scope, speed, or persistence: `add-three is fn [ 1 + 2 ]` and `to add-three [ 1 + 2 ]` are identical, and so are `add is fn with a, b [ a + b ]` and `to add with a, b [ a + b ]`.
+Both produce the same top-level definition with identical behavior and persistence: `add-three is fn [ 1 + 2 ]` and `to add-three [ 1 + 2 ]` compile to the same thing, as do `add is fn with a, b [ a + b ]` and `to add with a, b [ a + b ]`.
 
 Frothy keeps both because each makes a different part of the language clearer:
 
@@ -293,7 +293,7 @@ add          -- prints the Code value, does not run it
 add: 5, 9    -- calls it
 ```
 
-(If you type a bare zero-argument word like `led.on` at the prompt by mistake, Frothy prints `notice: word not called (102)` to remind you about the colon.)
+If you type a bare zero-argument word like `led.on` at the prompt by mistake, Frothy prints `notice: word not called (102)` to flag the missing colon.
 
 The last expression inside a word body is what it returns:
 
@@ -332,7 +332,7 @@ also-double is double
 also-double: 21                 -- 42
 ```
 
-Words don't capture enclosing locals (no closures). A word can read its own parameters, its own locals, and top-level names — nothing else:
+Words don't capture enclosing locals (there are no closures), so a word can only read its own parameters, its own locals, and top-level names:
 
 ```frothy
 delay is 50
@@ -481,7 +481,7 @@ Reading or writing past the end raises `out of range (1)`. On shipped boards, on
 
 ## Buffers {#buffers}
 
-A `buffer` is a fixed-capacity byte store meant for strings or payloads that change over and over — the latest HTTP body, a status line, a serial reply. Allocate it at top level with a positive literal capacity:
+A `buffer` is a fixed-capacity byte store meant for strings or payloads that keep changing, such as the latest HTTP body or a serial reply. You allocate it at top level with a positive literal capacity:
 
 ```frothy
 reply is buffer: 64
@@ -491,7 +491,7 @@ print: reply                    -- status: ok!
 buffer.length: reply            -- 11
 ```
 
-A buffer claims its full capacity out of the 4,096-byte RAM Text pool once when you define it, and never allocates again. That means a loop or timer can overwrite it indefinitely without filling up the object table.
+Because a buffer claims its full capacity from the 4,096-byte RAM Text pool once when you define it, a loop or timer can overwrite it indefinitely without filling up the object table.
 
 `buffer.set` and `buffer.append` accept an integer, `Text`, `Bytes`, or another buffer. If the new data won't fit, Frothy leaves the old contents untouched and raises `capacity exceeded (4)` with `note: buffer is full (limit 64 bytes)`. Read buffers with `buffer.length`, `buffer.capacity`, `buffer.at`, and `buffer.equals?`, or pass them straight to `print`, `i2c.write`, `tcp.write`, `http.post`, and BLE write words anywhere those expect `Text` or `Bytes`.
 
@@ -518,13 +518,13 @@ point -> x                       -- 3
 set point -> y to 12
 ```
 
-Field names can't contain dots, and shipped boards allow up to 4 fields per record. You can't construct a new record inside a word body yet — allocate records at top level and pass them in.
+Field names can't contain dots, and shipped boards allow up to 4 fields per record. Because records can't be constructed inside a word body yet, allocate them at top level and pass them in.
 
 `save` preserves both record shapes and their field values. Like `Cells`, record fields reject temporary `Bytes`, `Handle` values, and buffers.
 
 ## Errors and rescue {#errors-and-rescue}
 
-A runtime error doesn't wedge or reset the board; it unwinds back to the prompt, names the error, and gives its numeric code. Reader and parser errors echo the line and put a caret underneath the token that failed.
+When a runtime error happens, the board unwinds back to the prompt, names the error, and prints its numeric code instead of wedging or resetting. Reader and parser errors echo the line with a caret underneath the token that failed.
 
 ```text
 error: bad value: 0 (3)
@@ -606,7 +606,7 @@ See [Events](/reference/modules/events/) for safe-point dispatch, queue overflow
 
 ## Bytes and handles
 
-`Bytes` and `Handle` are real values, just short-lived ones.
+`Bytes` and `Handle` are short-lived values that can't be saved to flash.
 
 `Bytes` holds raw byte slices returned by I/O words (`i2c.read`, `tcp.read`, `http.get`, BLE reads, `console.read-line`):
 

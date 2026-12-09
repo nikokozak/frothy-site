@@ -6,7 +6,7 @@ icon: code-2
 tags: [development, build, esp-idf]
 ---
 
-You only need this page if you're hacking on the Frothy runtime, adding a native C library, or building firmware yourself. If you just want to run Frothy on a board, use the [browser flasher](https://app.frothy.dev/flash) or Homebrew — no compiler or ESP-IDF needed.
+You only need this page if you're hacking on the Frothy runtime, adding a native C library, or building firmware yourself. If you just want to run Frothy on a board, use the [browser flasher](https://app.frothy.dev/flash) or Homebrew instead of building from source.
 
 ## Requirements
 

@@ -5,9 +5,9 @@ description: "Solve a rotation puzzle with fixed Cells storage, wrap-around math
 advanced: true
 ---
 
-This is a small pure-language puzzle you can run on a connected board or the local host build. It exercises fixed-size `Cells`, wrap-around math, and keeping state visible while you debug.
+This puzzle runs on any connected board or on the local host build and works through fixed-size `Cells`, wrap-around math, and inspecting top-level state while debugging.
 
-You have a dial numbered `0` through `99` starting at `50`, and a list of signed turns (negative turns left, positive turns right). Count how many turns land dead on `0`.
+A dial numbered `0` through `99` starts at `50`, and a list of signed turns moves it left (negative) or right (positive). The goal is to count how many turns land directly on `0`.
 
 ## Input
 
@@ -27,7 +27,7 @@ dial.count is 6
 
 ## Wrapping the dial
 
-Frothy's `%` operator (and `wrap:`) uses C-style truncating remainder, so `-1 % 100` evaluates to `-1` rather than `99`. For a circular dial that goes negative, normalize negative remainders back into `0..99`:
+Because Frothy's `%` operator (and `wrap:`) uses C-style truncating remainder, `-1 % 100` evaluates to `-1` rather than `99`. For a circular dial that crosses below zero, shift negative remainders back into `0..99`:
 
 ```frothy
 to dial.wrap with n [
@@ -36,15 +36,13 @@ to dial.wrap with n [
 ]
 ```
 
-Check a few edge cases at the prompt:
+These three checks return `99`, `0`, and `37`:
 
 ```frothy
 dial.wrap: -1
 dial.wrap: 100
 dial.wrap: 137
 ```
-
-Those return `99`, `0`, and `37`.
 
 ## State and one step
 
@@ -83,11 +81,11 @@ dial.solve is fn [
 dial.solve:
 ```
 
-On the sample input, the result is `2`: `-50` lands on `0`, `+1` steps to `1`, and `-1` lands on `0` again.
+On the sample input above, the answer is `2` because `-50` lands on `0`, `+1` steps to `1`, and `-1` lands on `0` again.
 
 ## Debugging in place
 
-Because the moving parts live in top-level variables, you can single-step with `dial.step:` and inspect any piece along the way:
+Because the state sits in top-level variables, you can single-step with `dial.step:` and check any variable with `see`:
 
 ```frothy
 see dial.position
@@ -95,4 +93,4 @@ see dial.hits
 see dial.turns
 ```
 
-Keeping each helper focused on one thing — wrap a number, apply one turn, loop over the array — makes it easy to redefine a single piece without rewriting the rest.
+Splitting the program into small words (`dial.wrap`, `dial.step`, `dial.solve`) also lets you fix one step at the prompt without rewriting the rest.

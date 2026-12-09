@@ -3,7 +3,7 @@
 
 > Frothy is a small interactive language that runs on ESP32 and RP2040 boards. You send source over USB serial while the chip runs and redefine words in place without rebuilding firmware. Frothy is not Forth.
 
-Frothy has its own syntax — Forth, Arduino C, and MicroPython do not load. Read the agent guide first. This index matches Frothy {{ site.Params.frothyRelease }}.
+Frothy has its own syntax, so Forth, Arduino C, and MicroPython do not load. Read the agent guide first. This index matches Frothy {{ site.Params.frothyRelease }}.
 
 Quick rules:
 

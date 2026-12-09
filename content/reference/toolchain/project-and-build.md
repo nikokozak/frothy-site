@@ -9,7 +9,7 @@ icon: boxes
 tags: [frothy.toml, build, flash]
 ---
 
-You don't need a project directory on day one — a serial prompt and a single `.fr` file go a long way. `frothy.toml` matters once you want pinned library dependencies, repeatable firmware builds, or native C extensions.
+A serial prompt and a single `.fr` file are enough to start; `frothy.toml` matters once you want pinned library dependencies, repeatable firmware builds, or native C extensions.
 
 ## Project layout
 
@@ -87,6 +87,6 @@ arity = 1
 c_function = "fr_lib_neopixel_show"
 ```
 
-There is no dynamic plugin loader on the microcontroller: `frothy build` compiles those `.c` files directly into the firmware image and generates a native-word table so Frothy code can call them like any built-in word.
+Because the microcontroller has no dynamic plugin loader, `frothy build` compiles those `.c` files directly into the firmware image and generates a native-word table so Frothy code can call them like any built-in word.
 
-Everything generated during a build goes under `.frothy/build/...`. Don't edit files in there by hand — they get regenerated on the next build.
+Everything generated during a build goes under `.frothy/build/...`. Don't edit files in there by hand, because they get regenerated on the next build.

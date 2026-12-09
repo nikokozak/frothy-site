@@ -12,13 +12,13 @@ tags: [bluetooth, ble, esp32, gatt]
 
 Frothy can play either end of a small Bluetooth Low Energy link: act as a central scanning for a nearby sensor and reading its characteristics, or act as a peripheral exposing a tiny GATT service that a phone or laptop can talk to.
 
-BLE debugging gets frustrating quickly when a library hides everything behind callbacks, so Frothy keeps the low-level pieces inspectable — scan queues, peer addresses, ATT handles, queue drops, and raw stack error codes are all readable from the prompt while keeping the common path short.
+BLE debugging gets frustrating quickly when a library hides everything behind callbacks, so Frothy keeps the low-level pieces inspectable: scan queues, peer addresses, ATT handles, queue drops, and raw stack error codes are all readable from the prompt while the common path stays short.
 
 ## What's supported right now
 
 This page covers BLE-enabled `esp32_plain` firmware. Hardware testing so far has focused on the classic `esp32_devkit_v1` (original ESP32); other ESP32 variants haven't been fully hardware-validated for BLE yet. On the Arduino Nano RP2040 Connect, BLE supports scanning and advertising only, not connections.
 
-This is Bluetooth Low Energy only — no Bluetooth Classic (SPP/audio).
+This module covers Bluetooth Low Energy only, not Bluetooth Classic (SPP or audio).
 
 On ESP32, all four BLE roles are compiled in, with a hard limit of **one active connection total**:
 
@@ -52,7 +52,7 @@ Start an active scan:
 ble.scan.start: 100, 50, 1, 0, -90
 ```
 
-Arguments are `(interval_ms, window_ms, active, repeats, min_rssi)` — here, scan 50 ms out of every 100 ms, ask for scan responses, filter duplicates (`0`), and ignore anything weaker than -90 dBm. Set `repeats` to `1` if you want every repeated advertisement packet.
+Arguments are `(interval_ms, window_ms, active, repeats, min_rssi)`: this scans 50 ms out of every 100 ms, asks for scan responses, filters duplicates (`0`), and ignores anything weaker than -90 dBm. Set `repeats` to `1` if you want every repeated advertisement packet.
 
 Pull reports off the scan queue one at a time:
 
@@ -100,7 +100,7 @@ Look up a characteristic by service UUID and characteristic UUID:
 battery is ble.gatt.find: link, "180F", "2A19", 5000
 ```
 
-Both 4-hex-digit 16-bit UUIDs and standard hyphenated 128-bit UUIDs work. `ble.gatt.find:` returns the remote characteristic's ATT handle integer — that handle is only valid for this connection, so rediscover it after reconnecting rather than hardcoding or saving it.
+Both 4-hex-digit 16-bit UUIDs and standard hyphenated 128-bit UUIDs work. `ble.gatt.find:` returns the remote characteristic's ATT handle integer, which is only valid for this connection, so rediscover it after reconnecting rather than hardcoding or saving it.
 
 Read and write short values (up to 20 bytes on the client side):
 
@@ -132,7 +132,7 @@ when ble.gatt.next-notification: [
 ble.gatt.unsubscribe: link, battery, 5000
 ```
 
-The GATT client caches up to 4 discovered characteristics and queues up to 4 incoming notifications (when the queue fills, older unread entries stay and new arrivals drop). Only one foreground GATT procedure runs at a time, waiting interruptibly up to its timeout — keeping serial predictable instead of running a hidden second BLE task. Check `ble.gatt.info:` for cache state, high-water marks, drops, and raw ATT errors.
+The GATT client caches up to 4 discovered characteristics and queues up to 4 incoming notifications (when the queue fills, older unread entries stay and new arrivals drop). Only one foreground GATT procedure runs at a time and waits interruptibly up to its timeout, which keeps serial predictable without running a hidden second BLE task. Check `ble.gatt.info:` for cache state, high-water marks, drops, and raw ATT errors.
 
 ## Exposing a local GATT server
 

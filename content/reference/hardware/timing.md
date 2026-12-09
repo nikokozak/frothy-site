@@ -22,7 +22,7 @@ repeat 3 [
 ]
 ```
 
-`wait:` takes a nonnegative millisecond count and returns `nil`. It sleeps in 1 ms steps and checks for Ctrl-C on every step, so a runaway `wait: 60000` is always interruptible. Note that registered event handlers don't run *during* `wait:` — they wait in the queue and run right after `wait:` finishes.
+`wait:` takes a nonnegative millisecond count and returns `nil`. It sleeps in 1 ms steps and checks for Ctrl-C on every step, so a runaway `wait: 60000` is always interruptible. Registered event handlers don't run *during* `wait:`, because they stay queued until `wait:` finishes.
 
 ## Measuring elapsed time
 
@@ -44,9 +44,9 @@ Because Frothy integers are 31-bit signed values, both clocks wrap when they hit
 
 ## Units and resolution
 
-Frothy doesn't have a duration type. Durations are plain integers, and the word dictates the unit: `wait:`, `every`, `after`, and `debounce` all take milliseconds, while anything finer puts the unit right in its name (`pulse.duration-ns`, `trace.delta-ns`).
+Durations are plain integers rather than a separate type, and the word dictates the unit: `wait:`, `every`, `after`, and `debounce` all take milliseconds, while anything finer puts the unit right in its name (`pulse.duration-ns`, `trace.delta-ns`).
 
-1 millisecond is as fine as `wait:` goes. When you need sub-microsecond edge timing — reading an ultrasonic pulse, capturing an IR remote, or driving a tight serial protocol — use [Digital Signals](/reference/modules/signals/), which runs on dedicated peripheral hardware at 100-nanosecond steps.
+1 millisecond is as fine as `wait:` goes. When you need sub-microsecond edge timing (for an ultrasonic pulse or an IR remote, for instance), use [Digital Signals](/reference/modules/signals/), which runs on dedicated peripheral hardware in 100-nanosecond steps.
 
 ## Picking the right timing tool
 

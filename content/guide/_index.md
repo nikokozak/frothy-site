@@ -9,7 +9,7 @@ aliases:
 description: "The Frothy manual: language rules, image persistence, prompt recovery, hardware modules, toolchain, and libraries."
 ---
 
-The manual is laid out in one pass without repeating the same material across tutorials and guides. Read the language page once to get the whole model in your head, then jump to whichever hardware module or tool you need.
+If you are new to Frothy, read the language page once to see the whole model in one place, then jump to whichever hardware module or tool page you need.
 
 ## Core manual
 
@@ -17,7 +17,7 @@ The manual is laid out in one pass without repeating the same material across tu
 2. [The Frothy Language](/reference/language/): the complete syntax and runtime model on one page (integers, bitwise operators, words, live redefinition, control flow, events, records, cells, buffers, and files).
 3. [Image and Persistence](/reference/device/image-and-persistence/): built-in words vs. your saved program, atomic A/B `save`, `restore`, `dangerous.wipe`, `boot`, and why handles don't persist.
 4. [Prompt, Errors, and Recovery](/reference/device/interactive-profile/): error carets, notices vs. errors, `attempt`/`rescue`, Ctrl-C interrupts, and ESP32 safe boot.
-5. [How Frothy Is Different](/what-makes-frothy-different/): where Frothy makes sense, where it doesn't, and why the runtime works the way it does.
+5. [How Frothy Is Different](/what-makes-frothy-different/): where Frothy fits, where another tool is better, and why the runtime works the way it does.
 
 ## Hardware, tools, and extensions
 

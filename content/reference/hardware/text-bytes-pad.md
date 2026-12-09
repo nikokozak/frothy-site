@@ -17,7 +17,7 @@ Because Frothy runs without a garbage collector, strings and byte arrays split i
 | buffer | Values that get overwritten repeatedly | Fixed capacity reserved once at top level; survives `save` |
 | `PAD` | Building one small frame a byte at a time | Single shared 64-byte scratch area until you call `pad.reset:` |
 
-If you remember one rule, make it this: every new `Text` value sticks around until the next `save`, `clear`, or reboot. Never build fresh `Text` inside a long loop — use a **buffer** for changing strings, and `print:` / `print.value:` for logging numbers (neither allocates `Text`).
+The main thing to keep in mind is that every new `Text` value stays allocated until the next `save`, `clear`, or reboot. Don't build fresh `Text` inside a long loop; use a **buffer** for changing strings, and `print:` or `print.value:` for logging numbers (neither allocates `Text`).
 
 ## Packing an HTTP read into `Text`
 
@@ -85,7 +85,7 @@ text.equals?: greeting, "hello, Frothy"
 
 Up to 8 `Bytes` values (4,096 bytes total) can exist at the same instant. Every iteration of `repeat`, `while`, and `forever` frees the `Bytes` made during that iteration; event bodies and failed `attempt` blocks free theirs when they finish; and the prompt clears everything after each top-level form. That is why a loop polling `i2c.read:` or `http.get:` can run forever.
 
-Because each loop pass frees its `Bytes`, you can't smuggle a `Bytes` value out of a loop via `set` on an outer local — Frothy catches that and throws `not saved (13)`. Declare it fresh with `here` inside the loop body instead.
+Because each loop pass frees its `Bytes`, Frothy catches any attempt to store a `Bytes` value into an outer local with `set` and throws `not saved (13)`. Declare it fresh with `here` inside the loop body instead.
 
 You also can't store `Bytes` in top-level variables, `Cells`, or record fields. Consume them immediately, hold them in a `here` local for one word call, copy them into a buffer, or pack them into `Text`:
 
@@ -136,4 +136,4 @@ command is pad.pack:
 | [`pad.type`](/reference/words/#pad-type) | `nil` | Print PAD contents to the console |
 | [`pad.pack`](/reference/words/#pad-pack) | `Text` | Copy PAD contents into `Text` |
 
-`pad.emit-byte` throws `capacity exceeded (4)` if you pass 64 bytes, and `pad.pack` leaves the PAD untouched — call `pad.reset:` before building the next message so you don't accidentally append onto yesterday's bytes.
+`pad.emit-byte` throws `capacity exceeded (4)` if you pass 64 bytes, and `pad.pack` leaves the PAD untouched, so call `pad.reset:` before building the next message if you don't want to append onto the previous one.

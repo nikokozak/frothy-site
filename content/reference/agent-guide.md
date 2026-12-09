@@ -9,7 +9,7 @@ tags: [ai, agents, mcp, syntax, llms]
 guideTopic: true
 ---
 
-An AI model can read a running board's definitions and plot output, nudge integer variables, and propose replacement words — but it can't see an LED, hear a synth patch, or feel a motor stall. Frothy splits that job cleanly: the agent observes and proposes changes in RAM, and you judge the hardware and decide what gets kept or saved to flash.
+An AI model can inspect a running board's definitions and plot output or propose replacement words, but it can't see the hardware or hear what a circuit is doing. Because of that, Frothy keeps the agent working in RAM while you judge the physical board and decide what gets kept or saved to flash.
 
 This guide matches Frothy v0.1.24. For full details, see [The Frothy Language](/reference/language/) and the [Word Catalog](/reference/words/). Machine-readable indexes live at [/llms.txt](/llms.txt) and [/llms-full.txt](/llms-full.txt).
 
@@ -48,9 +48,9 @@ Copy the **MCP JSON** snippet from the **Agent** popover into your MCP client co
 
 ### Candidate A/B audition and flash protection
 
-Calling `frothy_propose_candidate` never executes code behind your back. The editor stages the proposed forms as **Candidate B** with a diff so you can flip between **A: Current** and **B: Candidate** in RAM while timers and **Plot** stay live. Click **Keep B** to commit the edit into your `.fr` file, or **Discard** to put Candidate A back in RAM.
+When an agent calls `frothy_propose_candidate`, the editor stages the proposed forms as **Candidate B** with a diff instead of running them immediately. You can flip between **A: Current** and **B: Candidate** in RAM while timers and **Plot** stay live, then click **Keep B** to write the edit into your `.fr` file or **Discard** to put Candidate A back.
 
-Every agent request is filtered in the browser before anything hits serial. The editor blocks `save`, `restore`, `wipe-user`, `dangerous.wipe`, `clear`, `install-library`, `install-user`, `apply`, `run`, `include`, and `source-form`. Only a human at the prompt writes to flash.
+Every agent request is filtered in the browser before anything reaches serial, blocking `save`, `restore`, `wipe-user`, `dangerous.wipe`, `clear`, `install-library`, `install-user`, `apply`, `run`, `include`, and `source-form` so flash writes stay manual.
 
 {{< diagram-agent-loop >}}
 
@@ -132,4 +132,4 @@ Labels are 1 to 48 bytes: start with a letter or `_`, followed by letters, digit
 | `busy (25)` | Pin or peripheral already open | Close the existing handle first |
 | `prompt only (26)` | Word called `save`, `restore`, or wipe | Issue the command bare at the prompt |
 
-ESP32 boards hold 256 user names (192 on RP2040). Pending code holds 4,178 bytes (1,114 on XIAO ESP32C3). Input lines cap at 511 bytes and 64 parse nodes. Full table in [Limits](/limits/).
+ESP32 boards hold 256 user names (192 on RP2040), pending code caps at 4,178 bytes (1,114 on XIAO ESP32C3), and input lines cap at 511 bytes and 64 parse nodes; the full table is on [Limits](/limits/).

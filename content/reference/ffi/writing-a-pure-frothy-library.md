@@ -5,7 +5,7 @@ description: "Package reusable Frothy words with lib.fr and an optional lib.toml
 tags: [libraries]
 ---
 
-A pure-Frothy library doesn't need any C or build scripts — just a directory with `lib.fr` and an optional `lib.toml`.
+A pure-Frothy library is a directory containing `lib.fr` and an optional `lib.toml`, with no C files or build scripts.
 
 `lib.toml`:
 
@@ -27,4 +27,4 @@ to servo.write with servo, angle [ pwm.write: servo, map: angle, 0, 180, 250, 12
 
 `boards` restricts which targets can compile against the library. If you skip `lib.toml` altogether, the library implicitly supports every board and takes its name from its folder name. If you do include `lib.toml`, its `name` has to match the folder name.
 
-Push the directory to GitHub and anyone can pin it by URL and commit SHA in their `frothy.toml`. [frothy-servo](https://github.com/nikokozak/frothy-servo) is a real working template to copy from.
+Once you push the directory to GitHub, anyone can pin it by URL and commit SHA in their `frothy.toml`. [frothy-servo](https://github.com/nikokozak/frothy-servo) is a real working template to copy from.

@@ -4,7 +4,7 @@ weight: 6
 description: "Build a small interactive calculator with top-level state, small words, and swappable operations."
 ---
 
-No breadboard needed here — this runs on any connected board or on the local host build. It's a quick way to get comfortable with Frothy's top-level variables, small words, and live redefinition without wiring getting in the way.
+This exercise runs on any connected board or on the local host build without external wiring, so you can focus on top-level variables, small words, and live redefinition.
 
 ## State
 
@@ -15,7 +15,7 @@ calc.current is 0
 calc.memory is 0
 ```
 
-Both are live right away, so you can inspect them at any point:
+Because both are live immediately, you can inspect them at any time:
 
 ```frothy
 see calc.current
@@ -24,7 +24,7 @@ see calc.memory
 
 ## Basic operations
 
-Write small words that update `calc.current`:
+Define small words that update `calc.current`:
 
 ```frothy
 to calc.enter with n [
@@ -44,7 +44,7 @@ to calc.mul with n [
 ]
 ```
 
-Try a short chain:
+Run a short sequence to verify them:
 
 ```frothy
 calc.enter: 10
@@ -53,11 +53,11 @@ calc.mul: 3
 calc.current
 ```
 
-You get `45`.
+That returns `45`.
 
 ## Guarding division
 
-Dividing by zero normally throws `bad value (3)` and drops back to the prompt. Here we check for zero explicitly so `calc.current` stays untouched:
+Dividing by zero normally throws `bad value (3)` and returns to the prompt, so checking for zero explicitly lets `calc.current` stay unchanged:
 
 ```frothy
 to calc.div with n [
@@ -70,15 +70,13 @@ to calc.div with n [
 ]
 ```
 
-Test both paths:
+If you test both cases, `calc.current` stays `5` after the zero division:
 
 ```frothy
 calc.enter: 10
 calc.div: 2
 calc.div: 0
 ```
-
-`calc.current` stays `5`.
 
 ## Memory
 
@@ -100,7 +98,7 @@ calc.clear is fn [
 ]
 ```
 
-Run through them:
+Running this sequence returns `42`:
 
 ```frothy
 calc.enter: 21
@@ -110,11 +108,9 @@ calc.clear:
 calc.recall:
 ```
 
-That gives back `42`.
-
 ## Swapping an operation live
 
-Words in Frothy are values too, and calls look up top-level names dynamically. You can bind a name like `calc.op` to one word, call it from another word, and rebind `calc.op` later without touching the caller:
+Because words are values and calls look up top-level names dynamically, you can bind a name like `calc.op` to one word, call it from `calc.apply`, and rebind `calc.op` later without touching `calc.apply`:
 
 ```frothy
 calc.op is calc.add
@@ -130,14 +126,14 @@ calc.op is calc.mul
 calc.apply: 4
 ```
 
-`calc.apply` doesn't need to be redefined when `calc.op` changes — it calls whatever `calc.op` currently points to. (Calls always name a top-level word; Frothy doesn't call a `Code` value stored in a parameter or local.)
+When `calc.op` changes, `calc.apply` immediately calls the new operation on the next invocation. Calls always name a top-level word, because Frothy does not dynamically invoke a `Code` value stored in a parameter or local.
 
 ## Save a checkpoint
 
-Once it behaves the way you want:
+Once the words behave the way you want, commit them with `save`:
 
 ```frothy
 save
 ```
 
-Now you can poke at new words or change `calc.div`, and `restore` will bring this version right back.
+After saving, if you experiment with new words or break `calc.div`, running `restore` brings this saved version back.

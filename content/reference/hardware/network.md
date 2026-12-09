@@ -74,7 +74,7 @@ SSIDs can be 1 to 32 bytes, and passwords up to 64 bytes (pass `""` for an open 
 
 Pass `""` as the password for an open AP, or 8–63 bytes for WPA2 (anything between 1 and 7 bytes fails with `bad value (3)`). Calling `wifi.host:` again reconfigures the AP; calling `wifi.connect:` later shuts down the AP and returns to station mode.
 
-`tcp.listen:` opens the board's single TCP listener on any port in `1..65535`. Calling `tcp.listen:` again on the same port hands back the existing handle; calling it on a different port fails with `busy (25)` until you close the first one. Poll `tcp.accept:` inside an `every` timer — it never blocks and returns `nil` when nobody is waiting:
+`tcp.listen:` opens the board's single TCP listener on any port in `1..65535`. Calling `tcp.listen:` again on the same port hands back the existing handle; calling it on a different port fails with `busy (25)` until you close the first one. You can poll `tcp.accept:` inside an `every` timer because it never blocks and returns `nil` when nobody is waiting:
 
 ```frothy
 wifi.host: "frothy", ""
@@ -105,7 +105,7 @@ body-length: "http://example.com/"
 http.post: "http://example.com/readings", "reading=42"
 ```
 
-If you fetch in a loop, store the latest response in a buffer instead of calling `text.pack:` every time — see [Keep the latest HTTP body in a buffer](/reference/modules/text-bytes-pad/#keep-the-latest-http-body-in-a-buffer). Wrap requests in `attempt ... rescue ...` whenever a flaky connection shouldn't stop your program.
+If you fetch in a loop, store the latest response in a buffer instead of calling `text.pack:` every time (see [Keep the latest HTTP body in a buffer](/reference/modules/text-bytes-pad/#keep-the-latest-http-body-in-a-buffer)). Wrap requests in `attempt ... rescue ...` whenever a flaky connection shouldn't stop your program.
 
 ## Raw TCP client
 
@@ -129,7 +129,7 @@ Outbound `tcp.open:` connections and inbound `tcp.accept:` clients share the sam
 
 ## Reconnecting in `boot`
 
-TCP sockets and listeners are volatile handles — close them or let `save` turn them into `nil`, and bring the link back up in `boot`. Your Wi-Fi SSID and password already live in NVS, so you don't need to hardcode them in your Frothy source:
+Because TCP sockets and listeners are volatile handles, close them or let `save` turn them into `nil`, and bring the link back up in `boot`. Your Wi-Fi SSID and password already live in NVS, so you don't need to hardcode them in your Frothy source:
 
 ```frothy
 socket is false

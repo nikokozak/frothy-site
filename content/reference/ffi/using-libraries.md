@@ -36,4 +36,4 @@ Fetched git checkouts are cached under `$FROTH_HOME/deps/<host>/<owner>/<repo>/<
 
 [frothy-servo](https://github.com/nikokozak/frothy-servo) is the simplest public example: four pure-Frothy words over PWM under an MIT license. Pin its URL and commit SHA in `[deps]` and build.
 
-That is the order worth following in general: pull in an existing library if one fits, write a pure-Frothy library when you want to share your own words, and drop down to C native words only when timing or an SDK driver genuinely demands C.
+In practice it helps to stay at the highest level that works: reuse an existing library when one fits, write a pure-Frothy library for your own reusable words, and only drop down to C when timing or an SDK driver requires it.

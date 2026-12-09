@@ -65,4 +65,4 @@ console.default:
 - Need to move the REPL itself onto external serial pins? Use `console.uart:` and `console.default:`.
 - Need your code to talk to a GPS, modem, or sensor while you stay on USB? Use [`uart.*`](/reference/modules/uart/).
 
-Don't open an auxiliary `uart.*` handle on the same port or pins as the active console. And double-check your wiring, voltage levels, and baud rate before running `console.uart:` — a typo won't crash the chip, it will just leave a healthy board talking into thin air on the wrong pins. Don't put `console.uart:` inside `boot` until you've tested the link live; if you do lock yourself out, reboot into ESP32 safe boot to get back to the default USB console.
+Don't open an auxiliary `uart.*` handle on the same port or pins as the active console. Double-check your wiring, voltage levels, and baud rate before running `console.uart:`, because a typo won't crash the chip and will simply leave a healthy board talking to the wrong pins. Don't put `console.uart:` inside `boot` until you've tested the link live; if you do lock yourself out, reboot into ESP32 safe boot to get back to the default USB console.

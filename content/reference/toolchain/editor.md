@@ -8,7 +8,7 @@ aliases:
 tags: [editor, plot, controls, agents, vs code]
 ---
 
-You never have to use a dedicated editor with Frothy — any text editor paired with `frothy send`, or any serial terminal at `115200 8N1`, talks to the exact same prompt. The browser editor and VS Code extension just make live tuning, plotting, and sending forms much faster.
+Any text editor paired with `frothy send`, or any serial terminal at `115200 8N1`, talks to the same prompt. The browser editor and VS Code extension are optional tools that make live tuning, plotting, and sending forms faster.
 
 ## Browser editor
 

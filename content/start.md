@@ -8,25 +8,24 @@ aliases:
 description: "Flash Frothy onto an ESP32 or RP2040 board, open a serial prompt, and redefine a running word in a few minutes."
 ---
 
-There are two ways to get a board running Frothy: straight from a desktop browser with nothing installed locally, or from a terminal with the `frothy` CLI. Both talk to the exact same USB serial prompt on the chip.
+You can get a board running Frothy either from a desktop browser with nothing installed locally or from a terminal using the `frothy` CLI. Both connect to the same USB serial prompt on the chip.
 
 ## What you need
 
-- One of the seven [supported boards](/boards/) and a USB cable that actually carries data (charge-only cables are the most common reason a board never shows up).
-- For the browser path: desktop Chrome, Edge, or Opera on macOS, Linux, or Windows. Safari and Firefox don't support Web Serial.
-- For the terminal path: macOS or Linux with Homebrew, or a local build from [Developer Setup](/reference/toolchain/development/).
+- One of the seven [supported boards](/boards/) and a USB data cable (charge-only cables are the most common reason a board never shows up as a serial port).
+- For the browser path: desktop Chrome, Edge, or Opera on macOS, Linux, or Windows, because Safari and Firefox do not support Web Serial.
+- For the terminal path: macOS or Linux with Homebrew, or a source build from [Developer Setup](/reference/toolchain/development/).
 
 ## 1. Flash the board
 
 ### From a browser
 
-1. Plug the board into USB.
-2. Open the [browser flasher](https://app.frothy.dev/flash).
-3. Pick your board and click **Flash Frothy**.
-4. Select the board in the browser's serial picker and wait for the reset.
-5. Click **Check Frothy** to make sure the prompt is answering.
+1. Plug the board into USB and open the [browser flasher](https://app.frothy.dev/flash).
+2. Pick your board and click **Flash Frothy**.
+3. Choose the board in the browser's serial picker and wait for it to reset.
+4. Click **Check Frothy** to confirm that the prompt responds.
 
-On an RP2040 board, the browser can't write flash over Web Serial directly: click **Download Frothy UF2** and drag the file onto the `RPI-RP2` drive instead. [Boards](/boards/#rp2040-boards) has the BOOTSEL button sequence if the drive doesn't appear on its own.
+Because the browser cannot write RP2040 flash over Web Serial directly, RP2040 boards use a UF2 file instead: click **Download Frothy UF2** and copy it onto the `RPI-RP2` drive. If the drive does not appear on its own, [Boards](/boards/#rp2040-boards) lists the BOOTSEL button sequence.
 
 ### From a terminal
 
@@ -38,31 +37,31 @@ frothy doctor
 frothy flash esp32_devkit_v1
 ```
 
-Swap `esp32_devkit_v1` for your board's identifier from [Boards](/boards/). If you have more than one serial device plugged in, pass `--port /dev/cu.usbserial-XXXX`.
+Replace `esp32_devkit_v1` with your board's identifier from [Boards](/boards/). If more than one serial device is attached, pass `--port /dev/cu.usbserial-XXXX`.
 
 ### If no serial port appears {#if-no-port-appears}
 
-- Try a different USB cable. Many thin cables only wire power.
-- Close any other browser tab, Arduino IDE window, or serial monitor holding the port.
-- The ESP32 DevKit V1 and NodeMCU ESP-32S sit behind a CP210x or CH340 USB-to-UART bridge, which on some machines needs the vendor driver installed first.
-- If an ESP32 refuses to enter download mode on its own, hold **BOOT**, tap **RESET** (or **EN**), release **BOOT**, and flash again.
+- Try another USB cable in case the one you have only wires power.
+- Close any other browser tab or serial monitor that might be holding the port.
+- The ESP32 DevKit V1 and NodeMCU ESP-32S use a CP210x or CH340 USB-to-UART chip, which on some machines requires a vendor serial driver before the port appears.
+- If an ESP32 refuses to enter download mode automatically, hold **BOOT**, tap **RESET** (or **EN**), release **BOOT**, and flash again.
 
 ## 2. Open the live prompt
 
-- **Browser:** Open the [browser editor](https://app.frothy.dev/editor), click **Connect**, and pick the board.
-- **Terminal:** Run `frothy connect`, or point any serial terminal at the port at `115200 8N1`.
+- **Browser:** Open the [browser editor](https://app.frothy.dev/editor), click **Connect**, and select the board.
+- **Terminal:** Run `frothy connect`, or open any serial terminal at `115200 8N1`.
 
-Try a line of math to make sure the link is alive:
+Send a quick expression to confirm the connection works:
 
 ```frothy
 2 + 3
 ```
 
-You should get back `5` and `ok`.
+The board should reply with `5` and `ok`.
 
 ## 3. Start something running, then change it live
 
-Send these four lines. In the browser editor, click **Run File**, or step through line by line with **Run Line** (`Cmd/Ctrl+Enter`). In a terminal, hit Enter after each line.
+Send these four lines. In the browser editor you can click **Run File** or step through with **Run Line** (`Cmd/Ctrl+Enter`); in a terminal, press Enter after each line.
 
 ```frothy
 rate is 400
@@ -71,9 +70,9 @@ blink.start is fn [ every rate [ tick: ] ]
 blink.start:
 ```
 
-If your board doesn't have an onboard LED (`$led_builtin` is `nil` on NodeMCU ESP-32S and XIAO ESP32C3), replace `led.toggle:` with `print.value: "ms", millis:`.
+If your board has no onboard LED (`$led_builtin` is `nil` on NodeMCU ESP-32S and XIAO ESP32C3), use `print.value: "ms", millis:` in place of `led.toggle:`.
 
-The timer is now firing every 400 ms while the prompt sits open and waiting. Without stopping anything, redefine `tick`:
+The timer now fires every 400 ms while the prompt stays open. While it is still running, send a new `tick` definition:
 
 ```frothy
 tick is fn [
@@ -82,11 +81,11 @@ tick is fn [
 ]
 ```
 
-The board doesn't reset, and the timer doesn't drop a beat. Calls look up names dynamically instead of baking in fixed addresses, so the running timer picks up the new `tick` body on its very next pass.
+Because calls look up names dynamically instead of using fixed addresses, the active timer picks up the new `tick` body on its next pass without resetting the board.
 
 ## 4. Inspect, tune, and save
 
-You can ask a running board what it currently holds:
+You can query a running board at any time:
 
 ```frothy
 words
@@ -94,35 +93,35 @@ see tick
 status
 ```
 
-Notice that `see tick` prints `to tick [ ... ]` even though you typed `tick is fn [ ... ]`. Both forms produce the exact same definition: `name is fn [ ... ]` makes it obvious that a word is just a `Code` value stored under a name (the same `is` binding as `rate is 400`), while `to name with a, b [ ... ]` reads more cleanly once a word takes parameters.
+Notice that `see tick` prints `to tick [ ... ]` even though you typed `tick is fn [ ... ]`. Both forms produce the exact same definition: `name is fn [ ... ]` shows directly that a word is a `Code` value stored under a name (just like `rate is 400`), while `to name with a, b [ ... ]` reads more cleanly when a word takes parameters.
 
-When you want to tweak a number live:
+To adjust a value live while code is running:
 
-- **In the browser editor:** Click **Tune** on `rate is 400` to put a slider in **Controls** that updates the variable in RAM as you drag it. Open **Plot** next to **Output** to graph the `print.value:` stream.
-- **In a terminal:** Send `set rate to 150` (note that `every rate` reads `rate` when the timer is registered, so call `blink.start:` again after changing it, or cancel the old period first).
+- **In the browser editor:** Click **Tune** on `rate is 400` to add a slider in **Controls** that updates the variable in RAM as you move it, or open **Plot** beside **Output** to graph `print.value:` lines.
+- **In a terminal:** Send `set rate to 150`. Because `every rate` reads `rate` when the timer is registered, re-run `blink.start:` (and cancel the old period with `cancel every 400`) if you want to change the active interval.
 
-To keep your code across power cycles, put startup work in a word named `boot` and run `save`:
+If you want the board to keep your definitions across power cycles, put startup work in a word named `boot` and run `save`:
 
 ```frothy
 boot is fn [ blink.start: ]
 save
 ```
 
-`save` writes your definitions atomically to flash without rebooting the chip. Only the prompt can run `save`, `restore`, and `dangerous.wipe` — running code can't overwrite the program it is executing out of.
+Running `save` writes your definitions atomically to flash without rebooting the chip. Because saving replaces the running program image, `save`, `restore`, and `dangerous.wipe` only work directly at the prompt and fail inside a word or event.
 
 ## Working with `.fr` files and VS Code
 
-Once a program gets longer than a handful of lines, put it in a `.fr` file and send it from the terminal:
+Once a program grows past a few lines, put it in a `.fr` file and send it from the terminal:
 
 ```sh
 frothy send main.fr
 ```
 
-If you work in VS Code, install the **Frothy** extension (publisher `NikolaiKozak`) for syntax highlighting, Run Form, Run File, and live word browsing. It talks to the board through the `frothy` CLI you already installed.
+If you use VS Code, install the **Frothy** extension (publisher `NikolaiKozak`) for syntax highlighting, Run Form, Run File, and live word browsing. It uses the `frothy` CLI you already installed.
 
 ## Where to go next
 
 - [The Frothy Language](/reference/language/) covers the whole language on one page.
-- [Live Tuning and AI Candidate Audition](/tutorials/live-tuning-and-agent-audition/) walks through live sliders, plotting, and pairing a local AI agent with A/B audition in RAM.
+- [Live Tuning and AI Candidate Audition](/tutorials/live-tuning-and-agent-audition/) walks through live sliders, plotting, and pairing a local AI agent with Candidate B in RAM.
 - [Word Catalog](/reference/words/) lists every built-in and hardware word.
 - [Agent and MCP Guide](/agent-guide/) covers connecting local AI models to a running board.

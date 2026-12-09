@@ -51,7 +51,7 @@ cell index 9 is past the end (length 2)
 >
 ```
 
-A **notice** is different from an error: the form actually finished (it ends with `ok`), but the board has something worth flagging — for instance, `save` writing an open hardware handle as `nil` (`notice: saved; handle values stored as nil (100)`), or typing `led.on` without its colon (`notice: word not called (102)`). See [Error and Notice Codes](/errors/) for every status code (`0`–`27`) and notice (`100`+).
+A **notice** is different from an error: the form actually finished (it ends with `ok`), but the board has something to flag, such as `save` writing an open hardware handle as `nil` (`notice: saved; handle values stored as nil (100)`), or typing `led.on` without its colon (`notice: word not called (102)`). See [Error and Notice Codes](/errors/) for every status code (`0`–`27`) and notice (`100`+).
 
 Inside your own words, wrap risky calls in `attempt [ ... ] rescue [ ... ]` to catch runtime errors. Ctrl-C interrupts (`error: interrupted (10)`) always break through and can't be caught.
 
@@ -79,4 +79,4 @@ When a board misbehaves, work down this list before reaching for a wipe:
 
 ## Tool sessions
 
-Editor tooling talks to the exact same serial prompt as a person — there is no hidden binary control channel. `frothy session --records` wraps the prompt and writes one NDJSON record per send, reply, notice, refused form, or interrupt. The VS Code extension simply spawns one `frothy session --records` process and lets it own the serial port.
+Editor tooling talks to the same serial prompt as a person rather than a separate binary control channel. `frothy session --records` wraps the prompt and writes one NDJSON record per send, reply, notice, refused form, or interrupt, and the VS Code extension spawns a single `frothy session --records` process to own the serial port.

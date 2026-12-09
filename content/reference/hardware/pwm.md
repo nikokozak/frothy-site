@@ -48,10 +48,10 @@ Duty always runs from `0` (0%) to `10000` (100.00%), regardless of the underlyin
 
 ## Which pins can run PWM
 
-Any output-capable GPIO can carry PWM — the chip routes its PWM peripheral through the GPIO matrix, so there isn't a tiny fixed list of "PWM pins" like on an old AVR. Still, two hardware rules apply everywhere:
+Any output-capable GPIO can carry PWM because the chip routes its PWM peripheral through the GPIO matrix rather than limiting you to a fixed set of pins. Still, two hardware rules apply everywhere:
 
 - **Input-only pins won't work.** Pins without an output driver reject `pwm.open:`. On a classic ESP32 DevKit V1, that means GPIO 34, 35, 36, and 39.
-- **Never drive the module's SPI flash pins.** On classic ESP32 modules, GPIO 6–11 are wired straight to the onboard flash chip. They look output-capable to the peripheral, so `pwm.open:` accepts them — and driving them immediately clobbers the firmware's own flash bus and crashes the board. Check your board pinout before picking a pin.
+- **Never drive the module's SPI flash pins.** On classic ESP32 modules, GPIO 6–11 are wired straight to the onboard flash chip. They look output-capable to the peripheral, so `pwm.open:` accepts them, and driving them immediately clobbers the firmware's own flash bus and crashes the board. Check your board pinout before picking a pin.
 
 Once a pin holds an open PWM channel, calling `pwm.open:` on it with a *different* frequency fails with `busy (25)`, and calling `gpio.write:` or `gpio.mode:` on it also fails with `busy (25)` so a stray digital write can't silently detach the PWM timer. Calling `pwm.open:` with the exact same pin and frequency returns the existing handle. Current boards allow up to 4 open PWM channels at once; close one before opening a fifth.
 

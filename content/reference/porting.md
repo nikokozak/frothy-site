@@ -8,9 +8,9 @@ tags: [porting, platform, target, board]
 guideTopic: true
 ---
 
-Everything in Frothy's kernel — reader, parser, compiler, VM, persistence engine, and event dispatcher — is plain portable C with zero chip-specific includes. All hardware glue sits behind **one header: `src/platform.h`**. Bringing Frothy to another MCU (STM32, nRF, RP2350, whatever you have on the bench) means implementing that header against your chip's SDK without touching `src/`.
+Everything in Frothy's kernel (reader, parser, compiler, VM, persistence engine, and event dispatcher) is plain portable C with no chip-specific includes. All hardware glue sits behind **one header: `src/platform.h`**. Bringing Frothy to another MCU (STM32, nRF, RP2350, whatever you have on the bench) means implementing that header against your chip's SDK without touching `src/`.
 
-Read `src/platform.h` alongside this page as the real spec, and keep `targets/host/platform.c` open next to it — the host port implements the entire seam in a single readable file.
+Read `src/platform.h` alongside this page as the real spec, and keep `targets/host/platform.c` open next to it because the host port implements the entire seam in a single readable file.
 
 ## The four pieces of a port
 
@@ -26,7 +26,7 @@ Only the first row is real C porting work; the other three are small declaration
 The build picks a target from `TARGET` (defaulting to the board's setting) and includes `targets/$(TARGET)/target.mk`, which appends your `platform.c` to `TARGET_SOURCES`. A missing `target.mk` fails the build immediately.
 
 ```make
-# targets/host/target.mk — the whole file
+# targets/host/target.mk
 TARGET_CC ?= cc
 TARGET_SOURCES += targets/common/target_defs.c targets/host/platform.c
 ```
@@ -79,7 +79,7 @@ Power loss mid-save must never corrupt the previous working image. Write the ful
 - `fr_platform_persist_read(bytes, cap, &out_length, image_index)`: copying variant when the caller wants its own buffer.
 - `fr_platform_persist_clear()`: erase all committed snapshots.
 
-The kernel stamps the profile hash into the envelope and rejects mismatched images itself — your target just needs to return the exact bytes untouched (no padding or reordering).
+The kernel stamps the profile hash into the envelope and rejects mismatched images itself, so your target just needs to return the exact bytes untouched (no padding or reordering).
 
 **Zero-copy flash mounts:** If your `mount` returns a pointer directly into flash, implement these two predicates accurately so the kernel knows what it can execute in place vs. what it has to copy:
 
@@ -118,8 +118,6 @@ As a concrete order of operations:
 2. Implement `targets/stm32/platform.c` against `src/platform.h`: hook timing to SysTick, GPIO/ADC to the HAL, return `0` from heap queries, and return `FR_ERR_UNSUPPORTED` from events and persistence for now.
 3. Copy `profiles/host_normal.h` to `profiles/stm32_plain.h` and tune table sizes for your SRAM.
 4. Add `boards/nucleo_f4/` with `board.h`, `board_defs.c` (`$led_builtin`), `board.json` (selecting `stm32` + `stm32_plain`), and `board.mk`.
-5. Build, flash, and connect over UART — `gpio.write: $led_builtin, 1` should light the LED right away.
+5. Build, flash, and connect over UART; `gpio.write: $led_builtin, 1` should light the LED right away.
 6. Wire up the ISR candidate queue and `fr_platform_event_drain` for `every`, `after`, and pin edges (plus `poll_interrupt` for Ctrl-C).
 7. Implement the flash streaming and mount hooks last so `save` and `restore` persist across power cycles.
-
-Every step gives you a running board you can test interactively on the bench before writing the next layer.

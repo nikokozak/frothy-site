@@ -8,7 +8,7 @@ tags: [arduino, translation, beginners]
 guideTopic: true
 ---
 
-If you're used to Arduino, the syntax jump to Frothy is small. The real shift is workflow: there's no Arduino IDE, no `setup()`, no `loop()`, and no waiting for a compiler and uploader every time you want to tweak a threshold or invert a pin.
+If you're used to Arduino, the syntax jump to Frothy is small. The main shift is workflow: instead of editing `setup()` and `loop()` in an IDE and waiting on a compile-and-upload cycle every time you want to tweak a threshold or invert a pin, you send definitions straight to the running chip.
 
 You flash Frothy onto your ESP32 or RP2040 board once using the [browser flasher](https://app.frothy.dev/flash). After that, you open the [browser editor](https://app.frothy.dev/editor) (or `frothy connect` in a terminal) and send definitions straight to the running chip over USB.
 
@@ -21,7 +21,7 @@ Official Frothy firmware covers seven boards:
 - Seeed Studio XIAO RP2040
 - Arduino Nano RP2040 Connect
 
-Boards built around AVR, Renesas, or SAMD chips — Arduino UNO, UNO R4, Nano, Nano Every, Nano 33 IoT, Nano R4 — aren't supported. The Arduino Nano ESP32 has an ESP32-S3 chip, though it doesn't have an official firmware build yet. See [Boards](/boards/) for USB details and pin constants.
+Boards built around AVR, Renesas, or SAMD chips (Arduino UNO, UNO R4, Nano, Nano Every, Nano 33 IoT, Nano R4) aren't supported. The Arduino Nano ESP32 has an ESP32-S3 chip, though it doesn't have an official firmware build yet. See [Boards](/boards/) for USB details and pin constants.
 
 All seven boards run 3.3 V logic. Don't put 5 V into any pin.
 
@@ -50,7 +50,7 @@ blink.start is fn [ every 500 [ tick: ] ]
 blink.start:
 ```
 
-Send those lines (**Run Line** in the editor, or Enter at a prompt) and the LED starts blinking while you still have full control of the board. Redefine `tick` while it's running and the next 500 ms tick immediately switches behavior — no compile, no upload, no reset:
+When you send those lines (**Run Line** in the editor, or Enter at a prompt), the LED starts blinking while the prompt stays responsive. If you redefine `tick` while it's running, the next 500 ms tick picks up the new version immediately without recompiling or resetting the board:
 
 ```frothy
 tick is fn [ led.on: ]
@@ -93,7 +93,7 @@ One thing that catches Arduino users off guard with PWM: `pwm.open:` returns a `
 
 ## Integers and serial plotting
 
-Frothy has no floating-point numbers (`3.14` is a syntax error). Scale values into integers — millivolts, tenths of a degree, `0..10000` duty counts.
+Frothy only has integers (`3.14` is a syntax error), so scale readings into integer units like millivolts or tenths of a degree.
 
 For printing readings inside a loop, `print:` and `print.value:` write straight to serial without allocating any `Text` objects, so they never fill up the object table. `print.value:` emits `label:value\n` (like `light:512`), which the browser editor's **Plot** panel graphs automatically:
 
@@ -106,4 +106,4 @@ repeat 20 [
 
 ## What doesn't carry over
 
-Arduino's biggest strength is its massive ecosystem of C++ sensor and display libraries. Almost none of those exist in Frothy. Frothy ships built-in support for GPIO, ADC, PWM, I2C, UART, digital pulse/trace signals, Wi-Fi/HTTP/TCP, and BLE — check [Hardware Modules](/reference/modules/) before picking a complex breakout board, or see [Libraries and Native C Words](/reference/ffi/) if you want to wrap a C driver yourself.
+Arduino's biggest strength is its C++ ecosystem of sensor and display libraries, and almost none of those exist in Frothy. Frothy ships built-in support for GPIO, ADC, PWM, I2C, UART, digital pulse and trace signals, Wi-Fi/HTTP/TCP, and BLE, so check [Hardware Modules](/reference/modules/) before picking a complex breakout board, or see [Libraries and Native C Words](/reference/ffi/) if you want to wrap a C driver yourself.

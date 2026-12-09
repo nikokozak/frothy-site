@@ -10,7 +10,7 @@ aliases:
 tags: [save, restore, boot]
 ---
 
-Frothy splits everything on the board into two halves: the built-in words baked into firmware (the **base image**, rebuilt fresh on every boot) and the definitions you add on top (your **overlay** — the label you see in `see` output). Only your definitions get written to flash.
+Frothy splits everything on the board into two halves: the built-in words baked into firmware (the **base image**, rebuilt fresh on every boot) and the definitions you add on top (which `see` labels as your **overlay**). Only your definitions get written to flash.
 
 ## Built-in words and your definitions
 
@@ -37,7 +37,7 @@ The first and third `see blink` show the built-in definition; the middle one sho
 
 ## Saving to flash (`save`)
 
-`save` snapshots only your definitions — top-level words, variables, `Text`, `Cells`, records, buffers, and active event registrations. It writes atomically to A/B flash storage, so losing power halfway through leaves the previous saved copy intact.
+`save` snapshots only your definitions (top-level words, variables, `Text`, `Cells`, records, buffers, and active event registrations) and writes atomically to A/B flash storage, so if power drops halfway through, the previous saved copy stays intact.
 
 ```frothy
 record Cursor [ x, y ]
@@ -55,7 +55,7 @@ If the snapshot exceeds flash capacity or storage I/O fails, `save` prints an `e
 
 ### Live handles and `save`
 
-A `Handle` is a live connection to a peripheral — an open PWM channel, I2C bus, UART, or TCP socket. Flash can't carry that across a reboot because the hardware resets anyway and the old handle won't mean anything. Rather than blocking your save every time you're experimenting with a live channel, `save` writes those variables as `nil` in flash and tells you which ones:
+A `Handle` represents a live peripheral connection, such as an open PWM channel, I2C bus, UART, or TCP socket. Because the hardware resets on reboot and an old handle would point at nothing, flash can't carry handles across a power cycle. Rather than blocking `save` while you're experimenting with an open channel, Frothy writes those variables as `nil` in flash and prints which ones changed:
 
 ```text
 > save
@@ -65,7 +65,7 @@ ok
 >
 ```
 
-Your running session stays completely untouched: `led` still holds its open PWM handle, the LED stays lit, and you can keep working. Only the copy written to flash has `nil` there. Reopen the channel in `boot` so power-cycling brings it back:
+Your running session stays untouched (`led` still holds its open PWM handle and the LED stays lit) because only the copy written to flash has `nil`. If you want power-cycling to bring the channel back, reopen it in `boot`:
 
 ```frothy
 led is pwm.open: $led_builtin, 1000
@@ -89,7 +89,7 @@ ok
 
 Your live session and your previous saved program both stay intact. Close the resource, set the variable to `nil` (or another durable value), and run `save` again.
 
-All of this only applies to a bare `save` (or `save:`) typed at the prompt. Calling `save:` inside another word, event body, or expression refuses immediately with `error: prompt only (26)`. Saving replaces the image that running code executes out of, so it isn't allowed mid-execution — the same goes for `restore` and `dangerous.wipe`. That error is catchable with `attempt`/`rescue`; see [code 26](/errors/#code-26).
+All of this only applies to a bare `save` (or `save:`) typed at the prompt. Calling `save:` inside another word, event body, or expression refuses immediately with `error: prompt only (26)`. Because saving replaces the image that running code executes out of, it isn't allowed mid-execution, and the same applies to `restore` and `dangerous.wipe` (the error is catchable with `attempt`/`rescue`; see [code 26](/errors/#code-26)).
 
 ### Buffers and `save` {#buffers-and-save}
 
@@ -148,11 +148,11 @@ The normal recovery sequence once you break in:
 ```text
 1. Connect over serial and reset the board.
 2. Hit Ctrl-C or BOOT during the 600 ms window (on RP2040, hit Ctrl-C while boot runs).
-3. Run `restore`, then `see boot` to inspect what went wrong.
-4. Redefine `boot` and run `save` — or run `dangerous.wipe` to start fresh.
+3. Run restore, then see boot to inspect what went wrong.
+4. Redefine boot and run save, or run dangerous.wipe to start fresh.
 ```
 
-Watch out for one trap in safe boot: because the board skipped loading your saved program, your live definitions are empty. Running `save` right away would overwrite flash with an empty program. Run `restore` first if you want to keep the rest of your saved words.
+Watch out for one trap in safe boot: because the board skipped loading your saved program, your live definitions are empty, so if you run `save` right away you will overwrite flash with an empty program. Run `restore` first if you want to keep the rest of your saved words.
 
 ## An image from another release {#an-image-from-another-release}
 
@@ -168,14 +168,14 @@ Note that the browser flasher performs a full chip erase on ESP32 boards (starti
 
 Frothy v0.1.24 updates the bytecode format to version 3 (for checked bitwise operators) and changes every board's `profile_hash`. There is no automatic migration, so upgrade in this order:
 
-1. Back up your source first — your editor project or local `.fr` files. (`see` reconstructs individual words, not full state or project files.)
+1. Back up your editor project or local `.fr` files first (`see` reconstructs individual words, not full state or project files).
 2. Flash v0.1.24.
 3. Reinstall any libraries (`frothy install`).
 4. Send your `.fr` source again.
 5. Re-initialize any saved state your program relies on (cell contents, record values, and `wifi.save` credentials if you used the browser flasher).
 6. Run `save`.
 
-If you flashed v0.1.24 via `frothy flash` or UF2 and forgot to save your source first, **do not run `save` or wipe** — the old image is still sitting in flash, and flashing the previous firmware version back will read it again.
+If you flashed v0.1.24 via `frothy flash` or UF2 and forgot to back up your source first, **do not run `save` or wipe**, because the old image is still sitting in flash and flashing the previous firmware version back will read it again.
 
 ## Why saved images stay pointer-safe
 
@@ -187,7 +187,7 @@ The binary layout of snapshots is an internal detail and can change between pre-
 - Native handles and live execution stacks never serialize; handle slots become `nil`.
 - Incompatible snapshots are rejected outright instead of half-loaded.
 
-That is why saved code can call `gpio.write` after a reboot without storing a C function pointer — when the overlay loads, it resolves `gpio.write` against the fresh base image built at boot.
+That is why saved code can call `gpio.write` after a reboot without storing a C function pointer: when your saved definitions load, they resolve `gpio.write` against the fresh base image built at boot.
 
 ## Persist the recipe, not the handle {#persist-the-recipe-not-the-handle}
 
@@ -205,4 +205,4 @@ boot is fn [
 ]
 ```
 
-Run `init-hw:` interactively to test your wiring, then run `save` at the prompt. Don't put `save`, `restore`, or `dangerous.wipe` inside a word — they'll fail with `error: prompt only (26)`.
+You can run `init-hw:` interactively to test your wiring and then run `save` at the prompt. Don't put `save`, `restore`, or `dangerous.wipe` inside a word, because they fail with `error: prompt only (26)`.

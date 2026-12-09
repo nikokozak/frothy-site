@@ -11,7 +11,7 @@ advanced: true
 tags: [libraries, native, c]
 ---
 
-When a driver needs DMA, tight hardware timing, or an Espressif/Pico SDK API that Frothy doesn't expose directly, write it in C and register it as a native word inside a library. From Frothy code, calling a native word looks identical to calling any other word — there is no special FFI syntax.
+When a driver needs DMA, tight hardware timing, or an Espressif/Pico SDK API that Frothy doesn't expose directly, write it in C and register it as a native word inside a library. From Frothy code, calling a native word looks identical to calling any other word, with no separate FFI syntax.
 
 Add `[extension]` for your `.c` files and one `[[natives]]` entry per exposed word in `lib.toml`:
 
@@ -73,7 +73,7 @@ Values crossing into or out of C can be `Int`, `Bool`, `Nil`, and (where support
 
 A `Handle` is a tagged index into the runtime's handle table (storing a resource kind, generation counter, and platform slot index). Never hand Frothy a raw C pointer or invent your own integer resource ID. Handle kinds and their close hooks live in core/platform code, so a manifest-only library can't invent a brand-new `Handle` kind without matching core and platform support.
 
-`Bytes` and `Handle` values are volatile: pack `Bytes` into `Text` if it needs to survive, and remember that `save` stores open handle slots as `nil` (with notice 100) so `boot` has to reopen hardware after a reset. Neither belongs in `Cells` or record fields. Also, never invoke persistence entry points from a native while Frothy code is executing — they reject mid-execution calls with [`prompt only (26)`](/errors/#code-26) because saving replaces the image the caller is currently running out of.
+`Bytes` and `Handle` values are volatile: pack `Bytes` into `Text` if it needs to survive, and remember that `save` stores open handle slots as `nil` (with notice 100) so `boot` has to reopen hardware after a reset. Neither belongs in `Cells` or record fields. Never invoke persistence entry points from a native while Frothy code is running: saving replaces the image the caller is currently executing out of, so those entry points reject mid-execution calls with [`prompt only (26)`](/errors/#code-26).
 
 For the standard reopen-on-boot pattern, see [Persist the recipe, not the handle](/reference/device/image-and-persistence/#persist-the-recipe-not-the-handle).
 

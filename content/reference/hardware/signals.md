@@ -7,7 +7,7 @@ icon: activity
 tags: [trace, pulse, timing, gpio]
 ---
 
-When millisecond timers and cooperative events are too coarse — debugging an I2C burst, decoding an IR remote, timing an ultrasonic echo, or banging out a strict one-wire waveform — reach for `trace.*` and `pulse.*`. Both run on dedicated ESP32 hardware with 100-nanosecond timing steps and live handles.
+When millisecond timers and cooperative events are too coarse (such as decoding an IR remote, timing an ultrasonic echo, or sending a strict one-wire waveform), use `trace.*` and `pulse.*`. Both run on dedicated ESP32 hardware with 100-nanosecond timing steps and live handles.
 
 (Availability: `pulse.*` runs on ESP32 boards; `trace.*` runs on ESP32 boards except the XIAO ESP32C3. Neither is available on RP2040 yet.)
 
@@ -58,7 +58,7 @@ when trace.complete?: capture [
 ]
 ```
 
-Edge `0`'s delta is measured from `trace.arm:`; every later delta is measured from the previous edge. If `trace.wait:` times out, it returns `false` without throwing away whatever edges already arrived — call `trace.stop:` to finalize the capture and read those partial results.
+Edge `0`'s delta is measured from `trace.arm:`; every later delta is measured from the previous edge. If `trace.wait:` times out, it returns `false` without throwing away whatever edges already arrived, so you can call `trace.stop:` to finalize the capture and read those partial results.
 
 ## Playing a waveform (`pulse.*`)
 
@@ -93,4 +93,4 @@ Only one pulse output can be open at a time. Both the idle level and each segmen
 
 A waveform holds up to 256 spans and up to 1 second total. `pulse.play:` transmits once and is interruptible with Ctrl-C; wrap it in a loop if you want to repeat it. For continuous periodic square waves, use [PWM](/reference/modules/pwm/); for buttons and slow switches, use [Events](/reference/modules/events/).
 
-Both `trace` and `pulse` handles are live hardware resources — close them or reopen them in `boot` before calling `save`.
+Because `trace` and `pulse` handles are live hardware resources, close them or reopen them in `boot` before calling `save`.

@@ -90,7 +90,7 @@ config is i2c.read-reg16: bus, 0x48, 0x01
 
 ## Reopening after reboot
 
-I2C handles don't survive power loss — `save` writes open handle variables as `nil` (with notice 100) so flash never carries a dead handle. Initialize `bus` to `nil` or `false` and open the bus inside `boot`:
+Because I2C handles don't survive power loss, `save` writes open handle variables as `nil` (with notice 100) so flash never carries a dead handle. Initialize `bus` to `nil` or `false` and open the bus inside `boot`:
 
 ```frothy
 bus is false

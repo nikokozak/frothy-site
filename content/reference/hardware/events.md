@@ -83,7 +83,7 @@ Calling a separate top-level word like `count-press:` inside the event body also
 
 ## How handlers run and `! ` output
 
-Interrupts and hardware timers only record a trigger — they never run Frothy code directly inside an interrupt handler. Frothy drains that queue and runs your handlers cooperatively between statements, between loop iterations, and on word returns. Handlers never preempt one another. That also means a long blocking call (like a big `wait:` or a slow network request) delays queued events until it finishes.
+Interrupts and hardware timers only record a trigger rather than running Frothy code directly inside an interrupt handler. Frothy drains that queue cooperatively between statements, loop iterations, and word returns so handlers never preempt one another, which also means a long blocking call (like a big `wait:` or a slow network request) delays queued events until it finishes.
 
 Anything an event prints shows up asynchronously prefixed with `! ` so you (and host tools) can tell it apart from foreground prompt output:
 
@@ -111,7 +111,7 @@ watch-wifi-up:
 wifi.connect:
 ```
 
-The very first successful connection does not fire `wifi.reconnected` — these two events track drops and recoveries *after* the board already got an IP address. See [Wi-Fi, HTTP & TCP](/reference/modules/wifi/) for reconnection behavior.
+The first successful connection does not fire `wifi.reconnected`, because these two events track drops and recoveries *after* the board has already received an IP address. See [Wi-Fi, HTTP & TCP](/reference/modules/wifi/) for reconnection behavior.
 
 ## RP2040 caveats
 

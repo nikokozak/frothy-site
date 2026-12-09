@@ -47,7 +47,7 @@ Official board identifiers:
 frothy connect
 ```
 
-One hardware caveat to watch out for: `frothy connect` pushes pasted text straight onto the wire without waiting for the prompt between lines. The USB Serial/JTAG boards (`seeed_xiao_esp32c3`, `seeed_xiao_esp32c6`, `seeed_xiao_esp32s3`) have no hardware flow control, so pasting a big block into `frothy connect` can quietly drop bytes or whole lines. Use `frothy send` for files — it waits for the board's prompt after every form.
+One hardware caveat to watch out for: `frothy connect` pushes pasted text straight onto the wire without waiting for the prompt between lines. The USB Serial/JTAG boards (`seeed_xiao_esp32c3`, `seeed_xiao_esp32c6`, `seeed_xiao_esp32s3`) have no hardware flow control, so pasting a big block into `frothy connect` can quietly drop bytes or whole lines. Use `frothy send` for files because it waits for the board's prompt after every form.
 
 **`frothy session`** opens the session transport. Pass `--records` to get the NDJSON stream that editor integrations (like the VS Code extension) use:
 
@@ -96,7 +96,7 @@ frothy install --port /dev/cu.usbserial-0001
 
 If a form produces a notice (like `notice: not saved (13)`), `frothy install` prints the notice and its detail lines to stderr without an `error:` prefix and keeps installing, still exiting `0` unless a real device or transport error occurs.
 
-Updating an installed library while user code already sits on the board keeps existing library names wired up, so already-saved user words keep pointing at the updated library definitions. If the new library dropped a word that user code still calls, that call raises `wrong type (2)`, and the board keeps the old name reserved until no saved code references it. After changing a library, re-send your program and run `save`. (If you ever enter library mode by hand with `install-library`, remember every definition saves immediately — send `install-user` when you're done.)
+Updating an installed library while user code already sits on the board keeps existing library names wired up, so already-saved user words keep pointing at the updated library definitions. If the new library dropped a word that user code still calls, that call raises `wrong type (2)`, and the board keeps the old name reserved until no saved code references it. After changing a library, re-send your program and run `save`. (If you ever enter library mode by hand with `install-library`, every definition saves immediately, so send `install-user` when you're done.)
 
 ## Recovery commands
 

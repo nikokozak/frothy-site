@@ -203,8 +203,8 @@ If the body succeeds, its value is the result and the rescue never runs. If
 it fails, the value stack is restored to the start of the attempt, the
 rescue block runs, and its value is the result. Inside the rescue,
 `error.name` and `error.code` describe the caught error. Errors raised by
-called words are catchable in the caller; parse errors happen before
-execution and an interrupt is never catchable — Ctrl-C always wins.
+called words are catchable in the caller, whereas parse errors happen before
+execution and Ctrl-C interrupts are never catchable.
 
 **Example**
 
@@ -287,7 +287,7 @@ Deeper: [Events module](/reference/modules/events/).
 Registers a repeating timer event from inside a definition.
 
 The body runs cooperatively between steps, so it interleaves with foreground
-work instead of preempting it — and waits while a blocking call such as `wait`
+work instead of preempting it and waits while a blocking call such as `wait`
 is in progress. Output from an event body arrives as asynchronous `! ` lines at
 the prompt. Each word definition can hold one event body: give each
 registration its own small word. Cancel with `cancel every <same millis>`.
@@ -451,8 +451,8 @@ hardware inside `boot`.
 
 A variable holding an open peripheral handle is written as `nil` in flash
 (with notice 100) while your live session keeps its handle open and running.
-Inside a word or larger form, `save:` refuses with `prompt only (26)` — see
-[Image and Persistence](/reference/device/image-and-persistence/).
+Inside a word or larger form, `save:` refuses with `prompt only (26)` (see
+[Image and Persistence](/reference/device/image-and-persistence/)).
 
 **Example**
 
@@ -509,7 +509,7 @@ words
 Reconstructs the source of a word or describes a variable's value. After `save` and
 a reboot or `restore`, `see` still recovers parameter names, but comments,
 formatting, and local names don't live in flash (locals show up as `local0`,
-`local1`, and `and`/`or` print as nested `if` forms) — keep your `.fr` files as
+`local1`, and `and`/`or` print as nested `if` forms), so keep your `.fr` files as
 your real backup.
 
 **Example**
@@ -673,8 +673,8 @@ wipe-user
 
 Lists the command names you can type at the prompt, including itself.
 
-`words` lists the words in the image. The commands are not words: they are
-names the prompt reads before it evaluates the line. This lists those.
+`words` lists the words in the image, while `commands` lists the built-in names
+that the prompt handles before evaluating a line.
 
 **Example**
 
@@ -831,8 +831,8 @@ input with the internal pull-up enabled.
 Mode `2` is the one for buttons wired to ground: the pull-up holds the pin
 high until the button pulls it low, so no external resistor is needed. A
 pin currently held by an open PWM channel reports `busy` instead of
-reconfiguring — changing the direction would silently detach the pin from
-its PWM signal. Close the channel with `pwm.close` first.
+reconfiguring because changing the direction would silently detach the pin from
+its PWM signal; close the channel with `pwm.close` first.
 
 **Example**
 
@@ -848,9 +848,9 @@ gpio.mode: $led_builtin, 1
 Writes a GPIO output level.
 
 A pin currently held by an open PWM channel reports `busy` instead of
-writing — a plain digital write would silently detach the pin from its
-PWM signal. Close the channel with `pwm.close` first. `gpio.read` stays
-unrestricted: sampling a pin does not disturb it.
+writing because a plain digital write would silently detach the pin from its
+PWM signal; close the channel with `pwm.close` first. `gpio.read` stays
+unrestricted because sampling a pin does not disturb it.
 
 **Example**
 
@@ -1008,11 +1008,11 @@ led.blink: 3, 75
 
 Reads a raw ADC value from a pin.
 
-The result is a raw converter count, not a voltage. The range is the
-converter's resolution — `0` through `4095` on every board shipped so far,
-across roughly the 0–3.3 V input span — and readings are noisy by nature. Read real values from your circuit
-before depending on exact thresholds, and average several readings when
-stability matters.
+The result is a raw converter count, not a voltage. The range matches the
+converter's resolution (`0` through `4095` on every board shipped so far,
+across roughly the 0–3.3 V input span), and readings are noisy by nature. Read
+real values from your circuit before depending on exact thresholds, and average
+several readings when stability matters.
 
 Only pins on the chip's first ADC unit are accepted; other pins fail with a
 `bad value` error. A second unit, where the chip has one, is not exposed when
@@ -1072,10 +1072,9 @@ Sleeps for a nonnegative number of milliseconds while still polling interrupts.
 `wait` sleeps in 1-millisecond steps and checks for Ctrl-C between steps, so
 a long wait is always interruptible. Registered event bodies do not run
 while a `wait` is in progress; they queue up and run right after it returns.
-Millisecond resolution is the floor — there is no finer-grained wait.
-Nanosecond-scale timing lives in the
-[signal words](/reference/modules/signals/), which capture and emit edges
-with dedicated hardware.
+1 millisecond is the finest resolution `wait` supports; nanosecond-scale
+timing lives in the [signal words](/reference/modules/signals/), which capture
+and emit edges with dedicated hardware.
 
 **Example**
 
@@ -1128,7 +1127,7 @@ Deeper: [Timing module](/reference/modules/timing/).
 Reads microseconds since boot, wrapped to the 31-bit integer range.
 
 The wrap period is about 17.9 minutes on the 32-bit runtime, so `micros` is
-for short spans only — profiling a word, timing a sensor exchange. For
+for short spans only, such as profiling a word or timing a sensor exchange. For
 sub-microsecond edge timing use the [signal words](/reference/modules/signals/),
 which capture and emit with 100-nanosecond hardware quantization.
 
@@ -1407,17 +1406,17 @@ uart.open: 1, $baud_1200
 
 Opens an auxiliary UART with platform default pins.
 
-An auxiliary UART is a serial port for talking to other devices — GPS
-modules, AT-command radios, another microcontroller — separate from the
+An auxiliary UART is a serial port for talking to other devices (GPS
+modules, AT-command radios, or another microcontroller), separate from the
 console UART Frothy itself lives on (which is never available here).
 `port` counts the auxiliary ports from `0`; how many a board has depends
 on its chip (the classic ESP32 DevKit V1, for example, has two). The
-format is fixed 8N1 with no flow control, and `baud` is the plain
-rate — the `$baud_*` constants are just named integers for the common
-ones. This form leaves the pin choice to the chip's per-port defaults,
-which may not be routed anywhere useful on your board; when in doubt, use
-`uart.open-on` and pick the pins explicitly. The handle is volatile —
-reopen ports in `boot`.
+format is fixed 8N1 with no flow control, and `baud` is a plain integer
+rate (the `$baud_*` constants are named integers for common rates). This
+form leaves the pin choice to the chip's per-port defaults, which may not
+be routed anywhere useful on your board; when in doubt, use `uart.open-on`
+and pick the pins explicitly. Because the handle is volatile, reopen ports
+in `boot`.
 
 **Example**
 
@@ -1436,8 +1435,8 @@ Opens an auxiliary UART on caller-picked TX and RX pins.
 
 The reliable form of `uart.open`: the chip's pin matrix can route a UART
 to nearly any free GPIO, so pick pins that suit your wiring. TX is named
-from this board's point of view — connect it to the other device's RX,
-and vice versa, and share a ground. Pins already used by the console or
+from this board's point of view, so connect it to the other device's RX
+(and vice versa) and share a ground. Pins already used by the console or
 another open UART are rejected rather than silently stolen.
 
 **Example**
@@ -1527,13 +1526,13 @@ Opens an I2C bus on a port with selected pins and frequency.
 I2C is a two-wire shared bus: one data line (SDA) and one clock line
 (SCL) carry traffic for every device wired to them, and each device
 answers to its own 7-bit address. That is why one `i2c.open` serves a
-whole chain of sensor breakouts. `freq` is the clock in Hz — `100000`
-(standard) works with everything; `400000` (fast mode) with most modern
-parts. The bus lines need pull-up resistors; nearly every breakout board
-ships with them soldered on, so this usually costs no thought. `$sda` and
-`$scl` always name your board's conventional I2C pins — use them instead
-of raw pin numbers and the code stays portable. The handle is volatile —
-reopen the bus in `boot`.
+whole chain of sensor breakouts. `freq` is the clock in Hz: `100000`
+(standard) works with everything, and `400000` (fast mode) works with most
+modern parts. The bus lines need pull-up resistors, though nearly every
+breakout board ships with them soldered on. `$sda` and `$scl` always name
+your board's conventional I2C pins, so using them instead of raw pin
+numbers keeps the code portable. Because the handle is volatile, reopen
+the bus in `boot`.
 
 **Example**
 
@@ -1563,9 +1562,9 @@ i2c.write: bus, 104, "AT"
 
 Reads `count` bytes from a 7-bit I2C address.
 
-The raw transaction, for devices that stream data rather than answer the
-register convention — `i2c.read-reg` and friends cover the common
-register-mapped chips more directly. The result is temporary `Bytes`:
+The raw transaction, for devices that stream data rather than using the
+register convention (`i2c.read-reg` and friends cover common
+register-mapped chips more directly). The result is temporary `Bytes`:
 pick it apart with `bytes.at` in the same evaluation, or `text.pack` it
 to keep it.
 
@@ -1595,12 +1594,12 @@ i2c.close: bus
 
 Reads one byte from a register at a 7-bit I2C address.
 
-Most I2C chips present themselves as a numbered array of registers — a
-datasheet's register map — and this word is the whole read protocol in
-one step: write the register number, restart, read the value back. It is
-usually all you need to talk to a sensor without a driver library. The
-example asks an MPU-6050 motion sensor (address `104`) for its `WHO_AM_I`
-register (`117`); the chip answers `104`, a standard aliveness check.
+Most I2C chips expose a numbered array of registers (the datasheet's
+register map), and this word runs the whole read protocol in one step:
+write the register number, restart, and read the value back. It is usually
+all you need to talk to a sensor without a driver library. The example asks
+an MPU-6050 motion sensor (address `104`) for its `WHO_AM_I` register
+(`117`), and the chip answers `104`.
 
 **Example**
 
@@ -1636,11 +1635,11 @@ i2c.read-reg16: bus, 104, 117
 
 Writes one byte to a register at a 7-bit I2C address.
 
-The write half of the register convention — configuration usually means
-writing a handful of registers from the datasheet. The example writes `0`
-to the MPU-6050's power-management register (`107`), which wakes the chip
-from its power-on sleep; most sensors need one or two writes like this
-before their readings mean anything.
+The write half of the register convention, since configuring a sensor
+usually means writing a handful of registers from the datasheet. The
+example writes `0` to the MPU-6050's power-management register (`107`),
+which wakes the chip from its power-on sleep; most sensors need one or two
+writes like this before their readings mean anything.
 
 **Example**
 
@@ -1673,13 +1672,13 @@ Opens a PWM channel on a pin at a frequency in Hz.
 PWM switches the pin on and off at `freq` cycles per second; what you
 control afterwards with `pwm.write` is the fraction of each cycle spent on.
 For LED dimming, 1000 Hz is comfortably above what the eye can see. The
-returned handle is live working state — it does not survive a reset, so
+returned handle is live working state and does not survive a reset, so
 reopen channels in `boot`.
 
 Opening is idempotent for an exact repeat: `pwm.open` on a pin that already
 has a channel at the *same* frequency returns the existing handle instead
 of an error, so a re-run definition just works. Asking for a *different*
-frequency on an open pin reports `busy` — close the channel first.
+frequency on an open pin reports `busy`, so close the channel first.
 
 **Example**
 
@@ -1698,9 +1697,9 @@ LED](/tutorials/fade-an-led/).
 Sets PWM duty in the inclusive range `0` to `10000`.
 
 Duty is parts-per-ten-thousand of each cycle spent on: `0` is fully off,
-`5000` is half, `10000` is fully on. The fixed scale is independent of the
-board's native PWM resolution — the platform maps it onto the hardware —
-so duty values stay portable across targets.
+`5000` is half, and `10000` is fully on. The platform maps this fixed scale
+onto the board's native PWM resolution so duty values stay portable across
+targets.
 
 **Example**
 
@@ -1737,7 +1736,7 @@ pwm.close: led
 Returns the byte length of a text value.
 
 Frothy text is a sequence of bytes, and every text word measures and
-indexes in bytes — there is no separate character type. Plain ASCII is
+indexes in bytes rather than using a separate character type. Plain ASCII is
 one byte per character; multi-byte UTF-8 characters count as their byte
 length.
 
@@ -2089,11 +2088,11 @@ wifi.ip:
 
 Fetches a plain HTTP URL and returns the complete response body.
 
-The call blocks until the response arrives or fails, and network failures
-raise catchable errors — wrap unattended fetches in `attempt`/`rescue`.
-The response must fit within 4,096 bytes; an oversized response returns no
-partial result. The result is temporary `Bytes`; consume or convert it in the
-same word. `wifi.connect` must have succeeded first.
+The call blocks until the response arrives or fails, and because network
+failures raise catchable errors, wrap unattended fetches in
+`attempt`/`rescue`. The response must fit within 4,096 bytes; an oversized
+response returns no partial result. The result is temporary `Bytes` (consume
+or convert it in the same word), and `wifi.connect` must succeed first.
 
 **Example**
 
@@ -2266,10 +2265,10 @@ Deeper: [Power module](/reference/modules/power/).
 
 Feeds an already armed watchdog.
 
-Feeding restarts the timeout window. Feed after demonstrated progress — a
-completed reading, a finished frame — not unconditionally at the top of a
-loop that could keep spinning while the real work is stuck, which defeats
-the supervision. Feeding before `watchdog.arm` is an error.
+Feeding restarts the timeout window. Feed after demonstrated progress (such
+as a completed reading or a finished frame) rather than unconditionally at
+the top of a loop that could keep spinning while the real work is stuck.
+Feeding before `watchdog.arm` raises an error.
 
 **Example**
 
@@ -2286,13 +2285,13 @@ Deeper: [Power module](/reference/modules/power/).
 
 Enters deep sleep for a duration; the chip cold-boots on wake.
 
-Deep sleep powers down the CPU and RAM — only the low-power wake circuitry
-stays on, which is why a sleeping board can draw microamps instead of tens
-of milliamps. The cost is that nothing survives in memory: waking is a fresh
-start that restores the saved image and runs `boot` again. Save durable
-state and reopen peripheral handles in `boot`. Use it for battery projects
-that act briefly and sleep long; use `wait` when the program should simply
-pause and continue.
+Deep sleep powers down the CPU and RAM while leaving only the low-power wake
+circuitry on, which is why a sleeping board draws microamps instead of tens
+of milliamps. Because nothing survives in memory, waking is a fresh start
+that restores the saved image and runs `boot` again, so save durable state
+and reopen peripheral handles in `boot`. Use it for battery projects that
+act briefly and sleep long; use `wait` when the program should simply pause
+and continue.
 
 **Example**
 
@@ -2318,7 +2317,7 @@ Deeper: [Power module](/reference/modules/power/).
 Configures GPIO wake for the next deep sleep.
 
 The configuration is pending state in RAM for the next `sleep.deep` call
-only — it is not a persistent handler, and because deep sleep cold-boots,
+only rather than a persistent handler, so because deep sleep cold-boots,
 you must call it again (typically in `boot`) before each sleep. The pin must
 support the target's deep-sleep wake mechanism, and `level` is the value
 (`0` or `1`) that wakes the chip. A timed sleep with a wake pin configured
@@ -2341,13 +2340,12 @@ Deeper: [Power module](/reference/modules/power/).
 Empties the PAD.
 
 The PAD is one shared scratch area (64 bytes on the shipped profiles)
-for assembling small messages a byte at a time. Unlike `Bytes` values, it
-survives between lines and calls — bytes accumulate until you clear it —
-which is what makes it useful for collecting input that arrives over many
-loop iterations. The workflow is `pad.reset` → `pad.emit-byte` as data
-arrives → `pad.pack` (keep as text) or `pad.type` (print). Reset before
-starting a new message; leftover bytes from the last one are the classic
-surprise.
+for assembling small messages a byte at a time. Unlike `Bytes` values, bytes
+accumulate across lines and calls until you clear it, which makes it useful
+for collecting input that arrives over many loop iterations. The workflow is
+`pad.reset` → `pad.emit-byte` as data arrives → `pad.pack` (keep as text) or
+`pad.type` (print). Reset before starting a new message so leftover bytes
+from the last one don't show up.
 
 **Example**
 
@@ -2418,8 +2416,8 @@ pad.peek-byte: 0
 Packs the scratch PAD bytes into a `Text` value.
 
 Copies the accumulated PAD bytes into durable `Text` so they can sit in a
-binding or survive `save`. Packing leaves the PAD untouched — call `pad.reset:`
-before building the next message.
+binding or survive `save`. Because packing leaves the PAD untouched, call
+`pad.reset:` before building the next message.
 
 **Example**
 
@@ -2790,11 +2788,11 @@ Initializes the compiled BLE roles and waits for radio readiness.
 
 Everything Bluetooth starts here: the radio is off until `ble.on` powers
 it, and every other `ble.*` word fails before it. Which roles wake up is
-decided at flash time — *central* (scan for and connect to other devices)
-and *peripheral* (advertise and accept connections) are firmware options,
-not runtime choices. The radio costs real RAM while on, so projects that
-use BLE in bursts pair it with `ble.off`, which tears everything down and
-invalidates outstanding BLE handles.
+decided at flash time because *central* (scan for and connect to other
+devices) and *peripheral* (advertise and accept connections) are firmware
+options rather than runtime choices. The radio costs real RAM while on, so
+projects that use BLE in bursts pair it with `ble.off`, which tears
+everything down and invalidates outstanding BLE handles.
 
 **Example**
 
@@ -2840,15 +2838,14 @@ ble.off:
 Starts an indefinite BLE scan with bounded interval/window timing, active and
 duplicate-report flags, and an RSSI floor.
 
-The radio listens for `window_ms` out of every `interval_ms` — the
-example's `100, 50` listens half the time, a reasonable
-power/thoroughness trade. `active` of `1` transmits scan requests so
-peers can send extra response data (costs power); `0` just listens.
-`repeats` of `0` reports each peer once, `1` reports every sighting —
-useful when you care about RSSI over time. `minimum_rssi` (dBm, e.g.
-`-90`) discards weaker signals. Sightings queue as reports; drain the
-queue with `ble.scan.next?` and read each report with the other
-`ble.scan.*` words.
+The radio listens for `window_ms` out of every `interval_ms` (the example's
+`100, 50` listens half the time, which balances power and coverage).
+`active` of `1` transmits scan requests so peers can send extra response
+data (at some power cost), while `0` only listens. `repeats` of `0` reports
+each peer once, and `1` reports every sighting, which is useful when you
+care about RSSI over time. `minimum_rssi` (dBm, e.g. `-90`) discards weaker
+signals. Sightings queue as reports; drain the queue with `ble.scan.next?`
+and read each report with the other `ble.scan.*` words.
 
 **Example**
 
@@ -2962,15 +2959,15 @@ Starts legacy advertising with raw Text, Bytes or buffer AD payloads and a conne
 flag of 0 or 1.
 
 Advertising broadcasts a small payload every `interval_ms` for any nearby
-scanner to see — this is how a board announces itself before any
-connection exists. The payloads are raw BLE *AD structures*: each is a
-length byte, a type byte, then that many minus one payload bytes,
-concatenated. In the example, `"\x02\x01\x06"` is one structure (length
-2, type 1 = flags, value 6 = general discoverable) and `"\x07\x09Frothy"`
-is another (length 7, type 9 = complete local name, then the six name
-bytes) — sent in the scan response, which scanners only see when
-scanning actively. `connectable` of `1` lets a central connect (pick the
-link up with `ble.accept`); `0` is broadcast-only, the beacon pattern.
+scanner to see, which is how a board announces itself before any connection
+exists. The payloads are raw BLE *AD structures*: each is a length byte, a
+type byte, then that many minus one payload bytes, concatenated. In the
+example, `"\x02\x01\x06"` is one structure (length 2, type 1 = flags, value
+6 = general discoverable) and `"\x07\x09Frothy"` is another (length 7,
+type 9 = complete local name, then the six name bytes) sent in the scan
+response, which scanners only see when scanning actively. `connectable` of
+`1` lets a central connect (pick the link up with `ble.accept`); `0` is
+broadcast-only, the beacon pattern.
 
 **Example**
 

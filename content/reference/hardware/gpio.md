@@ -28,7 +28,7 @@ show-button is fn [
 show-button:
 ```
 
-On ESP32 boards, `$boot_button` is active-low: released reads `1`, held down reads `0`. RP2040 boards don't have `$boot_button`, and a couple of ESP32 boards don't have an onboard LED — check [Boards](/boards/) for your target.
+On ESP32 boards, `$boot_button` is active-low (released reads `1`, held down reads `0`). Because RP2040 boards don't have `$boot_button` and a couple of ESP32 boards have no onboard LED, check [Boards](/boards/) for your target.
 
 ## Internal pull-ups
 

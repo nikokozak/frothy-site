@@ -11,7 +11,7 @@ tags: [gpio, wifi, i2c, ble]
 guideTopic: true
 ---
 
-Each module page shows how one peripheral or data area actually works in practice — a small working example, the quirks and limits worth knowing up front, and links straight into the [Word Catalog](/reference/words/) for exact signatures.
+Each module page shows how one peripheral or data area works in practice, with a small example, the quirks worth knowing up front, and links into the [Word Catalog](/reference/words/) for exact signatures.
 
 ## Starting with the board
 
@@ -39,6 +39,6 @@ Each module page shows how one peripheral or data area actually works in practic
 - [Bluetooth Low Energy](/reference/modules/bluetooth/): scanning, advertising, connecting, and talking to local or remote GATT characteristics.
 - [Power](/reference/modules/power/): hardware watchdog supervision, GPIO wake, and deep sleep.
 
-The ESP32 builds include everything listed here (except `trace.*` on the XIAO ESP32C3). RP2040 and custom profiles omit some modules — running `words` on the board itself always shows exactly what your firmware has compiled in.
+The ESP32 builds include everything listed here (except `trace.*` on the XIAO ESP32C3). RP2040 and custom profiles omit some modules, so run `words` on the board if you want to see exactly what your firmware includes.
 
 One rule applies across all I/O modules: reads return temporary `Bytes` (pack into `Text` or copy into a buffer if you need to keep them), and open peripherals return live `Handle` values that don't survive a reboot. Reopen needed handles inside `boot`.

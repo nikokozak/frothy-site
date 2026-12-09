@@ -43,7 +43,7 @@ The type is fine, but that specific value isn't valid here (for example, dividin
 <a id="code-4"></a>
 **`4 — capacity exceeded`** *(runtime)*
 
-One of the board's fixed tables, buffers, or line limits filled up. Most code-4 errors include a `note:` line naming the exact store and limit (for example `note: pending code is full (limit 4178 bytes) -- a save that succeeds frees it`, `note: the line limit is <n> bytes`, or `note: buffer is full (limit <n> bytes)` — in the buffer case, the old bytes stay untouched). Check `mem` and [Limits](/limits/).
+One of the board's fixed tables, buffers, or line limits filled up. Most code-4 errors include a `note:` line naming the exact store and limit (for example `note: pending code is full (limit 4178 bytes) -- a save that succeeds frees it`, `note: the line limit is <n> bytes`, or `note: buffer is full (limit <n> bytes)`, in which case the old bytes stay untouched). Check `mem` and [Limits](/limits/).
 
 ---
 
@@ -92,7 +92,7 @@ You pressed Ctrl-C (or clicked **Interrupt**). Interrupts are never catchable by
 <a id="code-11"></a>
 **`11 — corrupt data`** *(device)*
 
-Saved flash data or an incoming payload failed a magic-number, length, or checksum check. Don't trust partial data — re-send, restore, or wipe it. Note that a saved image from a different firmware release reports `other release (27)` instead of checking the checksum.
+Saved flash data or an incoming payload failed a magic-number, length, or checksum check. Don't trust partial data; re-send, restore, or wipe it. Note that a saved image from a different firmware release reports `other release (27)` instead of checking the checksum.
 
 ---
 
@@ -210,7 +210,7 @@ A valid exclusive pin, UART port, PWM channel, or TCP listener is already claime
 <a id="code-27"></a>
 **`27 — other release`** *(persistence)*
 
-The saved flash image has a different binary format or `profile_hash` than the running firmware (see [An image from another release](/reference/device/image-and-persistence/#an-image-from-another-release)). You'll see this at boot or from `restore` right after flashing a newer release. Re-send your source files first, then run `save` — running `save` before sending your source writes an empty program over the old one.
+The saved flash image has a different binary format or `profile_hash` than the running firmware (see [An image from another release](/reference/device/image-and-persistence/#an-image-from-another-release)). You'll see this at boot or from `restore` right after flashing a newer release. Re-send your source files first and then run `save`, because running `save` before sending your source writes an empty program over the old one.
 
 ---
 
@@ -236,4 +236,4 @@ You typed a bare word name (like `led.on`) without a trailing colon, so the prom
 <a id="notice-103"></a>
 **`103 — base word replaced`** *(prompt)*
 
-You rebound a name that belonged to a base-image or library word (like `wait is 5`). The new binding takes effect, so watch out if that wasn't intentional. In user mode, `clear` brings the original word back if you haven't saved yet; after `save`, run `wipe-user` and reboot (note that `wipe-user` also clears the rest of your saved program). In library mode (after `install-library`), definitions save immediately and survive `clear` and `wipe-user` — reinstall the library without the collision and reboot. Defining `boot` never triggers this notice.
+You rebound a name that belonged to a base-image or library word (like `wait is 5`). The new binding takes effect, so watch out if that wasn't intentional. In user mode, `clear` brings the original word back if you haven't saved yet; after `save`, run `wipe-user` and reboot (note that `wipe-user` also clears the rest of your saved program). In library mode (after `install-library`), definitions save immediately and survive `clear` and `wipe-user`, so you need to reinstall the library without the collision and reboot. Defining `boot` never triggers this notice.

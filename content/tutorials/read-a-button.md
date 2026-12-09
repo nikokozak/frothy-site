@@ -4,9 +4,7 @@ weight: 3
 description: "Read a digital input pin, invert an active-low switch cleanly, and detect individual presses."
 ---
 
-Driving an LED checks output; reading a button checks input. A switch is the easiest input to start with because it only has two states.
-
-On ESP32 boards, `$boot_button` points to the onboard BOOT button, which is wired active-low: released reads `1`, pressed reads `0`. (RP2040 boards don't have `$boot_button`; wire a tactile switch between a GPIO pin and `GND`, use mode `2` for the internal pull-up, and pass that pin number instead.)
+A switch is a straightforward first input because it only has two states. On ESP32 boards, `$boot_button` points to the onboard BOOT button, which is wired active-low so released reads `1` and pressed reads `0`. Because RP2040 boards do not have `$boot_button`, wire a tactile switch between a GPIO pin and `GND`, configure that pin with mode `2` for its internal pull-up, and pass that pin number in place of `$boot_button`.
 
 ## Read the button
 
@@ -15,9 +13,9 @@ gpio.mode: $boot_button, 0
 gpio.read: $boot_button
 ```
 
-Hold the button down and run `gpio.read: $boot_button` again. You should see it flip from `1` to `0`.
+If you hold the button down and run `gpio.read: $boot_button` again, the reading changes from `1` to `0`.
 
-Hiding that active-low polarity behind a predicate keeps the rest of the code readable:
+Wrapping that active-low polarity in a small helper keeps the rest of the code easier to read:
 
 ```frothy
 boot.pressed? is fn [
@@ -42,11 +40,11 @@ repeat 300 [
 ]
 ```
 
-Hold and release the button for six seconds — the LED tracks your finger directly.
+While the loop runs for six seconds, the LED follows the button state directly.
 
 ## Catch one press at a time
 
-If you want each press to toggle the LED once instead of flickering every 20 ms while you hold it down, compare the current reading against the previous one:
+If you want each press to toggle the LED once instead of repeating every 20 ms while the button stays down, compare the current reading against the previous one:
 
 ```frothy
 button.prev is false
@@ -72,4 +70,4 @@ repeat 1000 [
 ]
 ```
 
-When you're ready to drop the polling loop completely and let the prompt stay open, [Events](/reference/modules/events/) shows how to wire the same button up with `on $boot_button falling debounce 25 [ led.toggle: ]`.
+When you want to replace the polling loop so the prompt stays open, [Events](/reference/modules/events/) shows how to attach the same button with `on $boot_button falling debounce 25 [ led.toggle: ]`.
