@@ -34,7 +34,12 @@ Quick rules:
 {{ end -}}
 {{ with site.GetPage "/start" }}- [{{ .Title }}]({{ .Permalink }}){{ with .Description }}: {{ . }}{{ end }}
 {{ end }}
-## Examples
+## Guide
+
+{{ range (site.GetPage "/guide").RegularPages.ByWeight -}}
+- [{{ .Title }}]({{ .Permalink }}){{ with .Description }}: {{ . }}{{ end }}
+{{ end }}
+## Exercises
 
 {{ range (site.GetPage "/tutorials").RegularPages.ByWeight -}}
 - [{{ .Title }}]({{ .Permalink }}){{ with .Description }}: {{ . }}{{ end }}

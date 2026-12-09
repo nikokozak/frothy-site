@@ -12,7 +12,7 @@
   {{ end }}
 
   {{ $pages := where .RegularPages.ByWeight "Params.hidden" "!=" true }}
-  {{ if and (ne .Section "guide") (ne .Section "reference") $pages }}
+  {{ if and (ne .Section "guide") (ne .Section "reference") (ne .Section "tutorials") $pages }}
   <ul class="section-list">
     {{ range $pages }}
     <li>

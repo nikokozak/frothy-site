@@ -1,29 +1,29 @@
 ---
-title: "Manual"
+title: "Guide"
 weight: 1
 aliases:
-  - /manual/
   - /guide/concepts/
   - /guide/11-where-to-go-next/
   - /guide/10-where-to-go-next/
-description: "The Frothy manual: language rules, image persistence, prompt recovery, hardware modules, toolchain, and libraries."
+description: "Six short bench projects that take you from a freshly flashed board through live redefinition, events, flash recovery, plotting, buffers, handles, and AI audition."
 ---
 
-If you are new to Frothy, read the language page once to see the whole model in one place, then jump to whichever hardware module or tool page you need.
+This six-part walkthrough takes you from a freshly flashed board to using Frothy comfortably on real projects. Each chapter builds something small on a live board and introduces the language, the browser editor, and the serial tools in the order you actually run into them.
 
-## Core manual
+## What you need
 
-1. [Get Started](/start/): flash a board, open a serial prompt, and redefine a running timer in a few minutes.
-2. [The Frothy Language](/reference/language/): the complete syntax and runtime model on one page (integers, bitwise operators, words, live redefinition, control flow, events, records, cells, buffers, and files).
-3. [Image and Persistence](/reference/device/image-and-persistence/): built-in words vs. your saved program, atomic A/B `save`, `restore`, `dangerous.wipe`, `boot`, and why handles don't persist.
-4. [Prompt, Errors, and Recovery](/reference/device/interactive-profile/): error carets, notices vs. errors, `attempt`/`rescue`, Ctrl-C interrupts, and ESP32 safe boot.
-5. [How Frothy Is Different](/what-makes-frothy-different/): where Frothy fits, where another tool is better, and why the runtime works the way it does.
+- Any one of the seven [supported boards](/boards/) flashed with Frothy (see [Get Started](/start/) if you haven't flashed yours yet) and a USB data cable.
+- Either desktop Chrome, Edge, or Opera for the [browser editor](https://app.frothy.dev/editor), or the `frothy` CLI in a terminal. Chapters 4 and 6 highlight browser **Plot**, **Controls**, and **Agent** features alongside the equivalent terminal commands.
 
-## Hardware, tools, and extensions
+You can work through all six chapters with just a bare board and USB cable. Where a step uses an onboard LED (`$led_builtin`), an onboard button (`$boot_button`), or an analog pin (`$a0`), each chapter shows the physical hardware version first and gives an equivalent path for boards that omit that part (`NodeMCU ESP-32S` and `XIAO ESP32C3` have no onboard LED, and RP2040 boards have no `$boot_button`).
 
-- [Hardware Modules](/reference/modules/): board constants, GPIO, ADC, timing, events, math, Text/Bytes/PAD, I2C, UART, PWM, pulse/trace signals, console routing, Wi-Fi/HTTP/TCP, BLE, and power.
-- [Toolchain](/reference/toolchain/): the browser editor (Run Line, Plot, Controls, Try A/B, Agent pairing), VS Code extension, `frothy` CLI, and `frothy.toml` builds.
-- [Libraries and Native C Words](/reference/ffi/): pure-Frothy libraries, C extensions, and first-party libraries (`frothy-servo`, `frothy-synth`, `stepper`).
-- [Agent and MCP Guide](/agent-guide/): syntax rules for AI models, `/llms.txt`, and live human-agent pairing via `frothy-agent.mjs`.
-- [Coming from Arduino](/coming-from-arduino/): side-by-side mapping from sketches to Frothy words.
-- [Porting to a New Target](/reference/porting/): implementing `src/platform.h`, board definitions, and profiles for a new chip.
+## Chapters
+
+1. [1. First Live Session](/guide/01-first-live-session/): connect to the prompt, read error carets and notices, start a periodic heartbeat, and redefine it live while it runs.
+2. [2. State and Events](/guide/02-state-and-events/): build a three-mode tap controller using top-level state, `here` locals, GPIO inputs, and debounced button events.
+3. [3. Persistence and Recovery](/guide/03-persistence-and-recovery/): make your program survive power loss with `boot` and `save`, compare `clear` vs. `restore`, and practice safe-boot recovery.
+4. [4. Bench Tools and Files](/guide/04-bench-tools-and-files/): stream live waveforms or sensor readings into **Plot**, drag sliders in **Controls**, and move from prompt snippets into `.fr` files with `frothy send` and `include`.
+5. [5. Data, Buffers, and Errors](/guide/05-data-buffers-and-errors/): build a rolling sample recorder with `cells`, `record`, a reusable `buffer:`, `console.read-line:`, and `attempt`/`rescue` while checking live table usage with `mem`.
+6. [6. Handles and AI Audition](/guide/06-handles-and-ai-audition/): drive PWM brightness, handle `notice 100` on `save` by reopening hardware in `boot`, and pair a local AI agent to audition **Candidate B** in RAM.
+
+If you already know the workflow and want a lookup reference instead, jump to the [Manual](/manual/) or the [Word Catalog](/reference/words/). For standalone language puzzles that run without hardware, see [Exercises](/tutorials/).

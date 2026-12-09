@@ -1033,7 +1033,7 @@ knob is fn [
 ]
 ```
 
-Deeper: [Read a Sensor](/tutorials/read-a-sensor/).
+Deeper: [Bench Tools and Files](/guide/04-bench-tools-and-files/).
 
 ---
 
@@ -1686,8 +1686,8 @@ frequency on an open pin reports `busy`, so close the channel first.
 led is pwm.open: $led_builtin, 1000
 ```
 
-Deeper: [PWM module](/reference/modules/pwm/), [Fade an
-LED](/tutorials/fade-an-led/).
+Deeper: [PWM module](/reference/modules/pwm/), [Handles and AI
+Audition](/guide/06-handles-and-ai-audition/).
 
 ---
 

@@ -1,4 +1,5 @@
 {{- $cur := .RelPermalink -}}
+{{- $guide := .Site.GetPage "/guide" -}}
 {{- $modules := .Site.GetPage "/reference/hardware" -}}
 {{- $toolchain := .Site.GetPage "/reference/toolchain" -}}
 {{- $ffi := .Site.GetPage "/reference/ffi" -}}
@@ -19,13 +20,21 @@
       <div class="rail-sec">
         <a{{ if eq $cur "/" }} class="cur"{{ end }} href="{{ "/" | relURL }}">Home</a>
         <a{{ if eq $cur "/start/" }} class="cur"{{ end }} href="{{ "start/" | relURL }}">Get Started</a>
+        <a{{ if eq $cur "/guide/" }} class="cur"{{ end }} href="{{ "guide/" | relURL }}">Guide</a>
+        {{- if hasPrefix $cur "/guide/" }}
+        <div class="rail-sub">
+          {{- range where $guide.RegularPages.ByWeight "Params.hidden" "!=" true }}
+          <a{{ if eq .RelPermalink $cur }} class="cur"{{ end }} href="{{ .RelPermalink }}">{{ .Title }}</a>
+          {{- end }}
+        </div>
+        {{- end }}
         <a{{ if eq $cur "/boards/" }} class="cur"{{ end }} href="{{ "boards/" | relURL }}">Boards (7)</a>
         <a{{ if eq $cur "/coming-from-arduino/" }} class="cur"{{ end }} href="{{ "coming-from-arduino/" | relURL }}">From Arduino</a>
       </div>
 
       <div class="rail-sec">
         <div class="rail-h">Manual</div>
-        <a{{ if eq $cur "/guide/" }} class="cur"{{ end }} href="{{ "guide/" | relURL }}">Overview</a>
+        <a{{ if eq $cur "/manual/" }} class="cur"{{ end }} href="{{ "manual/" | relURL }}">Overview</a>
         <a{{ if eq $cur "/reference/language/" }} class="cur"{{ end }} href="{{ "reference/language/" | relURL }}">Language</a>
         <a{{ if eq $cur "/reference/device/image-and-persistence/" }} class="cur"{{ end }} href="{{ "reference/device/image-and-persistence/" | relURL }}">Persistence</a>
         <a{{ if eq $cur "/reference/device/interactive-profile/" }} class="cur"{{ end }} href="{{ "reference/device/interactive-profile/" | relURL }}">Prompt &amp; Errors</a>
@@ -66,11 +75,11 @@
       </div>
 
       <div class="rail-sec">
-        <div class="rail-h">Agents &amp; Examples</div>
+        <div class="rail-h">Agents &amp; Exercises</div>
         <a{{ if eq $cur "/agent-guide/" }} class="cur"{{ end }} href="{{ "agent-guide/" | relURL }}">Agent &amp; MCP</a>
         <a href="{{ "llms.txt" | relURL }}">llms.txt</a>
         <a href="{{ "llms-full.txt" | relURL }}">llms-full.txt</a>
-        <a{{ if eq $cur "/tutorials/" }} class="cur"{{ end }} href="{{ "tutorials/" | relURL }}">Examples</a>
+        <a{{ if eq $cur "/tutorials/" }} class="cur"{{ end }} href="{{ "tutorials/" | relURL }}">Exercises</a>
         {{- if hasPrefix $cur "/tutorials/" }}
         <div class="rail-sub">
           {{- range where $tutorials.RegularPages.ByWeight "Params.hidden" "!=" true }}

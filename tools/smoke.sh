@@ -28,6 +28,12 @@ for route in \
   public/flash/index.html \
   public/errors/index.html \
   public/guide/index.html \
+  public/guide/01-first-live-session/index.html \
+  public/guide/02-state-and-events/index.html \
+  public/guide/03-persistence-and-recovery/index.html \
+  public/guide/04-bench-tools-and-files/index.html \
+  public/guide/05-data-buffers-and-errors/index.html \
+  public/guide/06-handles-and-ai-audition/index.html \
   public/manual/index.html \
   public/guide/concepts/index.html \
   public/guide/01-what-frothy-is/index.html \

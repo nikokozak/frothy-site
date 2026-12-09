@@ -5,8 +5,9 @@
     {{- $rel := $page.RelPermalink -}}
     {{- if eq $rel "/start/" }}{{ $section = "Start" }}{{ end -}}
     {{- if eq $rel "/agent-guide/" }}{{ $section = "Agents" }}{{ end -}}
-    {{- if eq $page.Section "tutorials" }}{{ $section = "Examples" }}{{ end -}}
-    {{- if or (eq $rel "/reference/language/") (hasPrefix $rel "/reference/device/") (hasPrefix $rel "/reference/ffi/") (hasPrefix $rel "/reference/toolchain/") (eq $rel "/what-makes-frothy-different/") (eq $rel "/coming-from-arduino/") (eq $rel "/reference/porting/") }}{{ $section = "Manual" }}{{ end -}}
+    {{- if eq $page.Section "guide" }}{{ $section = "Guide" }}{{ end -}}
+    {{- if eq $page.Section "tutorials" }}{{ $section = "Exercises" }}{{ end -}}
+    {{- if or (eq $rel "/manual/") (eq $rel "/reference/language/") (hasPrefix $rel "/reference/device/") (hasPrefix $rel "/reference/ffi/") (hasPrefix $rel "/reference/toolchain/") (eq $rel "/what-makes-frothy-different/") (eq $rel "/coming-from-arduino/") (eq $rel "/reference/porting/") }}{{ $section = "Manual" }}{{ end -}}
     {{- if or (eq $rel "/reference/words/") (eq $rel "/errors/") (eq $rel "/limits/") (eq $rel "/boards/") (hasPrefix $rel "/reference/modules/") }}{{ $section = "Reference" }}{{ end -}}
     {{- if $index }},{{ end }}
     {

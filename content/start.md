@@ -121,7 +121,7 @@ If you use VS Code, install the **Frothy** extension (publisher `NikolaiKozak`) 
 
 ## Where to go next
 
-- [The Frothy Language](/reference/language/) covers the whole language on one page.
-- [Live Tuning and AI Candidate Audition](/tutorials/live-tuning-and-agent-audition/) walks through live sliders, plotting, and pairing a local AI agent with Candidate B in RAM.
-- [Word Catalog](/reference/words/) lists every built-in and hardware word.
-- [Agent and MCP Guide](/agent-guide/) covers connecting local AI models to a running board.
+- Work through the six-part [Guide](/guide/) for step-by-step bench projects covering live redefinition, events, flash recovery, **Plot** and **Controls**, buffers, hardware handles, and AI Candidate B audition.
+- Read [The Frothy Language](/reference/language/) when you want the whole language on one page.
+- Keep the [Word Catalog](/reference/words/) handy for exact signatures.
+- Check the [Agent and MCP Guide](/agent-guide/) for connecting local AI models to a running board.

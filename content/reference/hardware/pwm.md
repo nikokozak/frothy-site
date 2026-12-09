@@ -74,4 +74,4 @@ dimmer.close is fn [
 boot is fn [ dimmer.open: ]
 ```
 
-If you need a finite, precisely timed sequence of microsecond pulses rather than a continuous duty cycle, see [Digital Signals](/reference/modules/signals/). For a live slider example, see [Fade an LED with PWM](/tutorials/fade-an-led/).
+If you need a finite, precisely timed sequence of microsecond pulses rather than a continuous duty cycle, see [Digital Signals](/reference/modules/signals/). For a live PWM walkthrough with `notice 100` and **Plot**, see [Handles and AI Audition](/guide/06-handles-and-ai-audition/).
