@@ -31,7 +31,9 @@ demo is fn [ local-value is 42; local-value ]
 <a id="to"></a>
 **`to`** *(language)* `to name with params [ body ]`
 
-Binds a top-level word to a `Code` value.
+Shorthand for binding a top-level word to a `Code` value. Compiles to the exact
+same slot binding and bytecode as `name is fn ...`, and is the form `see`
+prints back.
 
 **Example**
 
@@ -45,9 +47,9 @@ double: 21
 <a id="fn"></a>
 **`fn`** *(language)* `fn with params [ body ]`
 
-Creates a non-capturing `Code` value for a top-level binding. Calls resolve
-top-level word names; Frothy has no dynamic `call` word for a parameter or
-local holding Code.
+Creates a non-capturing `Code` value for a top-level binding (`name is fn ...`
+is equivalent to `to name ...`). Calls resolve top-level word names; Frothy
+has no dynamic `call` word for a parameter or local holding `Code`.
 
 **Example**
 

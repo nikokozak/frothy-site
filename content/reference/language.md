@@ -44,7 +44,7 @@ save
 Most of the language is right there:
 
 - `counter is 0` binds a top-level name to a value.
-- `to ... [ ... ]` defines a word (what most languages call a function).
+- `to ... [ ... ]` defines a word (what most languages call a function). You can also write `name is fn [ ... ]`; both compile to the exact same slot binding.
 - `with pin, delay` lists its parameters.
 - `gpio.high: pin` calls a word using a colon.
 - Line breaks separate expressions inside a block, and the last expression is the return value.
@@ -265,13 +265,24 @@ You can bind a word-call result as long as the slot can hold that type. `Bytes` 
 
 ## Words and calls
 
-Frothy calls functions "words." Bind a zero-parameter word with `name is fn [ ... ]`, define a word with parameters using `to`, and call any word with a trailing colon `:`:
+Frothy calls functions "words." You will see two ways to define one:
 
 ```frothy
 add-three is fn [ 1 + 2 ]
-add-three:                       -- 3
-
 to add with a, b [ a + b ]
+```
+
+They are two spellings for the exact same thing. Both compile to the same bytecode and bind a `Code` value into a top-level slot, with no difference in scope, speed, or persistence: `add-three is fn [ 1 + 2 ]` and `to add-three [ 1 + 2 ]` are identical, and so are `add is fn with a, b [ a + b ]` and `to add with a, b [ a + b ]`.
+
+Frothy keeps both because each makes a different part of the language clearer:
+
+- **`name is fn [ ... ]`** uses the same `is` binding as `count is 10`, so it is obvious that a word is just a value sitting in a top-level slot (and why redefining a word works identically to rebinding any other slot). It reads cleanly for zero-parameter words like `boot is fn [ ... ]`.
+- **`to name with a, b [ ... ]`** avoids stacking `is fn with` when a word takes parameters, and is the single uniform form `see` prints back when you inspect a board.
+
+Call any word with a trailing colon `:`:
+
+```frothy
+add-three:                       -- 3
 add: 5, 9                        -- 14
 ```
 
@@ -313,15 +324,7 @@ Arity is checked when a word compiles or runs: too few or too many arguments rai
 
 ## Code values
 
-`fn` produces a `Code` value directly. `to name ...` is shorthand for binding a `fn` to a top-level slot (and is the form `see` prints back):
-
-```frothy
-double is fn with n [ n * 2 ]
-
-to double with n [ n * 2 ]
-```
-
-Because `Code` is a value, you can bind the same code to another top-level slot and call either name:
+Because `fn` produces a `Code` value directly, you can rebind the same code to another top-level slot and call either name:
 
 ```frothy
 double is fn with n [ n * 2 ]

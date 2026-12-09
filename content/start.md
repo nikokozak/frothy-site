@@ -94,6 +94,8 @@ see tick
 status
 ```
 
+Notice that `see tick` prints `to tick [ ... ]` even though you typed `tick is fn [ ... ]`. Both forms compile to the exact same slot binding and bytecode: `name is fn [ ... ]` makes it obvious that a word is just a `Code` value stored in a slot (the same `is` binding as `rate is 400`), while `to name with a, b [ ... ]` reads more cleanly once a word takes parameters.
+
 When you want to tweak a number live:
 
 - **In the browser editor:** Click **Tune** on `rate is 400` to put a slider in **Controls** that updates the slot in RAM as you drag it. Open **Plot** next to **Output** to graph the `print.value:` stream.
