@@ -82,7 +82,7 @@ tick is fn [
 ]
 ```
 
-The board doesn't reset, and the timer doesn't drop a beat. Top-level names go through a stable slot table instead of baked-in addresses, so the running timer picks up the new `tick` body on its very next pass.
+The board doesn't reset, and the timer doesn't drop a beat. Calls look up names dynamically instead of baking in fixed addresses, so the running timer picks up the new `tick` body on its very next pass.
 
 ## 4. Inspect, tune, and save
 
@@ -94,11 +94,11 @@ see tick
 status
 ```
 
-Notice that `see tick` prints `to tick [ ... ]` even though you typed `tick is fn [ ... ]`. Both forms compile to the exact same slot binding and bytecode: `name is fn [ ... ]` makes it obvious that a word is just a `Code` value stored in a slot (the same `is` binding as `rate is 400`), while `to name with a, b [ ... ]` reads more cleanly once a word takes parameters.
+Notice that `see tick` prints `to tick [ ... ]` even though you typed `tick is fn [ ... ]`. Both forms produce the exact same definition: `name is fn [ ... ]` makes it obvious that a word is just a `Code` value stored under a name (the same `is` binding as `rate is 400`), while `to name with a, b [ ... ]` reads more cleanly once a word takes parameters.
 
 When you want to tweak a number live:
 
-- **In the browser editor:** Click **Tune** on `rate is 400` to put a slider in **Controls** that updates the slot in RAM as you drag it. Open **Plot** next to **Output** to graph the `print.value:` stream.
+- **In the browser editor:** Click **Tune** on `rate is 400` to put a slider in **Controls** that updates the variable in RAM as you drag it. Open **Plot** next to **Output** to graph the `print.value:` stream.
 - **In a terminal:** Send `set rate to 150` (note that `every rate` reads `rate` when the timer is registered, so call `blink.start:` again after changing it, or cancel the old period first).
 
 To keep your code across power cycles, put startup work in a word named `boot` and run `save`:
@@ -108,7 +108,7 @@ boot is fn [ blink.start: ]
 save
 ```
 
-`save` writes your overlay atomically to A/B flash without rebooting the chip. Only the prompt can run `save`, `restore`, and `dangerous.wipe` — running code can't overwrite the image it is executing out of.
+`save` writes your definitions atomically to flash without rebooting the chip. Only the prompt can run `save`, `restore`, and `dangerous.wipe` — running code can't overwrite the program it is executing out of.
 
 ## Working with `.fr` files and VS Code
 

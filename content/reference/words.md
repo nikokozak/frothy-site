@@ -14,9 +14,9 @@ outputs: [HTML, JSON]
 <a id="is"></a>
 **`is`** *(language)* `name is expr`
 
-At the top level, creates or rebinds a slot from a literal, existing name,
+At the top level, binds or rebinds a name to a literal, existing name,
 `fn`, `cells`, record value, or word-call result. Inside a block, declares a
-lexical local. Use `set` to mutate an existing name after initialization.
+lexical local. Use `set` to update an existing variable after initialization.
 
 **Example**
 
@@ -31,9 +31,8 @@ demo is fn [ local-value is 42; local-value ]
 <a id="to"></a>
 **`to`** *(language)* `to name with params [ body ]`
 
-Shorthand for binding a top-level word to a `Code` value. Compiles to the exact
-same slot binding and bytecode as `name is fn ...`, and is the form `see`
-prints back.
+Shorthand for binding a top-level word to a `Code` value. Produces the exact
+same definition as `name is fn ...`, and is the form `see` prints back.
 
 **Example**
 
@@ -260,8 +259,8 @@ Registers a GPIO or Wi-Fi event body from inside a definition.
 For GPIO the source is a pin and the edge is `rising`, `falling`, or
 `changes`, with an optional `debounce <ms>` that suppresses contact chatter
 from mechanical switches. The Wi-Fi sources are `wifi.disconnected` and
-`wifi.reconnected`, with no edge. The body runs at a safe point after the
-edge, not inside an interrupt handler, so it may freely print, read
+`wifi.reconnected`, with no edge. The body runs cooperatively on the main loop
+after the edge, not inside an interrupt handler, so it may freely print, read
 sensors, or call other words.
 
 **Example**
@@ -287,12 +286,11 @@ Deeper: [Events module](/reference/modules/events/).
 
 Registers a repeating timer event from inside a definition.
 
-The body runs at safe points between instructions, so it interleaves with
-foreground work instead of preempting it — and it waits while a native call
-such as `wait` is in progress. Output from an event body arrives as
-asynchronous `! ` lines at the prompt. The current profile allows one event
-body per definition: give each registration its own small word. Cancel with
-`cancel every <same millis>`.
+The body runs cooperatively between steps, so it interleaves with foreground
+work instead of preempting it — and waits while a blocking call such as `wait`
+is in progress. Output from an event body arrives as asynchronous `! ` lines at
+the prompt. Each word definition can hold one event body: give each
+registration its own small word. Cancel with `cancel every <same millis>`.
 
 **Example**
 
@@ -314,7 +312,7 @@ Deeper: [Events module](/reference/modules/events/).
 
 Registers a one-shot timer event from inside a definition.
 
-Like `every`, the body runs once at a safe point after the delay elapses;
+Like `every`, the body runs once cooperatively after the delay elapses;
 the registration then clears itself. `after` and `every` are distinct event
 sources even at the same millisecond value, and `cancel after <millis>`
 removes a pending one-shot before it fires.
@@ -394,15 +392,15 @@ if false [ 1 ] else [ 2 ]
 <a id="boot"></a>
 **`boot`** *(image)* `boot -> Code|nil`
 
-Runs after restore when the top-level slot holds `Code`.
+Runs after restore or power-on when `boot` is defined as a word.
 
-`boot` is an ordinary top-level slot with one special rule: after loading the
-saved image on power-on or `restore`, if `boot` holds `Code`, the board runs it
-before opening the prompt. Hardware handles don't survive a reset, so use `boot`
-to open peripherals, set pin modes, and register events. Prefer registering
-`every`/`on` events inside `boot` instead of a `forever` loop so the prompt
-stays reachable (if a loop does hold the prompt, Ctrl-C or ESP32 safe boot
-breaks out of it).
+`boot` is an ordinary top-level word with one special rule: after loading your
+saved program on power-on or `restore`, if `boot` holds `Code`, the board runs
+it before opening the prompt. Hardware handles don't survive a reset, so use
+`boot` to open peripherals, set pin modes, and register events. Prefer
+registering `every`/`on` events inside `boot` instead of a `forever` loop so
+the prompt stays reachable (if a loop does hold the prompt, Ctrl-C or ESP32
+safe boot breaks out of it).
 
 **Example**
 
@@ -440,18 +438,18 @@ one + 41
 <a id="save"></a>
 **`save`** *(persistence)* `save -> nil`
 
-Writes the current overlay image to persistent storage.
+Writes your definitions to flash storage.
 
-Writes your overlay (words, top-level values, records, buffers, and event
+Writes your program (words, top-level variables, records, buffers, and event
 registrations) atomically to flash so it survives power loss. Nothing persists
 until you run `save`.
 
 After a reboot or `restore`, Frothy re-arms saved event registrations from
 scratch (elapsed timer counts and queued events don't carry over). Open
-peripheral handles and transient `Bytes` don't survive flash either; reopen
+peripheral handles and temporary `Bytes` don't survive flash either; reopen
 hardware inside `boot`.
 
-A top-level slot holding an open peripheral handle is written as `nil` in flash
+A variable holding an open peripheral handle is written as `nil` in flash
 (with notice 100) while your live session keeps its handle open and running.
 Inside a word or larger form, `save:` refuses with `prompt only (26)` — see
 [Image and Persistence](/reference/device/image-and-persistence/).
@@ -469,7 +467,7 @@ Deeper: [the image, save, and boot](/reference/language/#the-image-save-and-boot
 <a id="restore"></a>
 **`restore`** *(persistence)* `restore -> nil`
 
-Replaces the live overlay with the saved overlay.
+Reloads your last saved program from flash, discarding unsaved changes.
 
 **Example**
 
@@ -482,7 +480,7 @@ restore
 <a id="dangerous-wipe"></a>
 **`dangerous.wipe`** *(persistence)* `dangerous.wipe -> nil`
 
-Clears the live and saved overlay and returns to the base image.
+Erases both live and saved user definitions and returns to the built-in words.
 
 **Example**
 
@@ -508,7 +506,7 @@ words
 <a id="see"></a>
 **`see`** *(inspection)* `see name`
 
-Reconstructs the source of a word or describes a slot's value. After `save` and
+Reconstructs the source of a word or describes a variable's value. After `save` and
 a reboot or `restore`, `see` still recovers parameter names, but comments,
 formatting, and local names don't live in flash (locals show up as `local0`,
 `local1`, and `and`/`or` print as nested `if` forms) — keep your `.fr` files as
@@ -572,8 +570,8 @@ events
 
 Reports live table usage, optionally narrowed to one group (`heap`, `slots`,
 `code`, `objects`, or `events`). `mem code` shows `code.pending.used` and
-`code.pending.total`: how many bytes of user bytecode are sitting in staging
-waiting for the next `save` (excluding the base library).
+`code.pending.total`: how many bytes of compiled user code are waiting for the
+next `save` (excluding the built-in library).
 
 **Example**
 
@@ -697,8 +695,8 @@ it opened stay open and keep their pins marked `busy`. `close-handles` releases
 all of them at once so you don't have to close each handle by name or wipe your
 definitions with `wipe-user`.
 
-Your words, top-level values, and registered events stay intact. Any slot that
-held a closed handle still contains the stale handle value (using it raises
+Your words, top-level variables, and registered events stay intact. Any variable
+that held a closed handle still contains the stale handle value (using it raises
 `bad handle (14)`) until you reopen the peripheral.
 
 If the platform can't close a resource, Frothy prints [notice 101](/errors/#notice-101)
@@ -1073,9 +1071,9 @@ Sleeps for a nonnegative number of milliseconds while still polling interrupts.
 
 `wait` sleeps in 1-millisecond steps and checks for Ctrl-C between steps, so
 a long wait is always interruptible. Registered event bodies do not run
-while a `wait` is in progress; they queue and run at the next safe point
-after it returns. Millisecond resolution is the floor — there is no
-finer-grained wait. Nanosecond-scale timing lives in the
+while a `wait` is in progress; they queue up and run right after it returns.
+Millisecond resolution is the floor — there is no finer-grained wait.
+Nanosecond-scale timing lives in the
 [signal words](/reference/modules/signals/), which capture and emit edges
 with dedicated hardware.
 
@@ -1101,7 +1099,7 @@ Deeper: [Timing module](/reference/modules/timing/).
 <a id="millis"></a>
 **`millis`** *(timing)* `() -> Int`
 
-Reads milliseconds since boot, wrapped to the tagged integer range.
+Reads milliseconds since boot, wrapped to the 31-bit integer range.
 
 On the 32-bit runtime the value wraps after about 12.4 days. A subtraction
 between two nearby readings stays correct across the wrap, so use `millis`
@@ -1127,7 +1125,7 @@ Deeper: [Timing module](/reference/modules/timing/).
 <a id="micros"></a>
 **`micros`** *(timing)* `() -> Int`
 
-Reads microseconds since boot, wrapped to the tagged integer range.
+Reads microseconds since boot, wrapped to the 31-bit integer range.
 
 The wrap period is about 17.9 minutes on the 32-bit runtime, so `micros` is
 for short spans only — profiling a word, timing a sensor exchange. For
@@ -1567,7 +1565,7 @@ Reads `count` bytes from a 7-bit I2C address.
 
 The raw transaction, for devices that stream data rather than answer the
 register convention — `i2c.read-reg` and friends cover the common
-register-mapped chips more directly. The result is transient `Bytes`:
+register-mapped chips more directly. The result is temporary `Bytes`:
 pick it apart with `bytes.at` in the same evaluation, or `text.pack` it
 to keep it.
 
@@ -1808,11 +1806,11 @@ text.from-int: 42
 
 Copies a text value into a new Bytes value.
 
-`Bytes` live in a small transient arena and can't sit in top-level slots,
-`Cells`, or record fields. Consume them during the current form or loop pass,
-copy a fixed snapshot with `text.pack`, or use a buffer for values that change
-repeatedly. See [Text, Bytes & PAD](/reference/modules/text-bytes-pad/#bytes)
-for the lifetime rules.
+`Bytes` are temporary and can't sit in top-level variables, `Cells`, or record
+fields. Consume them during the current form or loop pass, copy a fixed
+snapshot with `text.pack`, or use a buffer for values that change repeatedly.
+See [Text, Bytes & PAD](/reference/modules/text-bytes-pad/#bytes) for the
+lifetime rules.
 
 **Example**
 
@@ -1909,9 +1907,9 @@ Copies a `Bytes` slice into durable `Text` (reusing an existing identical
 `Text` entry if one already lives in the pool).
 
 `Bytes` values are freed when the current form or loop iteration ends, while
-the `Text` returned here can sit in a top-level slot and survive `save`. Read
-from I2C, UART, or a socket into transient `Bytes`, then call `text.pack` on
-the slice you want to keep.
+the `Text` returned here can sit in a top-level variable and survive `save`.
+Read from I2C, UART, or a socket into temporary `Bytes`, then call `text.pack`
+on the slice you want to keep.
 
 If the value changes repeatedly inside a loop, write into a `buffer` with
 `buffer.set` instead.
@@ -2093,8 +2091,8 @@ Fetches a plain HTTP URL and returns the complete response body.
 
 The call blocks until the response arrives or fails, and network failures
 raise catchable errors — wrap unattended fetches in `attempt`/`rescue`.
-The response must fit `FR_HTTP_MAX_BODY`; an oversized response returns no
-partial result. The result is transient `Bytes`; consume or convert it in the
+The response must fit within 4,096 bytes; an oversized response returns no
+partial result. The result is temporary `Bytes`; consume or convert it in the
 same word. `wifi.connect` must have succeeded first.
 
 **Example**
@@ -2120,7 +2118,7 @@ Posts Text, Bytes or a buffer to a plain HTTP URL and returns the complete respo
 
 The request uses `Content-Type: text/plain`. Response limits, timeout, and
 errors are identical to `http.get`, including no partial result for an
-oversized response. The result is transient `Bytes`.
+oversized response. The result is temporary `Bytes`.
 
 **Example**
 
@@ -2148,7 +2146,7 @@ sock is tcp.open: "example.com", 80
 <a id="tcp-listen"></a>
 **`tcp.listen`** *(network)* `(port) -> Handle`
 
-Opens the single TCP listener slot on a port from 1 through 65535.
+Opens the single TCP listener on a port from 1 through 65535.
 
 Repeating the same port returns the same handle. A different port returns
 `busy` while the listener is open. `tcp.close` and `close-handles` close the
@@ -2417,7 +2415,7 @@ pad.peek-byte: 0
 <a id="pad-pack"></a>
 **`pad.pack`** *(pad)* `() -> Text`
 
-Packs the transient pad bytes into a text value.
+Packs the scratch PAD bytes into a `Text` value.
 
 Copies the accumulated PAD bytes into durable `Text` so they can sit in a
 binding or survive `save`. Packing leaves the PAD untouched — call `pad.reset:`

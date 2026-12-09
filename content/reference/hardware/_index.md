@@ -23,7 +23,7 @@ Each module page shows how one peripheral or data area actually works in practic
 ## Working with data
 
 - [Math & Random](/reference/modules/math-and-random/): integer scaling, clamping, floor square roots, wrapping, and deterministic pseudo-random numbers.
-- [Text, Bytes & PAD](/reference/modules/text-bytes-pad/): durable `Text`, transient I/O `Bytes`, reusable buffers, and the 64-byte scratch `PAD`.
+- [Text, Bytes & PAD](/reference/modules/text-bytes-pad/): durable `Text`, temporary I/O `Bytes`, reusable buffers, and the 64-byte scratch `PAD`.
 
 ## Talking to hardware
 
@@ -41,4 +41,4 @@ Each module page shows how one peripheral or data area actually works in practic
 
 The ESP32 builds include everything listed here (except `trace.*` on the XIAO ESP32C3). RP2040 and custom profiles omit some modules — running `words` on the board itself always shows exactly what your firmware has compiled in.
 
-One rule applies across all I/O modules: reads return transient `Bytes` (pack into `Text` or copy into a buffer if you need to keep them), and open peripherals return live `Handle` values that don't survive a reboot. Reopen needed handles inside `boot`.
+One rule applies across all I/O modules: reads return temporary `Bytes` (pack into `Text` or copy into a buffer if you need to keep them), and open peripherals return live `Handle` values that don't survive a reboot. Reopen needed handles inside `boot`.

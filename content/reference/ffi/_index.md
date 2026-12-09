@@ -32,7 +32,7 @@ Run `frothy fetch` to pull git dependencies and `frothy build` to compile them i
 
 ## Handles and persistence
 
-Native words live in the firmware's base image and bind by name, so saved overlays never store raw C pointers. If a library hands back an open hardware `Handle`, flash can't preserve it across reboots — close it cleanly or reopen it in `boot`. See [Persist the recipe, not the handle](/reference/device/image-and-persistence/#persist-the-recipe-not-the-handle).
+Native words are built into the firmware and resolved by name, so saved programs never store raw C pointers. If a library hands back an open hardware `Handle`, flash can't preserve it across reboots — close it cleanly or reopen it in `boot`. See [Persist the recipe, not the handle](/reference/device/image-and-persistence/#persist-the-recipe-not-the-handle).
 
 ## Guides
 

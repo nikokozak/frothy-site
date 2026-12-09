@@ -65,7 +65,7 @@ ble.scan.data:
 
 The queue holds up to 8 reports (up to 31 payload bytes each). Check `ble.info:` if you suspect packets are being filtered or dropped.
 
-`ble.scan.peer:` and `ble.scan.data:` return transient `Bytes`. Pack the peer address into `Text` *before* stopping the scan, because `ble.scan.stop:` wipes the current report:
+`ble.scan.peer:` and `ble.scan.data:` return temporary `Bytes`. Pack the peer address into `Text` *before* stopping the scan, because `ble.scan.stop:` wipes the current report:
 
 ```frothy
 peer is text.pack: (ble.scan.peer:)
@@ -196,7 +196,7 @@ Notifications return as soon as they're queued; indications wait for the peer's 
 
 ## Closing and saving
 
-A live BLE connection blocks `save` with `notice: not saved (13)` (unlike PWM or I2C handles, Frothy won't silently null out an active radio link). Close the connection and clear the slot first:
+A live BLE connection blocks `save` with `notice: not saved (13)` (unlike PWM or I2C handles, Frothy won't silently null out an active radio link). Close the connection and clear `link` first:
 
 ```frothy
 ble.connection.close: link

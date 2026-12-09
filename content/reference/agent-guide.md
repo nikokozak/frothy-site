@@ -9,7 +9,7 @@ tags: [ai, agents, mcp, syntax, llms]
 guideTopic: true
 ---
 
-An AI model can read a running board's words and plot output, nudge integer slots, and propose replacement definitions — but it can't see an LED, hear a synth patch, or feel a motor stall. Frothy splits that job cleanly: the agent observes and proposes changes in RAM, and you judge the hardware and decide what gets kept or saved to flash.
+An AI model can read a running board's definitions and plot output, nudge integer variables, and propose replacement words — but it can't see an LED, hear a synth patch, or feel a motor stall. Frothy splits that job cleanly: the agent observes and proposes changes in RAM, and you judge the hardware and decide what gets kept or saved to flash.
 
 This guide matches Frothy v0.1.24. For full details, see [The Frothy Language](/reference/language/) and the [Word Catalog](/reference/words/). Machine-readable indexes live at [/llms.txt](/llms.txt) and [/llms-full.txt](/llms-full.txt).
 
@@ -74,20 +74,20 @@ blink-twice: $led_builtin, 100
 ```
 
 1. **Define words with `is fn` or `to`.** Write `name is fn [ ... ]` for zero parameters (equivalent to `to name [ ... ]`), or `to name with a, b [ ... ]` when taking parameters. The last expression in the block is the return value. There is no `return`.
-2. **Call words with a colon.** Write `name: a, b`, or `name:` with no arguments (`led.on:`). A bare name without `:` reads the value in the slot without calling it.
+2. **Call words with a colon.** Write `name: a, b`, or `name:` with no arguments (`led.on:`). A bare name without `:` reads its value without calling it.
 3. **Calls consume every argument after `:`.** Wrap a nested call in parentheses whenever another argument follows it (`max: (abs: -5), 3`). A nested call in the last argument position doesn't need parentheses (`print: abs: -42`).
 4. **Compare integers with `=` and `<>`.** Other comparisons are `<`, `>`, `<=`, and `>=`. Writing `==` or `!=` fails with `invalid (8)`. Comparisons don't chain: write `1 < x and x < 3`. Compare `Text` with `text.equals?`.
 5. **Comments.** `--` starts a line comment; `-* ... *-` is a block comment.
 6. **Expression separation.** Inside `[ ... ]`, line breaks or `;` separate expressions. At top level, one line holds one form (`a is 1; b is 2` is an error).
 7. **Integers and bitwise operators.** All numbers are 31-bit signed integers (`-1073741824` to `1073741823`). Floating-point literals like `3.14` fail with `invalid (8)`. `0x68`, `0b101`, and `1_000` are valid. Arithmetic uses `+`, `-`, `*`, `/`, `%`. Bitwise operators are `&`, `|`, `^`, `~`, `<<`, `>>`, and they bind tighter than comparisons (`flags & 1 = 1` parses as `(flags & 1) = 1`). Shift counts outside `0..30` fail with `bad value (3)`; overflowing left shifts fail with `out of range (1)`.
 8. **Text and buffers.** Double-quoted literals support `\n`, `\r`, `\t`, `\"`, `\\`, and `\xHH`. Join `Text` with `text.concat:`. For strings or payloads that change in loops, allocate a `buffer:` at top level instead of creating new `Text` every pass. Print numbers with `print:` or `print.value:`.
-9. **Bindings and mutation.** `count is 0` creates or rebinds a top-level slot; `set count to count + 1` mutates an existing place (`set` never creates a slot). Inside a block, `v is 1` or `here v is 1` declares a lexical local. Parameters are immutable.
+9. **Bindings and mutation.** `count is 0` creates or rebinds a top-level variable; `set count to count + 1` mutates an existing place (`set` never creates a variable). Inside a block, `v is 1` or `here v is 1` declares a lexical local. Parameters are immutable.
 10. **Control flow.** `if c [ ... ] else [ ... ]`, `when c [ ... ]`, `unless c [ ... ]`, `while c [ ... ]`, `repeat n [ ... ]`, `repeat n as i [ ... ]` (`i` starts at `0`), `forever [ ... ]`, and `attempt [ ... ] rescue [ ... ]`. No `break`, `for`, or `case`. Only `nil`, `false`, and `0` are falsy.
 11. **Data structures.** `scores is cells: 3` allocates fixed indexed storage (`scores[0]`, `set scores[0] to 7`). `record Point [ x, y ]` declares a record (`p is Point: 1, 2`, `p->x`, `set p->y to 5`). `flash is fn [ led.toggle: ]` creates a `Code` value.
-12. **No closures.** Words only see their own parameters, their own locals, and top-level slots. Event bodies cannot read locals from the word that registered them.
+12. **No closures.** Words only see their own parameters, their own locals, and top-level names. Event bodies cannot read locals from the word that registered them.
 13. **Events.** Register events inside a word: `every 1000 [ ... ]`, `after 500 [ ... ]`, `on pin falling debounce 25 [ ... ]` (`rising`, `changes`), or `on wifi.disconnected [ ... ]`. One event body per word definition; 16 bindings max per board. Cancel with `cancel every 1000`, `cancel pin`, or `cancel wifi.disconnected`.
 14. **Board constants begin with `$`.** Valid constants are `$led_builtin`, `$led_active_level`, `$a0`, `$boot_button`, `$sda`, `$scl`, `$baud_*`, and `$ble.*`. Do not invent constants like `$button`. `$led_builtin` is `nil` on boards with no onboard LED, and RP2040 boards have no `$boot_button`.
-15. **Persistence.** `save` writes the overlay to flash. Only the prompt can run `save`, `restore`, and `dangerous.wipe` (calling them inside a word throws `prompt only (26)`). `boot` runs automatically on startup.
+15. **Persistence.** `save` writes your definitions to flash. Only the prompt can run `save`, `restore`, and `dangerous.wipe` (calling them inside a word throws `prompt only (26)`). `boot` runs automatically on startup.
 
 ## Words that don't exist
 
@@ -106,7 +106,7 @@ blink-twice: $led_builtin, 100
 
 ## Inspect before guessing
 
-Ask the live board what it has before writing code against it: `words` lists every active name, `see name` prints a word's source, `status` shows the release and profile, `mem` prints table usage, and `events` lists active bindings.
+Ask the live board what it has before writing code against it: `words` lists every active name, `see name` prints a word's source, `status` shows the release and board limits, `mem` prints table usage, and `events` lists active bindings.
 
 ## Streaming numeric samples
 

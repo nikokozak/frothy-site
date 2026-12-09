@@ -66,7 +66,7 @@ inspect-reply is fn [
 inspect-reply:
 ```
 
-`i2c.read:` returns transient `Bytes`. Consume them in a `here` local, copy them into a buffer, or pack them into `Text` if you want to hold onto a snapshot:
+`i2c.read:` returns temporary `Bytes`. Consume them in a `here` local, copy them into a buffer, or pack them into `Text` if you want to hold onto a snapshot:
 
 ```frothy
 saved-reply is text.pack: (i2c.read: bus, 0x68, 2)
@@ -90,7 +90,7 @@ config is i2c.read-reg16: bus, 0x48, 0x01
 
 ## Reopening after reboot
 
-I2C handles don't survive power loss — `save` writes open handle slots as `nil` (with notice 100) so flash never carries a dead handle. Initialize the slot to `nil` or `false` and open the bus inside `boot`:
+I2C handles don't survive power loss — `save` writes open handle variables as `nil` (with notice 100) so flash never carries a dead handle. Initialize `bus` to `nil` or `false` and open the bus inside `boot`:
 
 ```frothy
 bus is false

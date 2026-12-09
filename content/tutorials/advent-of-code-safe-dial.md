@@ -48,7 +48,7 @@ Those return `99`, `0`, and `37`.
 
 ## State and one step
 
-Keep the position, hit counter, and index in top-level slots:
+Keep the position, hit counter, and index in top-level variables:
 
 ```frothy
 dial.position is 50
@@ -87,7 +87,7 @@ On the sample input, the result is `2`: `-50` lands on `0`, `+1` steps to `1`, a
 
 ## Debugging in place
 
-Because the moving parts sit in top-level slots, you can single-step with `dial.step:` and inspect any piece along the way:
+Because the moving parts live in top-level variables, you can single-step with `dial.step:` and inspect any piece along the way:
 
 ```frothy
 see dial.position

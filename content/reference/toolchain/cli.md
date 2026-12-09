@@ -88,7 +88,7 @@ frothy build
 frothy fetch
 ```
 
-**`frothy install`** sends your project's library `.fr` source into the board's library tier, then switches the board back to `install-user` when finished so later definitions land in your normal user overlay:
+**`frothy install`** sends your project's library `.fr` source into the board's library area, then switches back with `install-user` when finished so later definitions stay in your normal user space:
 
 ```sh
 frothy install --port /dev/cu.usbserial-0001
@@ -96,7 +96,7 @@ frothy install --port /dev/cu.usbserial-0001
 
 If a form produces a notice (like `notice: not saved (13)`), `frothy install` prints the notice and its detail lines to stderr without an `error:` prefix and keeps installing, still exiting `0` unless a real device or transport error occurs.
 
-Updating an installed library while user code already sits on the board preserves existing library slots, so already-compiled user words keep pointing at the updated library definitions. If the new library dropped a word that user code still calls, that call raises `wrong type (2)`, and the board keeps the old name reserved until no saved code references it. After changing a library, re-send your program and run `save`. (If you ever enter library mode by hand with `install-library`, remember every definition saves immediately — send `install-user` when you're done.)
+Updating an installed library while user code already sits on the board keeps existing library names wired up, so already-saved user words keep pointing at the updated library definitions. If the new library dropped a word that user code still calls, that call raises `wrong type (2)`, and the board keeps the old name reserved until no saved code references it. After changing a library, re-send your program and run `save`. (If you ever enter library mode by hand with `install-library`, remember every definition saves immediately — send `install-user` when you're done.)
 
 ## Recovery commands
 

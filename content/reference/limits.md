@@ -42,11 +42,11 @@ These numbers match Frothy v0.1.24. Every ESP32 board shares the same limits exc
 | Bytes in one identifier | 48 | 48 |
 | Integer range | -1,073,741,824 to 1,073,741,823 | same |
 
-A few slot-lifetime details: `save` doesn't free user names you've defined (though it does clean up reserved names left behind by removed library words once no saved code references them). `clear` drops unsaved names, and `wipe-user` clears all user names and saved user code at once. Network words have a few separate caps (4 TCP connections on ESP32, 2 on Nano RP2040 Connect, 4,096-byte HTTP body cap), listed on [Wi-Fi, HTTP & TCP](/reference/modules/wifi/).
+A few name-lifetime details: `save` doesn't free user names you've defined (though it does clean up reserved names left behind by removed library words once no saved code references them). `clear` drops unsaved names, and `wipe-user` clears all user names and saved user code at once. Network words have a few separate caps (4 TCP connections on ESP32, 2 on Nano RP2040 Connect, 4,096-byte HTTP body cap), listed on [Wi-Fi, HTTP & TCP](/reference/modules/wifi/).
 
 ## Pending code before `save`
 
-Every definition you send writes its compiled bytecode and parameter names into a 4,178-byte RAM staging area (1,114 bytes on the XIAO ESP32C3). Redefining a word appends the new bytecode while leaving the old copy in staging until `save` compacts everything into flash.
+Every definition you send writes its compiled code and parameter names into a 4,178-byte RAM staging area (1,114 bytes on the XIAO ESP32C3). Redefining a word appends the new copy while leaving the old copy in staging until `save` compacts everything into flash.
 
 Take a short 51-byte word like this:
 
@@ -71,7 +71,7 @@ A single form also has to fit in 64 parse nodes. A word containing 20 calls like
 
 ## `Text` vs. `Bytes` inside loops
 
-Every newly created `Text` value takes an entry in the object table and holds it until the next `save`, `clear`, or reboot — even if you never bind it to a name. Running this loop runs out of object slots after 128 iterations on ESP32 (96 on RP2040):
+Every newly created `Text` value takes an entry in the object table and holds it until the next `save`, `clear`, or reboot — even if you never bind it to a name. Running this loop runs out of object entries after 128 iterations on ESP32 (96 on RP2040):
 
 ```frothy
 repeat 200 as i [ text.from-int: i ]
@@ -86,4 +86,4 @@ For printing numbers inside loops, use `print:` or `print.value:` — neither al
 
 `Bytes` values don't leak across loops. Every iteration of `repeat`, `while`, and `forever` frees the `Bytes` created during that pass, so calling `i2c.read` or `http.get` inside a `forever` loop runs indefinitely as long as no single pass exceeds 8 live `Bytes` values or 4,096 total bytes.
 
-Finally, each loop level consumes one of a word's 16 local slots. A word with 16 locals plus a loop fails with `capacity exceeded (4)` and `note: space for locals in one form is full (limit 16)`.
+Finally, each nested loop uses one of a word's 16 locals. A word with 16 locals plus a loop fails with `capacity exceeded (4)` and `note: space for locals in one form is full (limit 16)`.

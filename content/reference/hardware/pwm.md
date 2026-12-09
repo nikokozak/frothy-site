@@ -57,7 +57,7 @@ Once a pin holds an open PWM channel, calling `pwm.open:` on it with a *differen
 
 ## Handle lifetime
 
-`pwm.open:` returns a live `Handle` that resets on power loss. Close it when you're done, or keep the slot initialized to `false`/`nil` and open the channel in `boot`:
+`pwm.open:` returns a live `Handle` that resets on power loss. Close it when you're done, or keep the variable initialized to `false`/`nil` and open the channel in `boot`:
 
 ```frothy
 channel is false

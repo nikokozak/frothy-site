@@ -16,7 +16,7 @@ Turn the knob (or cover the sensor) and run it again to make sure the number act
 
 ## 2. Stream to Plot and tune a threshold live
 
-Create a top-level `threshold` slot and a periodic sampler:
+Create a `threshold` variable and a periodic sampler:
 
 ```frothy
 threshold is 50

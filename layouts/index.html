@@ -7,7 +7,7 @@
 
   <p>Most microcontroller work still runs on the same compile-flash-reset loop: edit a file on your laptop, wait for a toolchain, reset the chip, upload a whole binary, and start over from blank RAM. That's fine once a program is mostly done, and miserable when you are still poking at a sensor, tuning a filter, or figuring out how an I2C part actually behaves on a breadboard.</p>
 
-  <p>Frothy puts a small parser, bytecode compiler, and symbol table on the microcontroller itself. You talk to the board over plain USB serial while it runs: change a word without resetting hardware state, graph a sensor straight from the prompt, and commit your program to flash with <code>save</code>. Pull that same board out of a drawer six months later, open any serial terminal, and ask <code>words</code> or <code>see boot</code>. The chip tells you what is running on it.</p>
+  <p>Frothy puts a small compiler and interpreter on the microcontroller itself. You talk to the board over plain USB serial while it runs: change a function without resetting hardware state, graph a sensor straight from the prompt, and commit your program to flash with <code>save</code>. Pull that same board out of a drawer six months later, open any serial terminal, and ask <code>words</code> or <code>see boot</code>. The chip tells you what is running on it.</p>
 
   <p>You can try it in Chrome or Edge with nothing installed (<a href="https://app.frothy.dev/flash">flash a board ↗</a>, then open the <a href="https://app.frothy.dev/editor">browser editor ↗</a>), walk through <a href="{{ "start/" | relURL }}">Get Started</a>, or read <a href="{{ "reference/language/" | relURL }}">the language manual</a>.</p>
 
@@ -43,7 +43,7 @@ set threshold to 2400
 boot is fn [ watch: ]
 save</code></pre>
 
-  <p>The board never resets. Every top-level name resolves through a slot table rather than a baked-in address, so <code>every 100</code> keeps calling <code>sample</code>, which immediately picks up the new <code>sensor</code> on its next pass, and <code>save</code> writes the overlay atomically to A/B flash. Plug into that same board later from any serial terminal at 115200 baud, and you can inspect what is live on the chip:</p>
+  <p>The board never resets. Calls look up names dynamically instead of baking in fixed addresses, so <code>every 100</code> keeps calling <code>sample</code>, which picks up the new <code>sensor</code> on its very next pass, and <code>save</code> writes your definitions atomically to flash so losing power mid-save won't corrupt the previous copy. Plug into that same board later from any serial terminal at 115200 baud, and you can inspect what is live on the chip:</p>
 
 <pre><code>&gt; words
 threshold sensor sample watch avg boot ...
@@ -62,7 +62,7 @@ ok</code></pre>
   <h2 id="bench">What changes on the bench</h2>
 
   <h3>Sliders and plots without writing a parser</h3>
-  <p>A lot of embedded debugging turns into throwaway serial parsing code written just to plot one sensor or adjust one constant without reflashing. In Frothy, every top-level integer already sits in a live RAM slot, and <code>print.value:</code> formats straight to serial without allocating memory. In the <a href="https://app.frothy.dev/editor">browser editor ↗</a>, click <strong>Plot</strong> on a <code>print.value:</code> line to chart up to four traces, or click <strong>Tune</strong> on <code>threshold is 2200</code> to drag a slider while the timer keeps running.</p>
+  <p>A lot of embedded debugging turns into throwaway serial parsing code written just to plot one sensor or adjust one constant without reflashing. In Frothy, every top-level integer variable is already live in RAM, and <code>print.value:</code> formats straight to serial without allocating memory. In the <a href="https://app.frothy.dev/editor">browser editor ↗</a>, click <strong>Plot</strong> on a <code>print.value:</code> line to chart up to four traces, or click <strong>Tune</strong> on <code>threshold is 2200</code> to drag a slider while the timer keeps running.</p>
 
   <h3>Pairing a local AI agent safely</h3>
   <p>An LLM can write code quickly, but it can't watch a breadboard, hear a synth voice, or feel a mechanism stall. Rather than pasting C++ back and forth across a compile-and-flash cycle, you can pair a local CLI or MCP client through the browser editor with a project token. The agent reads live words and <strong>Plot</strong> samples, adjusts integer controls in RAM, and stages proposed code as <strong>Candidate B</strong> with an inline diff. You flip between <strong>A</strong> and <strong>B</strong> live while timers keep firing, then keep or discard the change. The editor blocks <code>save</code>, <code>restore</code>, <code>clear</code>, and wipes on every agent request, so flash stays strictly yours. See the <a href="{{ "agent-guide/" | relURL }}">Agent and MCP Guide</a> or the <a href="{{ "tutorials/live-tuning-and-agent-audition/" | relURL }}">live tuning and audition walkthrough</a>.</p>
@@ -95,7 +95,7 @@ frothy connect</code></pre>
     <li><strong>Integers only.</strong> All numbers are 31-bit signed integers (<code>-1,073,741,824</code> to <code>1,073,741,823</code>) with checked bitwise operators (<code>&amp;</code>, <code>|</code>, <code>^</code>, <code>~</code>, <code>&lt;&lt;</code>, <code>&gt;&gt;</code>). There are no floats.</li>
     <li><strong>Fixed tables, no garbage collector.</strong> An ESP32 holds 256 user names (192 on RP2040), 4,178 bytes of pending code before <code>save</code> (1,114 on XIAO ESP32C3), and 511-byte input lines. Use a <code>buffer:</code> for strings that change inside a loop. Full numbers live in <a href="{{ "limits/" | relURL }}">Limits</a>.</li>
     <li><strong>Smaller peripheral ecosystem.</strong> Built-in modules cover GPIO, ADC, PWM, I2C, UART, 100 ns <code>pulse.*</code>/<code>trace.*</code>, Wi-Fi/HTTP/TCP, and BLE. There is no SPI, no HTTPS, and no drop-in Arduino C++ library support.</li>
-    <li><strong>Pre-alpha ({{ .Site.Params.frothyRelease }}).</strong> Flash image formats still change between releases when bytecode or board profiles change, so keep your <code>.fr</code> files around as your real backup.</li>
+    <li><strong>Pre-alpha ({{ .Site.Params.frothyRelease }}).</strong> The saved flash format still changes between releases as the runtime evolves, so keep your <code>.fr</code> files around as your real backup.</li>
   </ul>
 
   <p>More on the tradeoffs in <a href="{{ "what-makes-frothy-different/" | relURL }}">How Frothy Is Different</a>, or jump straight into <a href="{{ "reference/language/" | relURL }}">The Frothy Language</a>.</p>

@@ -1,7 +1,7 @@
 ---
 title: "The Frothy Language"
 weight: 1
-description: "Complete Frothy language manual (Frothy in Y Minutes): values, bitwise math, words, stable slots, control flow, records, buffers, errors, events, and persistence."
+description: "Complete Frothy language manual (Frothy in Y Minutes): values, bitwise math, words, live redefinition, control flow, records, buffers, errors, events, and saving."
 aliases:
   - /reference/ten-minutes/
   - /guide/01-what-frothy-is/
@@ -44,12 +44,12 @@ save
 Most of the language is right there:
 
 - `counter is 0` binds a top-level name to a value.
-- `to ... [ ... ]` defines a word (what most languages call a function). You can also write `name is fn [ ... ]`; both compile to the exact same slot binding.
+- `to ... [ ... ]` defines a word (what most languages call a function). You can also write `name is fn [ ... ]`; both produce the exact same definition.
 - `with pin, delay` lists its parameters.
 - `gpio.high: pin` calls a word using a colon.
 - Line breaks separate expressions inside a block, and the last expression is the return value.
-- `set` mutates an existing slot, local, cell, or record field.
-- `save` commits your overlay to flash.
+- `set` updates an existing variable, local, cell, or record field.
+- `save` writes your definitions to flash.
 
 ## Comments
 
@@ -166,7 +166,7 @@ Every shipped board exposes these value types:
 | `Cells` | `cells: 4` | yes (mutable) |
 | buffer | `buffer: 64` | yes (mutable) |
 | record shape / value | `record Point [ x, y ]` | yes |
-| `Bytes` | `bytes.from-text: "AT"` | no (transient) |
+| `Bytes` | `bytes.from-text: "AT"` | no (temporary) |
 | `Handle` | `i2c.open: ...` | no (stored as `nil`) |
 
 Only three values are falsy: `nil`, `false`, and integer `0`. Everything else is truthy, including an empty string `""`.
@@ -210,7 +210,7 @@ packet is "\x02\x01\x06"
 
 A `Text` literal can't contain an unescaped line break; use `\n`. One `Text` value holds up to 4,096 bytes, and all new `Text` created since the last `save` shares a 4,096-byte RAM pool with your buffers.
 
-For copying transient `Bytes` into `Text` and avoiding pool exhaustion inside loops, see [Text, Bytes & PAD](/reference/modules/text-bytes-pad/).
+For copying temporary `Bytes` into `Text` and avoiding pool exhaustion inside loops, see [Text, Bytes & PAD](/reference/modules/text-bytes-pad/).
 
 ## Names
 
@@ -233,35 +233,35 @@ Names are case-sensitive and up to 48 bytes long.
 
 ## Top-level bindings
 
-Bind a top-level slot with `is`:
+Bind a top-level name with `is`:
 
 ```frothy
 count is 10
 message is "ready"
 ```
 
-Running `is` on the same name again rebinds that slot in place:
+Running `is` on the same name again replaces its value in place:
 
 ```frothy
 count is 20
 ```
 
-When you are updating a value inside running code rather than redefining a top-level binding, use `set`:
+When you are updating a value inside running code rather than redefining it at top level, use `set`:
 
 ```frothy
 set count to count + 1
 ```
 
-`set` only writes to a name or place that already exists; it won't create a new slot.
+`set` only writes to a name or place that already exists; it won't create a new variable.
 
-At top level, the right side of `is` can be a literal, an existing name, `fn`, `cells`, `buffer`, a record constructor, or a word call. If you want to initialize a slot from an arithmetic or conditional expression, bind it first and then `set` it:
+At top level, the right side of `is` can be a literal, an existing name, `fn`, `cells`, `buffer`, a record constructor, or a word call. If you want to initialize a variable from an arithmetic or conditional expression, bind it first and then `set` it:
 
 ```frothy
 total is 0
 set total to 20 + 22
 ```
 
-You can bind a word-call result as long as the slot can hold that type. `Bytes` can't live in a top-level slot; wrap it with `text.pack:` or copy it into a buffer.
+You can bind a word-call result as long as that value type can live at top level. Temporary `Bytes` can't; wrap them with `text.pack:` or copy them into a buffer.
 
 ## Words and calls
 
@@ -272,11 +272,11 @@ add-three is fn [ 1 + 2 ]
 to add with a, b [ a + b ]
 ```
 
-They are two spellings for the exact same thing. Both compile to the same bytecode and bind a `Code` value into a top-level slot, with no difference in scope, speed, or persistence: `add-three is fn [ 1 + 2 ]` and `to add-three [ 1 + 2 ]` are identical, and so are `add is fn with a, b [ a + b ]` and `to add with a, b [ a + b ]`.
+They are two spellings for the exact same thing. Both produce the exact same top-level definition, with no difference in scope, speed, or persistence: `add-three is fn [ 1 + 2 ]` and `to add-three [ 1 + 2 ]` are identical, and so are `add is fn with a, b [ a + b ]` and `to add with a, b [ a + b ]`.
 
 Frothy keeps both because each makes a different part of the language clearer:
 
-- **`name is fn [ ... ]`** uses the same `is` binding as `count is 10`, so it is obvious that a word is just a value sitting in a top-level slot (and why redefining a word works identically to rebinding any other slot). It reads cleanly for zero-parameter words like `boot is fn [ ... ]`.
+- **`name is fn [ ... ]`** uses the same `is` binding as `count is 10`, so it is obvious that a word is just a value stored under a top-level name (and why redefining a word works the same way as rebinding any other variable). It reads cleanly for zero-parameter words like `boot is fn [ ... ]`.
 - **`to name with a, b [ ... ]`** avoids stacking `is fn with` when a word takes parameters, and is the single uniform form `see` prints back when you inspect a board.
 
 Call any word with a trailing colon `:`:
@@ -286,7 +286,7 @@ add-three:                       -- 3
 add: 5, 9                        -- 14
 ```
 
-Leaving off the colon reads the value in the slot instead of calling it:
+Leaving off the colon reads the value itself instead of calling it:
 
 ```frothy
 add          -- prints the Code value, does not run it
@@ -320,11 +320,11 @@ to fib with n [
 ]
 ```
 
-Arity is checked when a word compiles or runs: too few or too many arguments raise an error. Words can call themselves recursively up to the profile's call-depth limit (24 nested calls on shipped boards).
+Arity is checked when a word compiles or runs: too few or too many arguments raise an error. Words can call themselves recursively up to the call-depth limit (24 nested calls on shipped boards).
 
 ## Code values
 
-Because `fn` produces a `Code` value directly, you can rebind the same code to another top-level slot and call either name:
+Because `fn` produces a `Code` value directly, you can bind the same code to another top-level name and call either one:
 
 ```frothy
 double is fn with n [ n * 2 ]
@@ -337,7 +337,7 @@ Words don't capture enclosing locals (no closures). A word can read its own para
 ```frothy
 delay is 50
 
--- Reads the top-level delay slot directly.
+-- Reads the top-level delay variable directly.
 to blink-once with pin [
   gpio.high: pin
   wait: delay
@@ -345,7 +345,7 @@ to blink-once with pin [
 ]
 ```
 
-If a word needs a value that isn't at top level, pass it as an argument. `fn` values are only created at top level, and calls always resolve a top-level slot name: Frothy won't dynamically invoke a `Code` value stored in a parameter, local, `Cells` entry, or record field, and there is no `call` word.
+If a word needs a value that isn't at top level, pass it as an argument. `fn` values are only created at top level, and calls always name a top-level word: Frothy won't dynamically invoke a `Code` value stored in a parameter, local, `Cells` entry, or record field, and there is no `call` word.
 
 ## Parameters and locals
 
@@ -361,7 +361,7 @@ to countdown with start [
 ]
 ```
 
-Lookup walks outward: nearest block local, outer local, parameter, then top-level slot:
+Lookup walks outward: nearest block local, outer local, parameter, then top-level name:
 
 ```frothy
 speed is 100
@@ -376,7 +376,7 @@ demo is fn [
 ]
 ```
 
-A local declared inside an `if` or loop body disappears at the closing `]`. Each definition can have up to 8 parameters and 16 locals, and each nested loop claims one of those 16 local slots.
+A local declared inside an `if` or loop body disappears at the closing `]`. Each definition can have up to 8 parameters and 16 locals, and each nested loop counts as one of those 16 locals.
 
 One quirk worth knowing early: `set` refuses to store a `Bytes` value into a local (it throws `not saved (13)`). Loops free all `Bytes` at the end of each pass, so letting a local outside the loop hang onto one would leave a dangling reference. Declare a fresh `here` local inside the loop body instead.
 
@@ -467,7 +467,7 @@ forever [
 readings is cells: 3
 ```
 
-Every slot starts as `nil`, and indexes are zero-based:
+Every entry starts as `nil`, and indexes are zero-based:
 
 ```frothy
 set readings[0] to 11
@@ -475,9 +475,9 @@ set readings[1] to 22
 readings[0] + readings[1]       -- 33
 ```
 
-Reading or writing past the end raises `out of range (1)`. On shipped boards, one `Cells` value holds up to 32 elements, with 128 total cell elements across the whole image.
+Reading or writing past the end raises `out of range (1)`. On shipped boards, one `Cells` value holds up to 32 elements, with 128 total cell elements across the whole board.
 
-`save` keeps `Cells` and whatever durable values sit inside them. You can't put transient `Bytes`, live `Handle` values, or buffers inside `Cells`.
+`save` keeps `Cells` and whatever durable values sit inside them. You can't put temporary `Bytes`, live `Handle` values, or buffers inside `Cells`.
 
 ## Buffers {#buffers}
 
@@ -495,7 +495,7 @@ A buffer claims its full capacity out of the 4,096-byte RAM Text pool once when 
 
 `buffer.set` and `buffer.append` accept an integer, `Text`, `Bytes`, or another buffer. If the new data won't fit, Frothy leaves the old contents untouched and raises `capacity exceeded (4)` with `note: buffer is full (limit 64 bytes)`. Read buffers with `buffer.length`, `buffer.capacity`, `buffer.at`, and `buffer.equals?`, or pass them straight to `print`, `i2c.write`, `tcp.write`, `http.post`, and BLE write words anywhere those expect `Text` or `Bytes`.
 
-Redefining a buffer with the exact same capacity reuses its slot and clears its contents (so re-running a `.fr` file doesn't eat extra pool space). You can't store a buffer inside `Cells` or a record field, and `buffer` is a reserved keyword (so don't name a parameter, local, or `repeat ... as` variable `buffer`). `save` preserves buffer contents; see [Buffers and `save`](/reference/device/image-and-persistence/#buffers-and-save).
+Redefining a buffer with the exact same capacity reuses its memory and clears its contents (so re-running a `.fr` file doesn't eat extra pool space). You can't store a buffer inside `Cells` or a record field, and `buffer` is a reserved keyword (so don't name a parameter, local, or `repeat ... as` variable `buffer`). `save` preserves buffer contents; see [Buffers and `save`](/reference/device/image-and-persistence/#buffers-and-save).
 
 ## Records
 
@@ -520,7 +520,7 @@ set point -> y to 12
 
 Field names can't contain dots, and shipped boards allow up to 4 fields per record. You can't construct a new record inside a word body yet — allocate records at top level and pass them in.
 
-`save` preserves both record shapes and their field values. Like `Cells`, record fields reject transient `Bytes`, `Handle` values, and buffers.
+`save` preserves both record shapes and their field values. Like `Cells`, record fields reject temporary `Bytes`, `Handle` values, and buffers.
 
 ## Errors and rescue {#errors-and-rescue}
 
@@ -614,7 +614,7 @@ See [Events](/reference/modules/events/) for safe-point dispatch, queue overflow
 bytes.length: (http.get: "http://example.com/")
 ```
 
-You can't put `Bytes` in a top-level slot, `Cells`, or a record field. Use them right away, keep them in a `here` local during one word call, copy them into a [buffer](#buffers) if the value changes over time, or pack them into `Text` if you want a fixed copy that survives `save`:
+You can't put `Bytes` in a top-level variable, `Cells`, or a record field. Use them right away, keep them in a `here` local during one word call, copy them into a [buffer](#buffers) if the value changes over time, or pack them into `Text` if you want a fixed copy that survives `save`:
 
 ```frothy
 reply-text is text.pack: (http.get: "http://example.com/")
@@ -630,20 +630,20 @@ i2c.close: bus
 set bus to nil
 ```
 
-Handles don't survive a reboot because the hardware resets anyway. Either close them and clear their slots before `save`, or reopen them in `boot` (a bare `save` stores open peripheral handle slots as `nil` with notice 100 so it doesn't get in your way while you're iterating).
+Handles don't survive a reboot because the hardware resets anyway. Either close them and clear those variables before `save`, or reopen them in `boot` (a bare `save` stores open peripheral handles as `nil` with notice 100 so it doesn't get in your way while you're iterating).
 
-## Images, `save`, and `boot` {#the-image-save-and-boot}
+## Saving and `boot` {#the-image-save-and-boot}
 
-Every board boots into a firmware-owned base image, and everything you define goes into an overlay on top of it:
+Every board boots with its built-in words (the base image), and everything you define lives on top of it:
 
 ```frothy
 threshold is 500
 alarm is fn [ when adc.read: $a0 > threshold [ led.on: ] ]
 ```
 
-- `save` writes the overlay to flash.
-- `restore` reloads the saved overlay from flash (and re-runs `boot` if defined).
-- `clear` drops unsaved edits since the last `save` (or returns to the base image if nothing is saved), closes open handles, and cancels events while leaving flash untouched.
+- `save` writes your definitions to flash.
+- `restore` reloads your saved definitions from flash (and re-runs `boot` if defined).
+- `clear` drops unsaved edits since the last `save` (or returns to the built-in words if nothing is saved), closes open handles, and cancels events while leaving flash untouched.
 - `dangerous.wipe` erases both RAM and flash.
 
 ```frothy
@@ -652,7 +652,7 @@ clear
 restore
 ```
 
-If a top-level slot named `boot` holds `Code` when the board starts or runs `restore`, Frothy executes it before opening the prompt:
+If a top-level word named `boot` is defined when the board starts or runs `restore`, Frothy executes it before opening the prompt:
 
 ```frothy
 boot is fn [
@@ -677,15 +677,15 @@ mem
 ```
 
 - `words` lists every defined name.
-- `see name` reconstructs a word's source or describes a slot's value.
-- `status` prints the firmware release, profile hash, line size, and integer bounds.
+- `see name` reconstructs a word's source or describes a variable's value.
+- `status` prints the firmware release, compatibility hash, line size, and integer bounds.
 - `events` lists active event bindings.
 - `mem` prints usage across every fixed table (or filter one group with `mem heap`, `mem slots`, `mem code`, `mem objects`, `mem events`).
 - `clear` drops unsaved changes since the last `save`, closes open handles, and cancels events.
 
 Host tools also speak a few installation and wire commands (`apply HEX`, `run HEX`, `install-library`, `install-user`, `wipe-user`). They aren't part of the source language; their details are in the [Word Catalog](/reference/words/#apply).
 
-Pressing Ctrl-C cancels a half-typed form or interrupts running code at the next safe point and drops you straight back to a working prompt.
+Pressing Ctrl-C cancels a half-typed form or interrupts running code and drops you straight back to a working prompt.
 
 ## Source files and `include`
 

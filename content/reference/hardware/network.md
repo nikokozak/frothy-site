@@ -11,7 +11,7 @@ Networking on Wi-Fi-capable boards (all five ESP32 boards plus the Arduino Nano 
 
 ## Connecting and making an HTTP request
 
-Save your credentials once (they live in their own `frothy_wifi` NVS namespace, separate from your saved Frothy overlay), connect, and pack the response if you want to inspect it afterward:
+Save your credentials once (they live in their own `frothy_wifi` flash storage, separate from your saved Frothy program), connect, and pack the response if you want to inspect it afterward:
 
 ```frothy
 wifi.save: "network-name", "network-password"
@@ -74,7 +74,7 @@ SSIDs can be 1 to 32 bytes, and passwords up to 64 bytes (pass `""` for an open 
 
 Pass `""` as the password for an open AP, or 8–63 bytes for WPA2 (anything between 1 and 7 bytes fails with `bad value (3)`). Calling `wifi.host:` again reconfigures the AP; calling `wifi.connect:` later shuts down the AP and returns to station mode.
 
-`tcp.listen:` opens the board's single listener slot on any port in `1..65535`. Calling `tcp.listen:` again on the same port hands back the existing handle; calling it on a different port fails with `busy (25)` until you close the first one. Poll `tcp.accept:` inside an `every` timer — it never blocks and returns `nil` when nobody is waiting:
+`tcp.listen:` opens the board's single TCP listener on any port in `1..65535`. Calling `tcp.listen:` again on the same port hands back the existing handle; calling it on a different port fails with `busy (25)` until you close the first one. Poll `tcp.accept:` inside an `every` timer — it never blocks and returns `nil` when nobody is waiting:
 
 ```frothy
 wifi.host: "frothy", ""
@@ -93,7 +93,7 @@ A couple of practical details when serving HTML from Frothy:
 
 ## Bounded HTTP `GET` and `POST`
 
-`http.get:` and `http.post:` speak plain `http://` only (no HTTPS/TLS). Both require a `2xx` status code and return the whole body as transient `Bytes`, capped at 4,096 bytes (`FR_HTTP_MAX_BODY`). Anything larger, non-2xx, or timed out fails cleanly with a network error and returns no partial data. `http.post:` accepts `Text`, `Bytes`, or a buffer and sends `Content-Type: text/plain`.
+`http.get:` and `http.post:` speak plain `http://` only (no HTTPS/TLS). Both require a `2xx` status code and return the whole body as temporary `Bytes`, capped at 4,096 bytes. Anything larger, non-2xx, or timed out fails cleanly with a network error and returns no partial data. `http.post:` accepts `Text`, `Bytes`, or a buffer and sends `Content-Type: text/plain`.
 
 ```frothy
 to body-length with url [
@@ -125,7 +125,7 @@ set socket to nil
 
 ## Connection limits and cleanup
 
-Outbound `tcp.open:` connections and inbound `tcp.accept:` clients share the same pool: 4 concurrent connections on ESP32, 2 on the Nano RP2040 Connect (the listener uses its own separate slot). Exceeding that cap raises `capacity exceeded (4)`. `tcp.close:` closes either a connection or a listener, and `close-handles` cleans up both.
+Outbound `tcp.open:` connections and inbound `tcp.accept:` clients share the same pool: 4 concurrent connections on ESP32, 2 on the Nano RP2040 Connect (the single listener doesn't count against that limit). Exceeding that cap raises `capacity exceeded (4)`. `tcp.close:` closes either a connection or a listener, and `close-handles` cleans up both.
 
 ## Reconnecting in `boot`
 

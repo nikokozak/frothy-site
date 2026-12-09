@@ -20,7 +20,7 @@ On boards with an active-low built-in LED, larger duty numbers actually make it 
 
 ## 2. Wire up a live brightness slider
 
-Bind a `level` slot and a short periodic updater so you can sweep the brightness from **Controls** or from the prompt:
+Bind a `level` variable and a short periodic updater so you can sweep the brightness from **Controls** or from the prompt:
 
 ```frothy
 level is 2000
@@ -57,4 +57,4 @@ pwm.close: led
 set led to nil
 ```
 
-Because `led` holds a live hardware `Handle`, flash can't carry it across a reboot. If you run `save` while it's still open, Frothy writes `nil` into the image and prints notice 100 — so either close it and clear the slot first, or reopen the channel in `boot`.
+Because `led` holds a live hardware `Handle`, flash can't carry it across a reboot. If you run `save` while it's still open, Frothy writes `nil` for `led` in flash and prints notice 100 — so either close it and clear `led` first, or reopen the channel in `boot`.

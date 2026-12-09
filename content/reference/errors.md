@@ -29,7 +29,7 @@ A number, index, or left shift went past its allowed bounds. The error prints th
 <a id="code-2"></a>
 **`2 — wrong type`** *(runtime)*
 
-A value has the wrong type for this word or operator (for example, adding a `Text` to an `Int`, or calling a slot that doesn't hold `Code`). Pass the type named in the detail line.
+A value has the wrong type for this word or operator (for example, adding a `Text` to an `Int`, or trying to call a variable that doesn't hold `Code`). Pass the type named in the detail line.
 
 ---
 
@@ -78,7 +78,7 @@ The reader, parser, or compiler rejected the source (for example, `==` instead o
 <a id="code-9"></a>
 **`9 — unsupported`** *(device)*
 
-This firmware build or chip profile doesn't support that operation or feature. Check `words` or [Boards](/boards/) to see what your target includes.
+This firmware build or board doesn't support that operation or feature. Check `words` or [Boards](/boards/) to see what your target includes.
 
 ---
 
@@ -108,7 +108,7 @@ A hardware peripheral or flash operation failed (for instance, an I2C NACK, disc
 
 Volatile state couldn't be written safely.
 
-At the prompt, a bare `save` stores open peripheral handle slots as `nil` and prints [notice 100](#notice-100) instead. It still refuses with code 13 when nulling the slot wouldn't be safe: a live Bluetooth connection, a slot installed in library mode, or more handle-bound slots than the device can track at once. Close the resource, rebind the slot, and run `save` again.
+At the prompt, a bare `save` stores open peripheral handle variables as `nil` and prints [notice 100](#notice-100) instead. It still refuses with code 13 when nulling the variable wouldn't be safe: a live Bluetooth connection, a binding installed in library mode, or more open handle variables than the device can track at once. Close the resource, rebind the variable, and run `save` again.
 
 Running `set` to store a `Bytes` value into a local also raises code 13, because the next loop pass frees `Bytes` and would leave the local dangling. Bind it with `here` inside the loop body instead.
 
@@ -210,7 +210,7 @@ A valid exclusive pin, UART port, PWM channel, or TCP listener is already claime
 <a id="code-27"></a>
 **`27 — other release`** *(persistence)*
 
-The saved flash image has a different binary format or `profile_hash` than the running firmware (see [An image from another release](/reference/device/image-and-persistence/#an-image-from-another-release)). You'll see this at boot or from `restore` right after flashing a newer release. Re-send your source files first, then run `save` — running `save` before sending your source writes an empty overlay over the old image.
+The saved flash image has a different binary format or `profile_hash` than the running firmware (see [An image from another release](/reference/device/image-and-persistence/#an-image-from-another-release)). You'll see this at boot or from `restore` right after flashing a newer release. Re-send your source files first, then run `save` — running `save` before sending your source writes an empty program over the old one.
 
 ---
 
@@ -221,7 +221,7 @@ Notices flag something worth knowing about a form that still succeeded (the repl
 <a id="notice-100"></a>
 **`100 — saved; handle values stored as nil`** *(persistence)*
 
-`save` succeeded and left your running session untouched. The slots listed in the detail lines currently hold open hardware handles, which flash can't carry across reboots, so those slots were written as `nil` in flash. Reopen those peripherals inside `boot` so they come back after power loss.
+`save` succeeded and left your running session untouched. The variables listed in the detail lines currently hold open hardware handles, which flash can't carry across reboots, so those variables were written as `nil` in flash. Reopen those peripherals inside `boot` so they come back after power loss.
 
 <a id="notice-101"></a>
 **`101 — handles are still open`** *(handles)*

@@ -7,7 +7,7 @@ icon: bell-ring
 tags: [events, timers, gpio, wifi]
 ---
 
-Events are how you keep hardware doing things without locking up the serial prompt inside a `forever` loop. Hardware timers and pin interrupts push lightweight candidates into a queue, and Frothy runs your handler code cooperatively at safe points on the main loop.
+Events are how you keep hardware doing things without locking up the serial prompt inside a `forever` loop. Hardware timers and pin interrupts queue up triggers in the background, and Frothy runs your handler code cooperatively on the main loop between steps.
 
 ## Registering timers and buttons
 
@@ -61,11 +61,11 @@ cancel wifi.reconnected
 
 For timers, both the kind and the millisecond number are part of the identity (`every 1000` and `after 1000` are two separate bindings). For GPIO, the pin alone is the identity: registering a new edge handler on the same pin replaces the old one, and `cancel pin` removes it regardless of edge or debounce. Each Wi-Fi event kind holds one binding.
 
-A board holds up to 16 event bindings at once. Re-registering an existing identity replaces it in place without using another slot. Check `events` to list active bindings and `mem events` to see how many slots are left.
+A board holds up to 16 event bindings at once. Re-registering an existing identity replaces it in place without using another entry. Check `events` to list active bindings and `mem events` to see how many are left.
 
 ## Scope rules
 
-Event bodies don't capture parameters or `here` locals from the word that registered them. Keep state in top-level slots and call top-level words from the handler:
+Event bodies don't capture parameters or `here` locals from the word that registered them. Keep state in top-level variables and call top-level words from the handler:
 
 ```frothy
 presses is 0
@@ -81,9 +81,9 @@ arm-button is fn [
 
 Calling a separate top-level word like `count-press:` inside the event body also means you can redefine `count-press` live later without re-registering the event.
 
-## Safe-point dispatch and `! ` output
+## How handlers run and `! ` output
 
-Interrupts and hardware timers only enqueue a small candidate record — they never run Frothy bytecode inside an ISR. Frothy drains that queue and runs handlers at safe points: between statements, at loop back-edges, and on word returns. Handlers never preempt one another recursively. That also means a long blocking operation (like a big `wait:` or a slow network call) delays queued events until it finishes.
+Interrupts and hardware timers only record a trigger — they never run Frothy code directly inside an interrupt handler. Frothy drains that queue and runs your handlers cooperatively between statements, between loop iterations, and on word returns. Handlers never preempt one another. That also means a long blocking call (like a big `wait:` or a slow network request) delays queued events until it finishes.
 
 Anything an event prints shows up asynchronously prefixed with `! ` so you (and host tools) can tell it apart from foreground prompt output:
 
@@ -121,6 +121,6 @@ One RP2040 hardware quirk: writing flash during `save` disables interrupts while
 
 ## Persistence
 
-`save` stores active event registrations as part of your overlay, `restore` re-arms them automatically, and `clear` or `dangerous.wipe` tears them down. Run `events` after a reboot or restore to confirm what's live.
+`save` stores active event registrations alongside your saved program, `restore` re-arms them automatically, and `clear` or `dangerous.wipe` tears them down. Run `events` after a reboot or restore to confirm what's live.
 
 Events are meant for human-scale timing (tens of milliseconds and up). If you need sub-microsecond capture or pulse generation, use [Digital Signals](/reference/modules/signals/).

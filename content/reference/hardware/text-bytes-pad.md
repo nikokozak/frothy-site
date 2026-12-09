@@ -21,7 +21,7 @@ If you remember one rule, make it this: every new `Text` value sticks around unt
 
 ## Packing an HTTP read into `Text`
 
-I/O calls like `http.get:` return transient `Bytes`, which can't sit directly in a top-level slot. Pack them into `Text` if you want to keep a one-off copy:
+I/O calls like `http.get:` return temporary `Bytes`, which can't sit directly in a top-level variable. Pack them into `Text` if you want to keep a one-off copy:
 
 ```frothy
 body is text.pack: (http.get: "http://example.com/")
@@ -39,7 +39,7 @@ to fetch-size with url [
 
 ## Keep the latest HTTP body in a buffer {#keep-the-latest-http-body-in-a-buffer}
 
-If your program fetches a reply over and over in a timer or loop, put it in a `buffer` instead of calling `text.pack:`. `text.pack:` allocates a new `Text` entry whenever the reply changes, whereas `buffer.set:` overwrites the exact same RAM slot forever:
+If your program fetches a reply over and over in a timer or loop, put it in a `buffer` instead of calling `text.pack:`. `text.pack:` allocates a new `Text` entry whenever the reply changes, whereas `buffer.set:` overwrites the exact same fixed memory forever:
 
 ```frothy
 reply is buffer: 512
@@ -74,7 +74,7 @@ text.equals?: greeting, "hello, Frothy"
 
 | Word | Result | What it does |
 | --- | --- | --- |
-| [`bytes.from-text`](/reference/words/#bytes-from-text) | `Bytes` | Copy `Text` into the transient arena |
+| [`bytes.from-text`](/reference/words/#bytes-from-text) | `Bytes` | Copy `Text` into temporary `Bytes` |
 | [`bytes.from-byte`](/reference/words/#bytes-from-byte) | `Bytes` | Single-byte slice from `0..255` |
 | [`bytes.from-int`](/reference/words/#bytes-from-int) | `Bytes` | Format an integer as ASCII `Bytes` |
 | [`bytes.length`](/reference/words/#bytes-length) | `Int` | Byte count |
@@ -87,7 +87,7 @@ Up to 8 `Bytes` values (4,096 bytes total) can exist at the same instant. Every 
 
 Because each loop pass frees its `Bytes`, you can't smuggle a `Bytes` value out of a loop via `set` on an outer local — Frothy catches that and throws `not saved (13)`. Declare it fresh with `here` inside the loop body instead.
 
-You also can't store `Bytes` in top-level slots, `Cells`, or record fields. Consume them immediately, hold them in a `here` local for one word call, copy them into a buffer, or pack them into `Text`:
+You also can't store `Bytes` in top-level variables, `Cells`, or record fields. Consume them immediately, hold them in a `here` local for one word call, copy them into a buffer, or pack them into `Text`:
 
 ```frothy
 make-frame is fn [

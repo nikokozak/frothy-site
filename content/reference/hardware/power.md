@@ -38,7 +38,7 @@ Calling `watchdog.feed:` before `watchdog.arm:` raises an error. Re-arming repla
 sleep.deep: 60000
 ```
 
-`sleep.deep:` takes a nonnegative millisecond count and cuts power to the CPU and RAM so the board draws microamps instead of tens of milliamps. On real hardware, the call doesn't return: when the timer runs out, the chip cold-boots, restores your saved overlay from flash, and runs `boot`. Save anything worth keeping before calling `sleep.deep:`.
+`sleep.deep:` takes a nonnegative millisecond count and cuts power to the CPU and RAM so the board draws microamps instead of tens of milliamps. On real hardware, the call doesn't return: when the timer runs out, the chip cold-boots, restores your saved program from flash, and runs `boot`. Save anything worth keeping before calling `sleep.deep:`.
 
 ## Waking from a GPIO pin
 

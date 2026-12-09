@@ -61,8 +61,8 @@ Before changing or wiping anything, ask the board what it currently holds:
 
 ```frothy
 words     -- every visible name
-see boot  -- source of one word (or value description of a slot)
-status    -- firmware release, profile hash, line size, integer bounds
+see boot  -- source of one word (or value of a variable)
+status    -- firmware release, compatibility hash, line size, integer bounds
 mem       -- usage across every fixed table
 events    -- active timers, GPIO edge watchers, and Wi-Fi handlers
 ```

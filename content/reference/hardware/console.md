@@ -11,7 +11,7 @@ The console is whatever serial link is currently carrying your REPL prompt, resp
 
 ## Read input as data {#read-input-as-data}
 
-`console.read-line:` pauses a running word until one line arrives on the active console, strips the line ending, and returns the printable characters as transient `Bytes` instead of evaluating them as Frothy code:
+`console.read-line:` pauses a running word until one line arrives on the active console, strips the line ending, and returns the printable characters as temporary `Bytes` instead of evaluating them as Frothy code:
 
 ```frothy
 echo-once is fn [
@@ -21,7 +21,7 @@ echo-once is fn [
 ]
 ```
 
-An empty line returns zero-length `Bytes`, and Ctrl-C interrupts the wait. Because the result is transient `Bytes`, either use it right away, copy it into a buffer, or pack it into `Text`:
+An empty line returns zero-length `Bytes`, and Ctrl-C interrupts the wait. Because the result is temporary `Bytes`, either use it right away, copy it into a buffer, or pack it into `Text`:
 
 ```frothy
 answer is text.pack: console.read-line:

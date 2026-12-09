@@ -39,7 +39,7 @@ In the browser editor, open **Plot** beside **Output** (or click the **Plot** he
 
 ## 3. Attach a live slider
 
-Click **Tune** on `accent is 24` (or open **Controls** beside **Plot**) and drag the slider while watching the graph. Every move sends `set accent to <int>` straight into the board's RAM slot. The timer doesn't pause and `step` keeps counting where it was.
+Click **Tune** on `accent is 24` (or open **Controls** beside **Plot**) and drag the slider while watching the graph. Every move sends `set accent to <int>` straight into RAM. The timer doesn't pause and `step` keeps counting where it was.
 
 From a terminal, `set accent to 80` does the exact same thing.
 

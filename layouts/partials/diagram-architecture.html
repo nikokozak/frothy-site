@@ -1,7 +1,7 @@
 <figure class="tech-fig">
   <svg viewBox="0 0 700 296" width="700" height="296" role="img" aria-labelledby="fig-arch-title fig-arch-desc">
     <title id="fig-arch-title">Frothy on-chip live redefinition and persistence architecture</title>
-    <desc id="fig-arch-desc">Host tools send source over 115200 8N1 USB serial to the on-chip compiler. The compiler rebinds entries in the RAM slot table so active cooperative events call the new bytecode without resetting. Running save at the prompt commits atomically to the inactive A/B flash bank.</desc>
+    <desc id="fig-arch-desc">Host tools send source over 115200 8N1 USB serial to the on-chip runtime. Redefining a word updates the RAM name table so active timers and events look up the new definition without resetting. Running save at the prompt commits atomically to the inactive A/B flash bank.</desc>
     <defs>
       <marker id="arr-arch-k" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
         <path d="M0.8,1 L7,4 L0.8,7" fill="none" stroke="var(--ink)" stroke-width="1.25"/>
@@ -39,34 +39,34 @@
     <rect x="226" y="30" width="308" height="256" fill="none" stroke="var(--rule-strong)" stroke-width="1" stroke-dasharray="4 3"/>
     <circle cx="226" cy="78" r="3" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.2"/>
 
-    <!-- Compiler -->
+    <!-- On-chip runtime -->
     <rect x="238" y="46" width="102" height="64" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.15"/>
-    <text x="247" y="66" class="svg-box-t">Compiler</text>
-    <text x="247" y="84" class="svg-box-s">parser + VM</text>
+    <text x="247" y="66" class="svg-box-t">Runtime</text>
+    <text x="247" y="84" class="svg-box-s">parser + eval</text>
     <text x="247" y="100" class="svg-note">511 B line</text>
 
-    <!-- Compiler -> Slot table -->
+    <!-- Runtime -> Name table -->
     <line x1="340" y1="78" x2="395" y2="78" stroke="var(--ink)" stroke-width="1.25" marker-end="url(#arr-arch-k)"/>
-    <text x="368" y="69" text-anchor="middle" class="svg-edge">rebind</text>
+    <text x="368" y="69" text-anchor="middle" class="svg-edge">update</text>
 
-    <!-- Slot table (focal) -->
+    <!-- Name table (focal) -->
     <rect x="398" y="46" width="124" height="96" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="1.6"/>
-    <text x="408" y="65" class="svg-box-t">Slot table</text>
+    <text x="408" y="65" class="svg-box-t">Name table</text>
     <line x1="398" y1="73" x2="522" y2="73" stroke="var(--rule)" stroke-width="1"/>
     <text x="408" y="91" class="svg-code">sensor -&gt; [v2]</text>
     <text x="408" y="108" class="svg-code">threshold: 2400</text>
-    <text x="408" y="129" class="svg-note">256 / 192 slots</text>
+    <text x="408" y="129" class="svg-note">256 / 192 names</text>
 
-    <!-- Cooperative events -->
+    <!-- Timers & events -->
     <rect x="238" y="176" width="192" height="78" fill="var(--bg)" stroke="var(--ink)" stroke-width="1.15"/>
-    <text x="248" y="197" class="svg-box-t">Cooperative events</text>
+    <text x="248" y="197" class="svg-box-t">Timers &amp; events</text>
     <text x="248" y="216" class="svg-code">every 100 [ sample: ]</text>
     <text x="248" y="236" class="svg-note">no reset; prompt stays open</text>
 
-    <!-- Events -> Slot table -->
+    <!-- Events -> Name table -->
     <polyline points="430,214 456,214 456,145" fill="none" stroke="var(--ink)" stroke-width="1.2" marker-end="url(#arr-arch-k)"/>
-    <text x="463" y="182" class="svg-code">CALL_SLOT</text>
-    <text x="463" y="198" class="svg-note">late bind</text>
+    <text x="463" y="182" class="svg-edge">lookup</text>
+    <text x="463" y="198" class="svg-note">each call</text>
 
     <!-- Save arrow -->
     <line x1="522" y1="92" x2="581" y2="92" stroke="var(--ink)" stroke-width="1.25" marker-end="url(#arr-arch-k)"/>
@@ -84,11 +84,11 @@
 
     <rect x="593" y="116" width="88" height="52" fill="var(--surface-2)" stroke="var(--ink)" stroke-width="1.6"/>
     <text x="601" y="136" class="svg-box-t">Bank B</text>
-    <text x="601" y="153" class="svg-box-s">active commit</text>
+    <text x="601" y="153" class="svg-box-s">saved copy</text>
 
     <text x="593" y="191" class="svg-note">no reboot</text>
     <text x="593" y="207" class="svg-note">600 ms safe boot</text>
-    <text x="593" y="223" class="svg-note">base from ROM</text>
+    <text x="593" y="223" class="svg-note">built-ins in ROM</text>
   </svg>
-  <figcaption>Figure 1. Redefining <code>sensor</code> updates its entry in the slot table while <code>every 100</code> keeps calling <code>sample</code>; the next tick picks up the new bytecode through <code>CALL_SLOT</code> without resetting RAM. Running <code>save</code> at the prompt commits the overlay atomically to the inactive flash bank.</figcaption>
+  <figcaption>Figure 1. Redefining <code>sensor</code> updates its entry in the name table while <code>every 100</code> keeps calling <code>sample</code>; the next tick looks up the new definition without resetting RAM. Running <code>save</code> at the prompt writes your program atomically to the inactive flash bank.</figcaption>
 </figure>

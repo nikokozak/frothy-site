@@ -4,18 +4,18 @@ weight: 6
 description: "Build a small interactive calculator with top-level state, small words, and swappable operations."
 ---
 
-No breadboard needed here — this runs on any connected board or on the local host build. It's a quick way to get comfortable with Frothy's top-level slots, small words, and live rebinding without wiring getting in the way.
+No breadboard needed here — this runs on any connected board or on the local host build. It's a quick way to get comfortable with Frothy's top-level variables, small words, and live redefinition without wiring getting in the way.
 
 ## State
 
-Start with two top-level slots:
+Start with two top-level variables:
 
 ```frothy
 calc.current is 0
 calc.memory is 0
 ```
 
-Both live in the overlay right away, so you can inspect them at any point:
+Both are live right away, so you can inspect them at any point:
 
 ```frothy
 see calc.current
@@ -112,9 +112,9 @@ calc.recall:
 
 That gives back `42`.
 
-## Swapping an operation through a slot
+## Swapping an operation live
 
-Words in Frothy are values too, and calls resolve through top-level slots. You can bind a slot like `calc.op` to one word, call it from another word, and rebind `calc.op` later without touching the caller:
+Words in Frothy are values too, and calls look up top-level names dynamically. You can bind a name like `calc.op` to one word, call it from another word, and rebind `calc.op` later without touching the caller:
 
 ```frothy
 calc.op is calc.add
@@ -130,7 +130,7 @@ calc.op is calc.mul
 calc.apply: 4
 ```
 
-`calc.apply` doesn't need to be redefined when `calc.op` changes — it goes through the slot on every call. (Calls always name a top-level slot; Frothy doesn't call a `Code` value stored in a parameter or local.)
+`calc.apply` doesn't need to be redefined when `calc.op` changes — it calls whatever `calc.op` currently points to. (Calls always name a top-level word; Frothy doesn't call a `Code` value stored in a parameter or local.)
 
 ## Save a checkpoint
 

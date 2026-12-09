@@ -14,8 +14,8 @@ The manual is laid out in one pass without repeating the same material across tu
 ## Core manual
 
 1. [Get Started](/start/): flash a board, open a serial prompt, and redefine a running timer in a few minutes.
-2. [The Frothy Language](/reference/language/): the complete syntax and runtime model on one page (integers, bitwise operators, words, stable slots, control flow, events, records, cells, buffers, and files).
-3. [Image and Persistence](/reference/device/image-and-persistence/): base image vs. user overlay, atomic A/B `save`, `restore`, `dangerous.wipe`, `boot`, and why handles don't persist.
+2. [The Frothy Language](/reference/language/): the complete syntax and runtime model on one page (integers, bitwise operators, words, live redefinition, control flow, events, records, cells, buffers, and files).
+3. [Image and Persistence](/reference/device/image-and-persistence/): built-in words vs. your saved program, atomic A/B `save`, `restore`, `dangerous.wipe`, `boot`, and why handles don't persist.
 4. [Prompt, Errors, and Recovery](/reference/device/interactive-profile/): error carets, notices vs. errors, `attempt`/`rescue`, Ctrl-C interrupts, and ESP32 safe boot.
 5. [How Frothy Is Different](/what-makes-frothy-different/): where Frothy makes sense, where it doesn't, and why the runtime works the way it does.
 

@@ -27,7 +27,7 @@ If nothing lights up, check [Boards](/boards/) to see how `$led_builtin` is wire
 
 ## 3. Start a periodic timer
 
-Create a top-level `delay` slot, a `tick` word, and a starter word that registers an `every` event:
+Create a `delay` variable, a `tick` word, and a starter word that registers an `every` event:
 
 ```frothy
 delay is 400
@@ -58,7 +58,7 @@ tick is fn [
 ]
 ```
 
-Because every top-level name routes through a stable slot, the running `every` timer picks up the new `tick` body on its next pass.
+Because calls look up names live, the running `every` timer picks up the new `tick` body on its next pass.
 
 ## 5. Inspect and save
 
@@ -77,4 +77,4 @@ boot is fn [ blink.start: ]
 save
 ```
 
-Whenever you want to wipe the saved overlay and go back to a clean base image, run `dangerous.wipe` at the prompt.
+Whenever you want to wipe your saved program and start fresh, run `dangerous.wipe` at the prompt.
