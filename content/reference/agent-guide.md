@@ -9,9 +9,9 @@ tags: [ai, agents, mcp, syntax, llms]
 guideTopic: true
 ---
 
-An AI model can inspect a running board's definitions and plot output or propose replacement words, but it can't see the hardware or hear what a circuit is doing. Because of that, Frothy keeps the agent working in RAM while you judge the physical board and decide what gets kept or saved to flash.
+An AI model can inspect a running board's definitions and plot output or propose replacement functions, but it can't see the hardware or hear what a circuit is doing. Because of that, Frothy keeps the agent working in RAM while you judge the physical board and decide what gets kept or saved to flash.
 
-This guide matches Frothy v0.1.24. For full details, see [The Frothy Language](/reference/language/) and the [Word Catalog](/reference/words/). Machine-readable indexes live at [/llms.txt](/llms.txt) and [/llms-full.txt](/llms-full.txt).
+This guide matches Frothy v0.1.24. For full details, see [The Frothy Language](/reference/language/) and the [Function Catalog](/reference/words/). Machine-readable indexes live at [/llms.txt](/llms.txt) and [/llms-full.txt](/llms-full.txt).
 
 ## Pairing a local agent (CLI and MCP)
 
@@ -41,7 +41,7 @@ Copy the **MCP JSON** snippet from the **Agent** popover into your MCP client co
 
 | MCP tool | What it does | Persistence |
 | --- | --- | --- |
-| `frothy_observe` | Reads live words, integer controls, and recent **Plot** samples. | Read-only |
+| `frothy_observe` | Reads live functions, integer controls, and recent **Plot** samples. | Read-only |
 | `frothy_set_control` | Sends `set <name> to <int>` into board RAM. | RAM only |
 | `frothy_propose_candidate` | Stages **Candidate B** in the Audition bar with an inline diff. | Only written if you click **Keep B** |
 | `frothy_eval` | Optional gated expression eval (requires **Board eval** enabled). | Flash and wipe commands blocked |
@@ -73,8 +73,8 @@ to blink-twice with pin, delay [
 blink-twice: $led_builtin, 100
 ```
 
-1. **Define words with `is fn` or `to`.** Write `name is fn [ ... ]` for zero parameters (equivalent to `to name [ ... ]`), or `to name with a, b [ ... ]` when taking parameters. The last expression in the block is the return value. There is no `return`.
-2. **Call words with a colon.** Write `name: a, b`, or `name:` with no arguments (`led.on:`). A bare name without `:` reads its value without calling it.
+1. **Define functions with `is fn` or `to`.** Write `name is fn [ ... ]` for zero parameters (equivalent to `to name [ ... ]`), or `to name with a, b [ ... ]` when taking parameters. The last expression in the block is the return value. There is no `return`. (Firmware messages and the `words` command call functions "words.")
+2. **Call functions with a colon.** Write `name: a, b`, or `name:` with no arguments (`led.on:`). A bare name without `:` reads its value without calling it.
 3. **Calls consume every argument after `:`.** Wrap a nested call in parentheses whenever another argument follows it (`max: (abs: -5), 3`). A nested call in the last argument position doesn't need parentheses (`print: abs: -42`).
 4. **Compare integers with `=` and `<>`.** Other comparisons are `<`, `>`, `<=`, and `>=`. Writing `==` or `!=` fails with `invalid (8)`. Comparisons don't chain: write `1 < x and x < 3`. Compare `Text` with `text.equals?`.
 5. **Comments.** `--` starts a line comment; `-* ... *-` is a block comment.
@@ -84,12 +84,12 @@ blink-twice: $led_builtin, 100
 9. **Bindings and mutation.** `count is 0` creates or rebinds a top-level variable; `set count to count + 1` mutates an existing place (`set` never creates a variable). Inside a block, `v is 1` or `here v is 1` declares a lexical local. Parameters are immutable.
 10. **Control flow.** `if c [ ... ] else [ ... ]`, `when c [ ... ]`, `unless c [ ... ]`, `while c [ ... ]`, `repeat n [ ... ]`, `repeat n as i [ ... ]` (`i` starts at `0`), `forever [ ... ]`, and `attempt [ ... ] rescue [ ... ]`. No `break`, `for`, or `case`. Only `nil`, `false`, and `0` are falsy.
 11. **Data structures.** `scores is cells: 3` allocates fixed indexed storage (`scores[0]`, `set scores[0] to 7`). `record Point [ x, y ]` declares a record (`p is Point: 1, 2`, `p->x`, `set p->y to 5`). `flash is fn [ led.toggle: ]` creates a `Code` value.
-12. **No closures.** Words only see their own parameters, their own locals, and top-level names. Event bodies cannot read locals from the word that registered them.
-13. **Events.** Register events inside a word: `every 1000 [ ... ]`, `after 500 [ ... ]`, `on pin falling debounce 25 [ ... ]` (`rising`, `changes`), or `on wifi.disconnected [ ... ]`. One event body per word definition; 16 bindings max per board. Cancel with `cancel every 1000`, `cancel pin`, or `cancel wifi.disconnected`.
+12. **No closures.** Functions only see their own parameters, their own locals, and top-level names. Event bodies cannot read locals from the function that registered them.
+13. **Events.** Register events inside a function: `every 1000 [ ... ]`, `after 500 [ ... ]`, `on pin falling debounce 25 [ ... ]` (`rising`, `changes`), or `on wifi.disconnected [ ... ]`. One event body per function definition; 16 bindings max per board. Cancel with `cancel every 1000`, `cancel pin`, or `cancel wifi.disconnected`.
 14. **Board constants begin with `$`.** Valid constants are `$led_builtin`, `$led_active_level`, `$a0`, `$boot_button`, `$sda`, `$scl`, `$baud_*`, and `$ble.*`. Do not invent constants like `$button`. `$led_builtin` is `nil` on boards with no onboard LED, and RP2040 boards have no `$boot_button`.
-15. **Persistence.** `save` writes your definitions to flash. Only the prompt can run `save`, `restore`, and `dangerous.wipe` (calling them inside a word throws `prompt only (26)`). `boot` runs automatically on startup.
+15. **Persistence.** `save` writes your definitions to flash. Only the prompt can run `save`, `restore`, and `dangerous.wipe` (calling them inside a function throws `prompt only (26)`). `boot` runs automatically on startup.
 
-## Words that don't exist
+## Functions that don't exist
 
 | Don't write | Write instead |
 | --- | --- |
@@ -106,7 +106,7 @@ blink-twice: $led_builtin, 100
 
 ## Inspect before guessing
 
-Ask the live board what it has before writing code against it: `words` lists every active name, `see name` prints a word's source, `status` shows the release and board limits, `mem` prints table usage, and `events` lists active bindings.
+Ask the live board what it has before writing code against it: `words` lists every active name, `see name` prints a function's source, `status` shows the release and board limits, `mem` prints table usage, and `events` lists active bindings.
 
 ## Streaming numeric samples
 
@@ -127,9 +127,9 @@ Labels are 1 to 48 bytes: start with a letter or `_`, followed by letters, digit
 | --- | --- | --- |
 | `not found (7)` | Undefined or misspelled name | Check `words` and spelling |
 | `invalid (8)` | Syntax error or missing `:` | Check `=`/`<>`, colons, and one form per line |
-| `wrong type (2)` | Wrong argument type | Check the signature in [Word Catalog](/reference/words/) |
+| `wrong type (2)` | Wrong argument type | Check the signature in [Function Catalog](/reference/words/) |
 | `capacity exceeded (4)` | A fixed table filled up (`note:` names it) | Check [Limits](/limits/) or run `save` |
 | `busy (25)` | Pin or peripheral already open | Close the existing handle first |
-| `prompt only (26)` | Word called `save`, `restore`, or wipe | Issue the command bare at the prompt |
+| `prompt only (26)` | Function called `save`, `restore`, or wipe | Issue the command bare at the prompt |
 
 ESP32 boards hold 256 user names (192 on RP2040), pending code caps at 4,178 bytes (1,114 on XIAO ESP32C3), and input lines cap at 511 bytes and 64 parse nodes; the full table is on [Limits](/limits/).

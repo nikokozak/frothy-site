@@ -1,7 +1,7 @@
 ---
-title: "Native Words"
+title: "Native Functions"
 weight: 3
-description: "Expose C functions as Frothy words through lib.toml, the tagged value ABI, and firmware builds."
+description: "Expose C functions as Frothy functions through lib.toml, the tagged value ABI, and firmware builds."
 aliases:
   - /reference/ffi/how-it-works/
   - /reference/ffi/project-ffi/
@@ -11,9 +11,9 @@ advanced: true
 tags: [libraries, native, c]
 ---
 
-When a driver needs DMA, tight hardware timing, or an Espressif/Pico SDK API that Frothy doesn't expose directly, write it in C and register it as a native word inside a library. From Frothy code, calling a native word looks identical to calling any other word, with no separate FFI syntax.
+When a driver needs DMA, tight hardware timing, or an Espressif/Pico SDK API that Frothy doesn't expose directly, write it in C and register it as a native function inside a library. From Frothy code, calling a native function looks identical to calling any other function, with no separate FFI syntax.
 
-Add `[extension]` for your `.c` files and one `[[natives]]` entry per exposed word in `lib.toml`:
+Add `[extension]` for your `.c` files and one `[[natives]]` entry per exposed function in `lib.toml`:
 
 ```toml
 name    = "neopixel"
@@ -30,8 +30,8 @@ c_function = "fr_lib_neopixel_show"
 ```
 
 - `[extension].sources` lists `.c` paths relative to the library root.
-- Each `[[natives]]` block binds a Frothy word `name` and fixed `arity` to a C symbol.
-- Word names usually follow `<lib>.<word>`. Letters, digits, `.`, `_`, and `-` are allowed, as long as the name doesn't start with `-` or a digit.
+- Each `[[natives]]` block binds a Frothy function `name` and fixed `arity` to a C symbol.
+- Function names usually follow `<lib>.<name>`. Letters, digits, `.`, `_`, and `-` are allowed, as long as the name doesn't start with `-` or a digit.
 
 ## C ABI
 
@@ -62,7 +62,7 @@ Arguments and return values cross the boundary as `fr_tagged_t`:
 
 During `frothy build`, the generator writes two derived files under `.frothy/build/<board>/`:
 
-- `lib_natives.c`: the table mapping each native word name to its C function pointer
+- `lib_natives.c`: the table mapping each native function name to its C function pointer
 - `libs.cmake`: the source and include wiring fed into the firmware build
 
 Leave both untouched; `frothy build` overwrites them.
@@ -77,4 +77,4 @@ A `Handle` is a tagged index into the runtime's handle table (storing a resource
 
 For the standard reopen-on-boot pattern, see [Persist the recipe, not the handle](/reference/device/image-and-persistence/#persist-the-recipe-not-the-handle).
 
-Because native words belong to the firmware base image and saved overlays look them up by name, saved images stay pointer-safe across firmware rebuilds.
+Because native functions belong to the firmware base image and saved overlays look them up by name, saved images stay pointer-safe across firmware rebuilds.

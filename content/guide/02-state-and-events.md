@@ -20,11 +20,11 @@ ok
 ok
 ```
 
-Because RP2040 boards do not have `$boot_button`, you have two options there: wire a tactile switch between any free GPIO pin and `GND` using internal pull-up mode `2` (`gpio.mode: pin, 2`, which reads `1` when open and `0` when pressed with no external resistor), or skip the `watch-button` word below and call `next-mode:` straight from the prompt to cycle modes with zero extra hardware.
+Because RP2040 boards do not have `$boot_button`, you have two options there: wire a tactile switch between any free GPIO pin and `GND` using internal pull-up mode `2` (`gpio.mode: pin, 2`, which reads `1` when open and `0` when pressed with no external resistor), or skip the `watch-button` function below and call `next-mode:` straight from the prompt to cycle modes with zero extra hardware.
 
 ## Hold state at top level
 
-Define three top-level variables for the current mode, total press count, and timer tick count, plus a word that advances the mode:
+Define three top-level variables for the current mode, total press count, and timer tick count, plus a function that advances the mode:
 
 ```frothy
 mode is 0
@@ -58,9 +58,9 @@ step is fn [
 
 `here slow? is ...` declares a lexical local that only lives until the closing `]` of `step`. Inside a block, `slow? is ...` means the same thing, though writing `here` makes it obvious at a glance that you are creating a local rather than modifying a top-level variable.
 
-## Register two events in two words
+## Register two events in two functions
 
-Frothy allows one event body per word definition, so give the timer and the button each their own small setup word:
+Frothy allows one event body per function definition, so give the timer and the button each their own small setup function:
 
 ```frothy
 watch-timer is fn [
@@ -98,7 +98,7 @@ ok
 
 ## Change behavior while keeping state
 
-Because event bodies cannot capture locals from the word that registered them, routing both events through separate top-level words (`step:` and `next-mode:`) gives you a useful property: you can redefine `step` while the controller is running without losing `presses` or re-registering either event.
+Because event bodies cannot capture locals from the function that registered them, routing both events through separate top-level functions (`step:` and `next-mode:`) gives you a useful property: you can redefine `step` while the controller is running without losing `presses` or re-registering either event.
 
 Try adding a fourth "double-tap" mode by updating `next-mode` and `step` live while `every 120` keeps firing:
 

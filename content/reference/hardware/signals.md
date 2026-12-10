@@ -28,9 +28,9 @@ set capture to nil
 
 Only one trace capture can be open at a time. Attach 1 to 3 pins before arming, then call `trace.arm:`. Capture stops automatically when you call `trace.stop:`, when the 256-edge buffer fills up, or when the 1-second capture ceiling runs out.
 
-### Trace words
+### Trace functions
 
-| Word | Result | What it does |
+| Function | Result | What it does |
 | --- | --- | --- |
 | [`trace.open`](/reference/words/#trace-open) | `Handle` | Open the capture engine |
 | [`trace.watch`](/reference/words/#trace-watch) | `Int` | Add a pin and return its channel index (`0..2`) |
@@ -77,9 +77,9 @@ set wave to nil
 
 Only one pulse output can be open at a time. Both the idle level and each segment level must be `0` or `1`. Durations are rounded to 100-nanosecond ticks, and `pulse.add:` returns the actual quantized duration in nanoseconds so you can see exactly what the hardware will emit.
 
-### Pulse words
+### Pulse functions
 
-| Word | Result | What it does |
+| Function | Result | What it does |
 | --- | --- | --- |
 | [`pulse.open`](/reference/words/#pulse-open) | `Handle` | Open a pin with idle level `0` or `1` |
 | [`pulse.add`](/reference/words/#pulse-add) | `Int` | Append a `(level, duration_ns)` span; returns quantized ns |

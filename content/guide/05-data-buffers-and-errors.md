@@ -53,7 +53,7 @@ ok
 ok
 ```
 
-Note that `print:` adds no trailing newline between back-to-back calls inside a word, so add `print: "\n"` whenever you want explicit line breaks inside a loop.
+Note that `print:` adds no trailing newline between back-to-back calls inside a function, so add `print: "\n"` whenever you want explicit line breaks inside a loop.
 
 ## Why `buffer:` matters inside loops
 
@@ -112,7 +112,7 @@ Parse errors happen before execution so they cannot be caught, and Ctrl-C (`inte
 
 ## Read plain user input with `console.read-line:`
 
-Sometimes you want a running word to read a line of data from the serial console instead of evaluating it as Frothy code. `console.read-line:` pauses until a line arrives, strips the line ending, and returns temporary `Bytes`:
+Sometimes you want a running function to read a line of data from the serial console instead of evaluating it as Frothy code. `console.read-line:` pauses until a line arrives, strips the line ending, and returns temporary `Bytes`:
 
 ```frothy
 ask-cmd is fn [
@@ -144,4 +144,4 @@ ok
 
 Because `console.read-line:` returns temporary `Bytes` that are freed at the end of the form or loop pass, keep them in a `here` local, copy them into a `buffer:`, or pack them into `Text` with `text.pack:` if you need to keep a snapshot.
 
-For the complete table caps on every board, see [Limits](/limits/), and for all `Text`, `Bytes`, buffer, and `PAD` words, see [Text, Bytes & PAD](/reference/modules/text-bytes-pad/).
+For the complete table caps on every board, see [Limits](/limits/), and for all `Text`, `Bytes`, buffer, and `PAD` functions, see [Text, Bytes & PAD](/reference/modules/text-bytes-pad/).

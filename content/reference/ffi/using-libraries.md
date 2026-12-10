@@ -34,6 +34,6 @@ Fetched git checkouts are cached under `$FROTH_HOME/deps/<host>/<owner>/<repo>/<
 
 ## Working example
 
-[frothy-servo](https://github.com/nikokozak/frothy-servo) is the simplest public example: four pure-Frothy words over PWM under an MIT license. Pin its URL and commit SHA in `[deps]` and build.
+[frothy-servo](https://github.com/nikokozak/frothy-servo) is the simplest public example: four pure-Frothy functions over PWM under an MIT license. Pin its URL and commit SHA in `[deps]` and build.
 
-In practice it helps to stay at the highest level that works: reuse an existing library when one fits, write a pure-Frothy library for your own reusable words, and only drop down to C when timing or an SDK driver requires it.
+In practice it helps to stay at the highest level that works: reuse an existing library when one fits, write a pure-Frothy library for your own reusable functions, and only drop down to C when timing or an SDK driver requires it.

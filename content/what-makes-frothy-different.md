@@ -5,13 +5,13 @@ title: "How Frothy Is Different"
 description: "What Frothy is built for, where it stops, and the design choices behind it."
 ---
 
-Most microcontroller work relies on an edit-compile-flash-reset loop, which works well once firmware is mostly settled but gets slow when you are still poking at a sensor or working out how a strange I2C chip behaves on a breadboard. Frothy runs a small compiler and interpreter on the microcontroller itself so you can send code over USB serial while the chip keeps running. Definitions take effect immediately, and redefining a word updates running callers in place without resetting RAM.
+Most microcontroller work relies on an edit-compile-flash-reset loop, which works well once firmware is mostly settled but gets slow when you are still poking at a sensor or working out how a strange I2C chip behaves on a breadboard. Frothy runs a small compiler and interpreter on the microcontroller itself so you can send code over USB serial while the chip keeps running. Definitions take effect immediately, and redefining a function updates running callers in place without resetting RAM.
 
 ## A board that can explain itself
 
 When you run `save`, the board writes your definitions to flash. If you unplug it and power it somewhere else, it reloads them on startup and runs `boot` if you defined one.
 
-If you plug any serial terminal into that board months later, you can inspect what it is running directly instead of tracking down the original source folder. `words` lists everything installed, `status` reports the firmware and limits, `events` shows active timers and pin watchers, and `see` reconstructs the source of any word:
+If you plug any serial terminal into that board months later, you can inspect what it is running directly instead of tracking down the original source folder. `words` lists everything installed, `status` reports the firmware and limits, `events` shows active timers and pin watchers, and `see` reconstructs the source of any function:
 
 ```repl
 > see led.toggle              -- ask the board to show led.toggle
@@ -39,8 +39,8 @@ If you are used to sketches built around `setup()` and `loop()`, [Coming from Ar
 ## Design choices
 
 - **Dynamic lookup for top-level names.** Calls look up top-level names at runtime rather than baking in fixed addresses, so redefining `tick` updates an already-running timer on its next pass without re-registering it.
-- **No closures or captured locals.** A word reads its own parameters, its own locals, and top-level names. Because an event body cannot hold references to locals from the word that registered it, handlers stay valid after setup returns.
+- **No closures or captured locals.** A function reads its own parameters, its own locals, and top-level names. Because an event body cannot hold references to locals from the function that registered it, handlers stay valid after setup returns.
 - **Fixed memory tables.** Every table has a fixed size set for the board so there are no garbage-collector pauses; when a table fills up, the board stops the form with error 4 and names the table that hit its limit.
-- **Flash writes belong to the prompt.** Because saving replaces the image running code executes from, `save`, `restore`, and `dangerous.wipe` refuse to run inside a word or event. That also keeps an agent talking to the board from committing anything to flash on its own.
+- **Flash writes belong to the prompt.** Because saving replaces the image running code executes from, `save`, `restore`, and `dangerous.wipe` refuse to run inside a function or event. That also keeps an agent talking to the board from committing anything to flash on its own.
 - **Safe boot on ESP32.** For 600 ms after reset, tapping **BOOT** or pressing Ctrl-C skips the saved program so a bad `boot` loop cannot lock you out. On RP2040, pressing Ctrl-C interrupts a runaway `boot`.
 - **Plain serial first.** The browser editor, the CLI, the VS Code extension, and any ordinary terminal emulator all talk to the same `115200 8N1` prompt.

@@ -1,13 +1,13 @@
 {{- /* /llms.txt for AI models. Header written by hand; link lists come from page front matter. */ -}}
 # Frothy
 
-> Frothy is a small interactive language that runs on ESP32 and RP2040 boards. You send source over USB serial while the chip runs and redefine words in place without rebuilding firmware. Frothy is not Forth.
+> Frothy is a small interactive language that runs on ESP32 and RP2040 boards. You send source over USB serial while the chip runs and redefine functions in place without rebuilding firmware. Frothy is not Forth.
 
 Frothy has its own syntax, so Forth, Arduino C, and MicroPython do not load. Read the agent guide first. This index matches Frothy {{ site.Params.frothyRelease }}.
 
 Quick rules:
 
-- Define words with `name is fn [ ... ]` (zero parameters) or `to name with a, b [ ... ]`. Call them with `name: a, b`, or `name:` for zero arguments.
+- Define functions (also called "words" in firmware output) with `name is fn [ ... ]` (zero parameters) or `to name with a, b [ ... ]`. Call them with `name: a, b`, or `name:` for zero arguments.
 - Compare integers with `=` and `<>` (not `==` or `!=`). Line comments start with `--`.
 - All numbers are 31-bit signed integers (no floats). Bitwise operators (`&`, `|`, `^`, `~`, `<<`, `>>`) have higher precedence than comparisons.
 - Inside `[ ... ]`, line breaks or `;` separate expressions.
@@ -51,5 +51,5 @@ Quick rules:
 - [{{ .Title }}]({{ .Permalink }}){{ with .Description }}: {{ . }}{{ end }}
 {{ end -}}
 {{ end -}}
-- [Full text for AI models]({{ "llms-full.txt" | absURL }}): The agent guide, limits, boards, language manual, word catalog, error codes, and module pages in one file.
+- [Full text for AI models]({{ "llms-full.txt" | absURL }}): The agent guide, limits, boards, language manual, function catalog, error codes, and module pages in one file.
 - [Source code](https://github.com/nikokozak/frothy): Runtime, CLI, and board definitions.

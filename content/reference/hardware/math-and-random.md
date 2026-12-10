@@ -7,7 +7,7 @@ icon: calculator
 tags: [math, random, integers]
 ---
 
-Because Frothy only has integers, you end up scaling raw ADC counts, clamping ranges, and taking integer roots often; these base-image words cover those operations.
+Because Frothy only has integers, you end up scaling raw ADC counts, clamping ranges, and taking integer roots often; these base-image functions cover those operations.
 
 ## Scaling a sensor reading
 
@@ -17,9 +17,9 @@ percent is map: raw, 0, 4095, 0, 100
 limited is clamp: percent, 10, 90
 ```
 
-## Word list
+## Function list
 
-| Word | Result | What it does |
+| Function | Result | What it does |
 | --- | --- | --- |
 | [`abs`](/reference/words/#abs) | `Int` | Absolute value |
 | [`min`](/reference/words/#min) | `Int` | Smaller of two integers |

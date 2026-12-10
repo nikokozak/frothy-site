@@ -1,7 +1,7 @@
 ---
 title: "The Frothy Language"
 weight: 1
-description: "Complete Frothy language manual (Frothy in Y Minutes): values, bitwise math, words, live redefinition, control flow, records, buffers, errors, events, and saving."
+description: "Complete Frothy language manual (Frothy in Y Minutes): values, bitwise math, functions, live redefinition, control flow, records, buffers, errors, events, and saving."
 aliases:
   - /reference/ten-minutes/
   - /guide/01-what-frothy-is/
@@ -22,7 +22,7 @@ guideTopic: true
 
 Frothy is a small interactive language that runs directly on the microcontroller. When you send source over serial, the chip compiles it into its live image so you can inspect, replace, run, and save pieces of your program without rebuilding firmware or resetting the board.
 
-This page covers the whole language from start to finish. If you want the mental model, read it through once; when you just need a signature later, use the [Word Catalog](/reference/words/).
+This page covers the whole language from start to finish. If you want the mental model, read it through once; when you just need a signature later, use the [Function Catalog](/reference/words/).
 
 ## The thirty-second version
 
@@ -44,9 +44,9 @@ save
 Most of the language is right there:
 
 - `counter is 0` binds a top-level name to a value.
-- `to ... [ ... ]` defines a word (what most languages call a function). You can also write `name is fn [ ... ]`; both produce the exact same definition.
+- `to ... [ ... ]` defines a function (Frothy also calls named definitions "words" in the Forth tradition, which is why firmware notices and the `words` command use that term; the two names are interchangeable). You can also write `name is fn [ ... ]`; both produce the exact same definition.
 - `with pin, delay` lists its parameters.
-- `gpio.high: pin` calls a word using a colon.
+- `gpio.high: pin` calls a function using a colon.
 - Line breaks separate expressions inside a block, and the last expression is the return value.
 - `set` updates an existing variable, local, cell, or record field.
 - `save` writes your definitions to flash.
@@ -87,7 +87,7 @@ Frothy has integers only (there are no floating-point numbers). You can write th
 1_000_000
 ```
 
-Durations are plain integers rather than a separate type with unit suffixes. Most timing words take milliseconds (`wait: 500`), while anything that takes another unit says so in its name (`pulse.duration-ns`, `trace.delta-ns`).
+Durations are plain integers rather than a separate type with unit suffixes. Most timing functions take milliseconds (`wait: 500`), while anything that takes another unit says so in its name (`pulse.duration-ns`, `trace.delta-ns`).
 
 On every 32-bit board shipped today, integers are 31-bit signed values running from `-1073741824` to `1073741823` because one bit is reserved for the value tag. If a literal or calculation overflows that range, it raises an error instead of wrapping quietly, and `status` prints the board's `int_min` and `int_max`.
 
@@ -99,7 +99,7 @@ Arithmetic uses `+`, `-`, `*`, `/`, and `%`:
 37 % 10          -- 7
 ```
 
-`*`, `/`, and `%` bind tighter than `+` and `-`, and operators at the same level associate left to right. Dividing by zero raises `bad value (3)`. `%` (and the word `mod`) gives a C-style truncating remainder, meaning `-3 % 10` is `-3`. The [math module](/reference/modules/math-and-random/) adds `abs`, `min`, `max`, `clamp`, `map`, and integer `sqrt`.
+`*`, `/`, and `%` bind tighter than `+` and `-`, and operators at the same level associate left to right. Dividing by zero raises `bad value (3)`. `%` (and the function `mod`) gives a C-style truncating remainder, meaning `-3 % 10` is `-3`. The [math module](/reference/modules/math-and-random/) adds `abs`, `min`, `max`, `clamp`, `map`, and integer `sqrt`.
 
 Bitwise math uses `&`, `|`, `^`, `~`, `<<`, and `>>` over 31-bit signed two's-complement integers:
 
@@ -177,7 +177,7 @@ if 0 [ "yes" ] else [ "no" ]       -- "no"
 if nil [ "yes" ] else [ "no" ]     -- "no"
 ```
 
-Note that `0x10` is just the integer `16`, not a `Bytes` value. `Bytes` values only come from `bytes.*` words or I/O calls like `i2c.read:` and `http.get:`.
+Note that `0x10` is just the integer `16`, not a `Bytes` value. `Bytes` values only come from `bytes.*` functions or I/O calls like `i2c.read:` and `http.get:`.
 
 Square brackets `[ ... ]` belong to language forms (`to`, `fn`, `if`, `while`, and so on), so a bare `[ 1 + 2 ]` is not a standalone `Code` literal; write `fn [ 1 + 2 ]` instead.
 
@@ -254,18 +254,18 @@ set count to count + 1
 
 `set` only writes to a name or place that already exists, so it fails if the variable hasn't been bound yet.
 
-At top level, the right side of `is` can be a literal, an existing name, `fn`, `cells`, `buffer`, a record constructor, or a word call. If you want to initialize a variable from an arithmetic or conditional expression, bind it first and then `set` it:
+At top level, the right side of `is` can be a literal, an existing name, `fn`, `cells`, `buffer`, a record constructor, or a function call. If you want to initialize a variable from an arithmetic or conditional expression, bind it first and then `set` it:
 
 ```frothy
 total is 0
 set total to 20 + 22
 ```
 
-You can bind a word-call result as long as that value type can live at top level. Temporary `Bytes` can't; wrap them with `text.pack:` or copy them into a buffer.
+You can bind a function-call result as long as that value type can live at top level. Temporary `Bytes` can't; wrap them with `text.pack:` or copy them into a buffer.
 
-## Words and calls
+## Functions and calls
 
-Frothy calls functions "words." You will see two ways to define one:
+Frothy also calls functions "words" in the Forth tradition (which is why firmware notices and the `words` command use that term). You will see two ways to define one:
 
 ```frothy
 add-three is fn [ 1 + 2 ]
@@ -276,10 +276,10 @@ Both produce the same top-level definition with identical behavior and persisten
 
 Frothy keeps both because each makes a different part of the language clearer:
 
-- **`name is fn [ ... ]`** uses the same `is` binding as `count is 10`, so it is obvious that a word is just a value stored under a top-level name (and why redefining a word works the same way as rebinding any other variable). It reads cleanly for zero-parameter words like `boot is fn [ ... ]`.
-- **`to name with a, b [ ... ]`** avoids stacking `is fn with` when a word takes parameters, and is the single uniform form `see` prints back when you inspect a board.
+- **`name is fn [ ... ]`** uses the same `is` binding as `count is 10`, so it is obvious that a function is just a value stored under a top-level name (and why redefining a function works the same way as rebinding any other variable). It reads cleanly for zero-parameter functions like `boot is fn [ ... ]`.
+- **`to name with a, b [ ... ]`** avoids stacking `is fn with` when a function takes parameters, and is the single uniform form `see` prints back when you inspect a board.
 
-Call any word with a trailing colon `:`:
+Call any function with a trailing colon `:`:
 
 ```frothy
 add-three:                       -- 3
@@ -293,9 +293,9 @@ add          -- prints the Code value, does not run it
 add: 5, 9    -- calls it
 ```
 
-If you type a bare zero-argument word like `led.on` at the prompt by mistake, Frothy prints `notice: word not called (102)` to flag the missing colon.
+If you type a bare zero-argument function like `led.on` at the prompt by mistake, Frothy prints `notice: word not called (102)` to flag the missing colon.
 
-The last expression inside a word body is what it returns:
+The last expression inside a function body is what it returns:
 
 ```frothy
 to describe with n [
@@ -320,7 +320,7 @@ to fib with n [
 ]
 ```
 
-Arity is checked when a word compiles or runs: too few or too many arguments raise an error. Words can call themselves recursively up to the call-depth limit (24 nested calls on shipped boards).
+Arity is checked when a function compiles or runs: too few or too many arguments raise an error. Functions can call themselves recursively up to the call-depth limit (24 nested calls on shipped boards).
 
 ## Code values
 
@@ -332,7 +332,7 @@ also-double is double
 also-double: 21                 -- 42
 ```
 
-Words don't capture enclosing locals (there are no closures), so a word can only read its own parameters, its own locals, and top-level names:
+Functions don't capture enclosing locals (there are no closures), so a function can only read its own parameters, its own locals, and top-level names:
 
 ```frothy
 delay is 50
@@ -345,7 +345,7 @@ to blink-once with pin [
 ]
 ```
 
-If a word needs a value that isn't at top level, pass it as an argument. `fn` values are only created at top level, and calls always name a top-level word: Frothy won't dynamically invoke a `Code` value stored in a parameter, local, `Cells` entry, or record field, and there is no `call` word.
+If a function needs a value that isn't at top level, pass it as an argument. `fn` values are only created at top level, and calls always name a top-level function: Frothy won't dynamically invoke a `Code` value stored in a parameter, local, `Cells` entry, or record field, and there is no dynamic `call` function.
 
 ## Parameters and locals
 
@@ -493,7 +493,7 @@ buffer.length: reply            -- 11
 
 Because a buffer claims its full capacity from the 4,096-byte RAM Text pool once when you define it, a loop or timer can overwrite it indefinitely without filling up the object table.
 
-`buffer.set` and `buffer.append` accept an integer, `Text`, `Bytes`, or another buffer. If the new data won't fit, Frothy leaves the old contents untouched and raises `capacity exceeded (4)` with `note: buffer is full (limit 64 bytes)`. Read buffers with `buffer.length`, `buffer.capacity`, `buffer.at`, and `buffer.equals?`, or pass them straight to `print`, `i2c.write`, `tcp.write`, `http.post`, and BLE write words anywhere those expect `Text` or `Bytes`.
+`buffer.set` and `buffer.append` accept an integer, `Text`, `Bytes`, or another buffer. If the new data won't fit, Frothy leaves the old contents untouched and raises `capacity exceeded (4)` with `note: buffer is full (limit 64 bytes)`. Read buffers with `buffer.length`, `buffer.capacity`, `buffer.at`, and `buffer.equals?`, or pass them straight to `print`, `i2c.write`, `tcp.write`, `http.post`, and BLE write functions anywhere those expect `Text` or `Bytes`.
 
 Redefining a buffer with the exact same capacity reuses its memory and clears its contents (so re-running a `.fr` file doesn't eat extra pool space). You can't store a buffer inside `Cells` or a record field, and `buffer` is a reserved keyword (so don't name a parameter, local, or `repeat ... as` variable `buffer`). `save` preserves buffer contents; see [Buffers and `save`](/reference/device/image-and-persistence/#buffers-and-save).
 
@@ -505,7 +505,7 @@ Records give names to small fixed structs. Declare the shape at top level:
 record Point [ x, y ]
 ```
 
-That creates a constructor word with the same name. Instantiate records at top level:
+That creates a constructor function with the same name. Instantiate records at top level:
 
 ```frothy
 point is Point: 3, 9
@@ -518,7 +518,7 @@ point -> x                       -- 3
 set point -> y to 12
 ```
 
-Field names can't contain dots, and shipped boards allow up to 4 fields per record. Because records can't be constructed inside a word body yet, allocate them at top level and pass them in.
+Field names can't contain dots, and shipped boards allow up to 4 fields per record. Because records can't be constructed inside a function body yet, allocate them at top level and pass them in.
 
 `save` preserves both record shapes and their field values. Like `Cells`, record fields reject temporary `Bytes`, `Handle` values, and buffers.
 
@@ -549,11 +549,11 @@ to safe-divide with a, b [
 ]
 ```
 
-`attempt` catches errors thrown deeper inside called words too. Syntax/compile errors happen before execution so they can't be caught, and Ctrl-C interrupts (`error: interrupted (10)`) are never catchable.
+`attempt` catches errors thrown deeper inside called functions too. Syntax/compile errors happen before execution so they can't be caught, and Ctrl-C interrupts (`error: interrupted (10)`) are never catchable.
 
 ## Events
 
-Events let timers, GPIO edges, and Wi-Fi state changes run Frothy code cooperatively while the prompt stays open. Always put event registrations inside a word rather than running them bare at the prompt.
+Events let timers, GPIO edges, and Wi-Fi state changes run Frothy code cooperatively while the prompt stays open. Always put event registrations inside a function rather than running them bare at the prompt.
 
 Repeating and one-shot timers:
 
@@ -589,7 +589,7 @@ watch-network-up is fn [
 ]
 ```
 
-Each word definition can hold only one event body, so give each event its own small starter word and call them during setup.
+Each function definition can hold only one event body, so give each event its own small starter function and call them during setup.
 
 Cancel an event using the same identity you registered it with:
 
@@ -608,13 +608,13 @@ See [Events](/reference/modules/events/) for safe-point dispatch, queue overflow
 
 `Bytes` and `Handle` are short-lived values that can't be saved to flash.
 
-`Bytes` holds raw byte slices returned by I/O words (`i2c.read`, `tcp.read`, `http.get`, BLE reads, `console.read-line`):
+`Bytes` holds raw byte slices returned by I/O functions (`i2c.read`, `tcp.read`, `http.get`, BLE reads, `console.read-line`):
 
 ```frothy
 bytes.length: (http.get: "http://example.com/")
 ```
 
-You can't put `Bytes` in a top-level variable, `Cells`, or a record field. Use them right away, keep them in a `here` local during one word call, copy them into a [buffer](#buffers) if the value changes over time, or pack them into `Text` if you want a fixed copy that survives `save`:
+You can't put `Bytes` in a top-level variable, `Cells`, or a record field. Use them right away, keep them in a `here` local during one function call, copy them into a [buffer](#buffers) if the value changes over time, or pack them into `Text` if you want a fixed copy that survives `save`:
 
 ```frothy
 reply-text is text.pack: (http.get: "http://example.com/")
@@ -634,7 +634,7 @@ Handles don't survive a reboot because the hardware resets anyway. Either close 
 
 ## Saving and `boot` {#the-image-save-and-boot}
 
-Every board boots with its built-in words (the base image), and everything you define lives on top of it:
+Every board boots with its built-in functions (the base image), and everything you define lives on top of it:
 
 ```frothy
 threshold is 500
@@ -643,7 +643,7 @@ alarm is fn [ when adc.read: $a0 > threshold [ led.on: ] ]
 
 - `save` writes your definitions to flash.
 - `restore` reloads your saved definitions from flash (and re-runs `boot` if defined).
-- `clear` drops unsaved edits since the last `save` (or returns to the built-in words if nothing is saved), closes open handles, and cancels events while leaving flash untouched.
+- `clear` drops unsaved edits since the last `save` (or returns to the built-in functions if nothing is saved), closes open handles, and cancels events while leaving flash untouched.
 - `dangerous.wipe` erases both RAM and flash.
 
 ```frothy
@@ -652,7 +652,7 @@ clear
 restore
 ```
 
-If a top-level word named `boot` is defined when the board starts or runs `restore`, Frothy executes it before opening the prompt:
+If a top-level function named `boot` is defined when the board starts or runs `restore`, Frothy executes it before opening the prompt:
 
 ```frothy
 boot is fn [
@@ -677,13 +677,13 @@ mem
 ```
 
 - `words` lists every defined name.
-- `see name` reconstructs a word's source or describes a variable's value.
+- `see name` reconstructs a function's source or describes a variable's value.
 - `status` prints the firmware release, compatibility hash, line size, and integer bounds.
 - `events` lists active event bindings.
 - `mem` prints usage across every fixed table (or filter one group with `mem heap`, `mem slots`, `mem code`, `mem objects`, `mem events`).
 - `clear` drops unsaved changes since the last `save`, closes open handles, and cancels events.
 
-Host tools also speak a few installation and wire commands (`apply HEX`, `run HEX`, `install-library`, `install-user`, `wipe-user`). They aren't part of the source language; their details are in the [Word Catalog](/reference/words/#apply).
+Host tools also speak a few installation and wire commands (`apply HEX`, `run HEX`, `install-library`, `install-user`, `wipe-user`). They aren't part of the source language; their details are in the [Function Catalog](/reference/words/#apply).
 
 Pressing Ctrl-C cancels a half-typed form or interrupts running code and drops you straight back to a working prompt.
 
@@ -703,7 +703,7 @@ main:
 
 ## Where to go next
 
-- [Word Catalog](/reference/words/): exact signature and example for every form, command, constant, and module word.
+- [Function Catalog](/reference/words/): exact signature and example for every form, command, constant, and module function.
 - [Hardware Modules](/reference/modules/): GPIO, ADC, Wi-Fi, I2C, UART, PWM, signals, BLE, console routing, and power.
 - [Device & Sessions](/reference/device/): prompt behavior, persistence, diagnostics, recovery, and tool sessions.
 - [Toolchain](/reference/toolchain/): `frothy` CLI, `frothy.toml` projects, browser editor, and VS Code.

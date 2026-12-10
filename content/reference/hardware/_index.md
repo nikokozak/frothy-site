@@ -11,7 +11,7 @@ tags: [gpio, wifi, i2c, ble]
 guideTopic: true
 ---
 
-Each module page shows how one peripheral or data area works in practice, with a small example, the quirks worth knowing up front, and links into the [Word Catalog](/reference/words/) for exact signatures.
+Each module page shows how one peripheral or data area works in practice, with a small example, the quirks worth knowing up front, and links into the [Function Catalog](/reference/words/) for exact signatures.
 
 ## Starting with the board
 

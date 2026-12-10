@@ -2,7 +2,7 @@
 {{ $isRef := eq .Section "reference" }}
 {{ $isCatalog := or .Params.wordCatalog .Params.diagnosticCatalog }}
 {{ if $isCatalog }}
-{{ $noun := "code" }}{{ if .Params.wordCatalog }}{{ $noun = "word" }}{{ end }}
+{{ $noun := "code" }}{{ if .Params.wordCatalog }}{{ $noun = "function" }}{{ end }}
 <div class="docs-catalog" data-reference-catalog data-catalog-noun="{{ $noun }}">
   <aside class="catalog-side" aria-label="{{ .Title }}">
     <div class="catalog-side-head">

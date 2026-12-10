@@ -34,21 +34,21 @@ These numbers match Frothy v0.1.24. Every ESP32 board shares the same limits exc
 | Event bindings | 16 | 16 |
 | Concurrent `Bytes` values | 8 (4,096 bytes total) | 8 (4,096 bytes total) |
 | PAD size | 64 bytes | 64 bytes |
-| Parameters in one word | 8 | 8 |
-| Locals in one word (including 1 per nested loop) | 16 | 16 |
+| Parameters in one function | 8 | 8 |
+| Locals in one function (including 1 per nested loop) | 16 | 16 |
 | Expressions in one block | 24 | 24 |
 | Nested parentheses | 15 | 15 |
 | Call depth | 24 | 24 |
 | Bytes in one identifier | 48 | 48 |
 | Integer range | -1,073,741,824 to 1,073,741,823 | same |
 
-A few name-lifetime details: `save` doesn't free user names you've defined (though it does clean up reserved names left behind by removed library words once no saved code references them). `clear` drops unsaved names, and `wipe-user` clears all user names and saved user code at once. Network words have a few separate caps (4 TCP connections on ESP32, 2 on Nano RP2040 Connect, 4,096-byte HTTP body cap), listed on [Wi-Fi, HTTP & TCP](/reference/modules/wifi/).
+A few name-lifetime details: `save` doesn't free user names you've defined (though it does clean up reserved names left behind by removed library functions once no saved code references them). `clear` drops unsaved names, and `wipe-user` clears all user names and saved user code at once. Network functions have a few separate caps (4 TCP connections on ESP32, 2 on Nano RP2040 Connect, 4,096-byte HTTP body cap), listed on [Wi-Fi, HTTP & TCP](/reference/modules/wifi/).
 
 ## Pending code before `save`
 
-Every definition you send writes its compiled code and parameter names into a 4,178-byte RAM staging area (1,114 bytes on the XIAO ESP32C3). Redefining a word appends the new copy while leaving the old copy in staging until `save` compacts everything into flash.
+Every definition you send writes its compiled code and parameter names into a 4,178-byte RAM staging area (1,114 bytes on the XIAO ESP32C3). Redefining a function appends the new copy while leaving the old copy in staging until `save` compacts everything into flash.
 
-Take a short 51-byte word like this:
+Take a short 51-byte function like this:
 
 ```frothy
 to pulse with pin [ gpio.write: pin, 1; gpio.write: pin, 0; gpio.write: pin, 1; gpio.write: pin, 0 ]
@@ -60,14 +60,14 @@ When pending code fills up, run `save`, then re-send from the definition that fa
 
 ## Long lines and large forms
 
-The serial reader accepts at most 511 bytes per line. Because the browser editor and `frothy send` flatten each multiline form onto a single wire line (escaping newlines and backslashes as two bytes each, plus 12 bytes of framing, and counting indentation), a very long or heavily indented word can trip the limit before it even reaches the parser:
+The serial reader accepts at most 511 bytes per line. Because the browser editor and `frothy send` flatten each multiline form onto a single wire line (escaping newlines and backslashes as two bytes each, plus 12 bytes of framing, and counting indentation), a very long or heavily indented function can trip the limit before it even reaches the parser:
 
 ```text
 error: capacity exceeded (4)
 note: the line limit is 511 bytes
 ```
 
-A single form also has to fit in 64 parse nodes, so a word containing 20 calls like `gpio.write: pin, 1` fits while 21 calls won't. If you hit that limit, split the word into smaller helpers and call one from the next.
+A single form also has to fit in 64 parse nodes, so a function containing 20 calls like `gpio.write: pin, 1` fits while 21 calls won't. If you hit that limit, split the function into smaller helpers and call one from the next.
 
 ## `Text` vs. `Bytes` inside loops
 
@@ -86,4 +86,4 @@ When you print numbers inside a loop, use `print:` or `print.value:` because nei
 
 `Bytes` values don't leak across loops. Every iteration of `repeat`, `while`, and `forever` frees the `Bytes` created during that pass, so calling `i2c.read` or `http.get` inside a `forever` loop runs indefinitely as long as no single pass exceeds 8 live `Bytes` values or 4,096 total bytes.
 
-Finally, each nested loop uses one of a word's 16 locals. A word with 16 locals plus a loop fails with `capacity exceeded (4)` and `note: space for locals in one form is full (limit 16)`.
+Finally, each nested loop uses one of a function's 16 locals. A function with 16 locals plus a loop fails with `capacity exceeded (4)` and `note: space for locals in one form is full (limit 16)`.

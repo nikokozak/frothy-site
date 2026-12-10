@@ -11,7 +11,7 @@ tags: [uart, serial, bytes]
 
 Auxiliary UARTs let a board talk to GPS modules, RS-232 gear, thermal printers, motor controllers, and anything else that speaks raw serial bytes, while leaving the main REPL console untouched on its own port.
 
-(Note: `uart.*` is available on ESP32 boards; RP2040 boards don't ship auxiliary UART words yet.)
+(Note: `uart.*` is available on ESP32 boards; RP2040 boards don't ship auxiliary UART functions yet.)
 
 ## Sending and receiving a byte
 
@@ -29,9 +29,9 @@ set aux to nil
 
 `65` is ASCII `A`. UART reads and writes work one `0..255` integer byte at a time, so loop when you need to send or drain a longer frame.
 
-## Word list
+## Function list
 
-| Word | Result | What it does |
+| Function | Result | What it does |
 | --- | --- | --- |
 | [`uart.open`](/reference/words/#uart-open) | `Handle` | Open a UART port on its default pins |
 | [`uart.open-on`](/reference/words/#uart-open-on) | `Handle` | Open a UART port on explicit TX and RX pins |
@@ -85,7 +85,7 @@ to drain-uart with handle [
 ## Auxiliary UART vs. console routing
 
 - Use **`uart.*`** when your program needs to talk to another serial device while you stay connected to the REPL over USB.
-- Use **[`console.read-line`](/reference/modules/console/#read-input-as-data)** when a running word needs to ask you for a line of input on the REPL itself.
+- Use **[`console.read-line`](/reference/modules/console/#read-input-as-data)** when a running function needs to ask you for a line of input on the REPL itself.
 - Use **[`console.uart`](/reference/modules/console/)** only when you actually want to move the entire REPL prompt onto another pair of UART pins (say, hooking up a serial typewriter or an external terminal).
 
-Like all handles, an open UART won't survive a reboot, so reopen it in `boot`. A bare `save` at the prompt writes open handle variables as `nil` with [notice 100](/errors/#notice-100) while leaving your live port open; calling `save:` from inside a word returns [prompt only (26)](/errors/#code-26).
+Like all handles, an open UART won't survive a reboot, so reopen it in `boot`. A bare `save` at the prompt writes open handle variables as `nil` with [notice 100](/errors/#notice-100) while leaving your live port open; calling `save:` from inside a function returns [prompt only (26)](/errors/#code-26).

@@ -3,7 +3,7 @@
 
 > Frothy is a small interactive language that runs on ESP32 and RP2040 boards. You send source over USB serial while the chip runs. Frothy is not Forth.
 
-This file matches Frothy {{ site.Params.frothyRelease }}. It holds the agent guide, limits, boards, language manual, word catalog, error codes, and module pages. The site index is at {{ "llms.txt" | absURL }}.
+This file matches Frothy {{ site.Params.frothyRelease }}. It holds the agent guide, limits, boards, language manual, function catalog, error codes, and module pages. The site index is at {{ "llms.txt" | absURL }}.
 {{ $pages := slice }}
 {{- range (slice "/reference/agent-guide" "/reference/limits" "/reference/boards" "/reference/language" "/reference/words" "/reference/errors") -}}
 {{- with site.GetPage . }}{{ $pages = $pages | append . }}{{ end -}}

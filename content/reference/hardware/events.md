@@ -11,7 +11,7 @@ Events are how you keep hardware doing things without locking up the serial prom
 
 ## Registering timers and buttons
 
-Put event registrations inside a word rather than running them bare at the prompt, then call that word to arm them:
+Put event registrations inside a function rather than running them bare at the prompt, then call that function to arm them:
 
 ```frothy
 start-ticks is fn [
@@ -33,7 +33,7 @@ stop-later:
 watch-button:
 ```
 
-`every` fires repeatedly until cancelled. `after` removes itself right before its body runs. GPIO handlers accept `rising`, `falling`, or `changes`, with an optional `debounce <ms>` filter. The runtime allows one event body per definition, so give each source its own small setup word.
+`every` fires repeatedly until cancelled. `after` removes itself right before its body runs. GPIO handlers accept `rising`, `falling`, or `changes`, with an optional `debounce <ms>` filter. The runtime allows one event body per definition, so give each source its own small setup function.
 
 ## Event forms
 
@@ -65,7 +65,7 @@ A board holds up to 16 event bindings at once. Re-registering an existing identi
 
 ## Scope rules
 
-Event bodies don't capture parameters or `here` locals from the word that registered them. Keep state in top-level variables and call top-level words from the handler:
+Event bodies don't capture parameters or `here` locals from the function that registered them. Keep state in top-level variables and call top-level functions from the handler:
 
 ```frothy
 presses is 0
@@ -79,11 +79,11 @@ arm-button is fn [
 ]
 ```
 
-Calling a separate top-level word like `count-press:` inside the event body also means you can redefine `count-press` live later without re-registering the event.
+Calling a separate top-level function like `count-press:` inside the event body also means you can redefine `count-press` live later without re-registering the event.
 
 ## How handlers run and `! ` output
 
-Interrupts and hardware timers only record a trigger rather than running Frothy code directly inside an interrupt handler. Frothy drains that queue cooperatively between statements, loop iterations, and word returns so handlers never preempt one another, which also means a long blocking call (like a big `wait:` or a slow network request) delays queued events until it finishes.
+Interrupts and hardware timers only record a trigger rather than running Frothy code directly inside an interrupt handler. Frothy drains that queue cooperatively between statements, loop iterations, and function returns so handlers never preempt one another, which also means a long blocking call (like a big `wait:` or a slow network request) delays queued events until it finishes.
 
 Anything an event prints shows up asynchronously prefixed with `! ` so you (and host tools) can tell it apart from foreground prompt output:
 

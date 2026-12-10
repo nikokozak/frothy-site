@@ -10,6 +10,6 @@ If you are looking for hands-on hardware walkthroughs (blinking, buttons, plotti
 
 These standalone exercises focus on pure language patterns and run on any connected board or on the local host build without external wiring:
 
-- [Build a Calculator](/tutorials/build-a-calculator/): top-level state, small composable words, and swapping operations live.
+- [Build a Calculator](/tutorials/build-a-calculator/): top-level state, small composable functions, and swapping operations live.
 - [Advent of Code: Safe Dial](/tutorials/advent-of-code-safe-dial/): fixed `Cells` arrays and modular wrap-around.
 - [Advent of Code: Grid Scan](/tutorials/advent-of-code-grid-scan/): flattened 2D `Cells` with bounds checks and nested `repeat` loops.

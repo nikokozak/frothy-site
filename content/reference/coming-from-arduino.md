@@ -25,7 +25,7 @@ Boards built around AVR, Renesas, or SAMD chips (Arduino UNO, UNO R4, Nano, Nano
 
 All seven boards run 3.3 V logic. Don't put 5 V into any pin.
 
-## Turning a sketch into live words
+## Turning a sketch into live functions
 
 Here is the standard Arduino blink sketch:
 
@@ -42,7 +42,7 @@ void loop() {
 }
 ```
 
-In Frothy, instead of locking the chip inside a blocking `loop()`, you define small words and let an `every` timer call them while the prompt stays open:
+In Frothy, instead of locking the chip inside a blocking `loop()`, you define small functions and let an `every` timer call them while the prompt stays open:
 
 ```frothy
 tick is fn [ led.toggle: ]
@@ -106,4 +106,4 @@ repeat 20 [
 
 ## What doesn't carry over
 
-Arduino's biggest strength is its C++ ecosystem of sensor and display libraries, and almost none of those exist in Frothy. Frothy ships built-in support for GPIO, ADC, PWM, I2C, UART, digital pulse and trace signals, Wi-Fi/HTTP/TCP, and BLE, so check [Hardware Modules](/reference/modules/) before picking a complex breakout board, or see [Libraries and Native C Words](/reference/ffi/) if you want to wrap a C driver yourself.
+Arduino's biggest strength is its C++ ecosystem of sensor and display libraries, and almost none of those exist in Frothy. Frothy ships built-in support for GPIO, ADC, PWM, I2C, UART, digital pulse and trace signals, Wi-Fi/HTTP/TCP, and BLE, so check [Hardware Modules](/reference/modules/) before picking a complex breakout board, or see [Libraries and Native C Functions](/reference/ffi/) if you want to wrap a C driver yourself.

@@ -59,7 +59,7 @@ In `--records` mode, device notices stay distinct from errors: a notice still re
 
 If `frothy` rejects a form on the host side before sending it (for instance, a line longer than the board's `line_bytes` limit from `status`), it emits a `compile_error` record with no `ok` field and leaves the session open. See [Error and Notice Codes](/errors/) for every status and notice code.
 
-**`frothy send`** parses a `.fr` file and sends each complete form in order, waiting for the prompt after every form and checking every line length before the first byte goes out. One ordering convenience: any `boot is` form automatically moves after the definitions around it so `boot` can call words defined lower in the file (it never moves past a `save`, so `save` still captures it).
+**`frothy send`** parses a `.fr` file and sends each complete form in order, waiting for the prompt after every form and checking every line length before the first byte goes out. One ordering convenience: any `boot is` form automatically moves after the definitions around it so `boot` can call functions defined lower in the file (it never moves past a `save`, so `save` still captures it).
 
 ```sh
 frothy send main.fr
@@ -96,7 +96,7 @@ frothy install --port /dev/cu.usbserial-0001
 
 If a form produces a notice (like `notice: not saved (13)`), `frothy install` prints the notice and its detail lines to stderr without an `error:` prefix and keeps installing, still exiting `0` unless a real device or transport error occurs.
 
-Updating an installed library while user code already sits on the board keeps existing library names wired up, so already-saved user words keep pointing at the updated library definitions. If the new library dropped a word that user code still calls, that call raises `wrong type (2)`, and the board keeps the old name reserved until no saved code references it. After changing a library, re-send your program and run `save`. (If you ever enter library mode by hand with `install-library`, every definition saves immediately, so send `install-user` when you're done.)
+Updating an installed library while user code already sits on the board keeps existing library names wired up, so already-saved user functions keep pointing at the updated library definitions. If the new library dropped a function that user code still calls, that call raises `wrong type (2)`, and the board keeps the old name reserved until no saved code references it. After changing a library, re-send your program and run `save`. (If you ever enter library mode by hand with `install-library`, every definition saves immediately, so send `install-user` when you're done.)
 
 ## Recovery commands
 

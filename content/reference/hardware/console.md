@@ -7,11 +7,11 @@ icon: terminal
 tags: [console, input, uart, repl, recovery]
 ---
 
-The console is whatever serial link is currently carrying your REPL prompt, responses, `! ` event output, and Ctrl-C recovery. This module lets a running word read a line of plain data from that console, or move the entire REPL onto a different pair of UART pins (useful when you want to wire a board directly to an external serial terminal or a vintage RS-232 typewriter).
+The console is whatever serial link is currently carrying your REPL prompt, responses, `! ` event output, and Ctrl-C recovery. This module lets a running function read a line of plain data from that console, or move the entire REPL onto a different pair of UART pins (useful when you want to wire a board directly to an external serial terminal or a vintage RS-232 typewriter).
 
 ## Read input as data {#read-input-as-data}
 
-`console.read-line:` pauses a running word until one line arrives on the active console, strips the line ending, and returns the printable characters as temporary `Bytes` instead of evaluating them as Frothy code:
+`console.read-line:` pauses a running function until one line arrives on the active console, strips the line ending, and returns the printable characters as temporary `Bytes` instead of evaluating them as Frothy code:
 
 ```frothy
 echo-once is fn [
@@ -27,7 +27,7 @@ An empty line returns zero-length `Bytes`, and Ctrl-C interrupts the wait. Becau
 answer is text.pack: console.read-line:
 ```
 
-In the browser editor, run the word and type your response into the **Input for console.read-line** field underneath Output. The editor can't tell which word the board is currently blocked inside, so only submit there while the board is actually waiting at `console.read-line:`.
+In the browser editor, run the function and type your response into the **Input for console.read-line** field underneath Output. The editor can't tell which function the board is currently blocked inside, so only submit there while the board is actually waiting at `console.read-line:`.
 
 ## Moving the REPL onto a UART
 
@@ -40,7 +40,7 @@ console.uart: 17, 16, 115200
 
 As soon as `console.uart:` succeeds, its reply and every subsequent prompt line switch to those TX/RX pins at that baud rate. Reconnect your terminal (or RS-232 level shifter) there to keep talking. The baud argument is just an integer (`115200` and `$baud_115200` are identical).
 
-| Word | Result | What it does |
+| Function | Result | What it does |
 | --- | --- | --- |
 | [`console.read-line`](/reference/words/#console-read-line) | `Bytes` | Wait for one printable line from the console |
 | [`console.info`](/reference/words/#console-info) | `nil` | Print the active console transport, pins, and baud |

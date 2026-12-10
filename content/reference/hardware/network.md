@@ -26,9 +26,9 @@ print: reply
 
 `wifi.connect:` waits up to the platform connection timeout and can be interrupted with Ctrl-C at any time.
 
-## Word list
+## Function list
 
-| Word | Result | What it does |
+| Function | Result | What it does |
 | --- | --- | --- |
 | [`wifi.save`](/reference/words/#wifi-save) | `nil` | Store SSID and password in NVS |
 | [`wifi.connect`](/reference/words/#wifi-connect) | `nil` | Connect to Wi-Fi using stored credentials |

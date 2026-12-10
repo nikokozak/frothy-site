@@ -38,9 +38,14 @@ the canonical reference pages to calibrate against.
 
 ## Code and transcript conventions
 
-- Use `name is fn [ ... ]` for zero-parameter words and
-  `to name with a, b [ ... ]` for parameterized words. Keep literal `see`
+- Use `name is fn [ ... ]` for zero-parameter functions and
+  `to name with a, b [ ... ]` for parameterized functions. Keep literal `see`
   output as `to name [ ... ]` because that is what the board prints.
+- Use "function" rather than "word" in documentation prose and comments past the
+  brief introductory note explaining that Frothy borrows "word" from Forth (which
+  is why the firmware `words` command and notices use it). Keep literal firmware
+  output (`words`, `notice: word not called (102)`, `notice: base word replaced (103)`)
+  and editor UI button labels (`Browse Words`) unchanged.
 - Use `language-repl` (```` ```repl ```` in Markdown or
   `<code class="language-repl">` in templates) for terminal call-and-response
   blocks. Show real `> ` prompts, board replies, `! ` async event lines, and

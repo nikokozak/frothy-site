@@ -5,7 +5,7 @@ aliases:
   - /install/
   - /guide/00-installation/
   - /guide/02-getting-started/
-description: "Flash Frothy onto an ESP32 or RP2040 board, open a serial prompt, and redefine a running word in a few minutes."
+description: "Flash Frothy onto an ESP32 or RP2040 board, open a serial prompt, and redefine a running function in a few minutes."
 ---
 
 You can get a board running Frothy either from a desktop browser with nothing installed locally or from a terminal using the `frothy` CLI. Both connect to the same USB serial prompt on the chip.
@@ -13,12 +13,12 @@ You can get a board running Frothy either from a desktop browser with nothing in
 ## What you need
 
 - One of the seven [supported boards](/boards/) and a USB data cable (charge-only cables are the most common reason a board never shows up as a serial port).
-- For the browser path: desktop Chrome, Edge, or Opera on macOS, Linux, or Windows, because Safari and Firefox do not support Web Serial.
+- For the browser path (recommended): desktop Chrome, Edge, or Opera on macOS, Linux, or Windows, because Safari and Firefox do not support Web Serial.
 - For the terminal path: macOS or Linux with Homebrew, or a source build from [Developer Setup](/reference/toolchain/development/).
 
 ## 1. Flash the board
 
-### From a browser
+### From a browser (recommended)
 
 1. Plug the board into USB and open the [browser flasher](https://app.frothy.dev/flash).
 2. Pick your board and click **Flash Frothy**.
@@ -48,7 +48,7 @@ Replace `esp32_devkit_v1` with your board's identifier from [Boards](/boards/). 
 
 ## 2. Open the live prompt
 
-- **Browser:** Open the [browser editor](https://app.frothy.dev/editor), click **Connect**, and select the board.
+- **Browser editor (recommended):** Open the [browser editor](https://app.frothy.dev/editor), click **Connect**, and select the board.
 - **Terminal:** Run `frothy connect`, or open any serial terminal at `115200 8N1`.
 
 Send a quick expression to confirm the connection works:
@@ -93,21 +93,23 @@ see tick
 status
 ```
 
-Notice that `see tick` prints `to tick [ ... ]` even though you typed `tick is fn [ ... ]`. Both forms produce the exact same definition: `name is fn [ ... ]` shows directly that a word is a `Code` value stored under a name (just like `rate is 400`), while `to name with a, b [ ... ]` reads more cleanly when a word takes parameters.
+Frothy borrows the term "word" from Forth for named definitions on the chip, which is why the listing command is `words` and firmware notices mention words. Elsewhere in this documentation we call them functions, and the two terms mean the same thing.
+
+Notice that `see tick` prints `to tick [ ... ]` even though you typed `tick is fn [ ... ]`. Both forms produce the exact same definition: `name is fn [ ... ]` shows directly that a function is a `Code` value stored under a name (just like `rate is 400`), while `to name with a, b [ ... ]` reads more cleanly when a function takes parameters.
 
 To adjust a value live while code is running:
 
 - **In the browser editor:** Click **Tune** on `rate is 400` to add a slider in **Controls** that updates the variable in RAM as you move it, or open **Plot** beside **Output** to graph `print.value:` lines.
 - **In a terminal:** Send `set rate to 150`. Because `every rate` reads `rate` when the timer is registered, re-run `blink.start:` (and cancel the old period with `cancel every 400`) if you want to change the active interval.
 
-If you want the board to keep your definitions across power cycles, put startup work in a word named `boot` and run `save`:
+If you want the board to keep your definitions across power cycles, put startup work in a function named `boot` and run `save`:
 
 ```frothy
 boot is fn [ blink.start: ]
 save
 ```
 
-Running `save` writes your definitions atomically to flash without rebooting the chip. Because saving replaces the running program image, `save`, `restore`, and `dangerous.wipe` only work directly at the prompt and fail inside a word or event.
+Running `save` writes your definitions atomically to flash without rebooting the chip. Because saving replaces the running program image, `save`, `restore`, and `dangerous.wipe` only work directly at the prompt and fail inside a function or event.
 
 ## Working with `.fr` files and VS Code
 
@@ -117,11 +119,11 @@ Once a program grows past a few lines, put it in a `.fr` file and send it from t
 frothy send main.fr
 ```
 
-If you use VS Code, install the **Frothy** extension (publisher `NikolaiKozak`) for syntax highlighting, Run Form, Run File, and live word browsing. It uses the `frothy` CLI you already installed.
+If you use VS Code, install the **Frothy** extension (publisher `NikolaiKozak`) for syntax highlighting, Run Form, Run File, and live function browsing. It uses the `frothy` CLI you already installed.
 
 ## Where to go next
 
 - Work through the six-part [Guide](/guide/) for step-by-step bench projects covering live redefinition, events, flash recovery, **Plot** and **Controls**, buffers, hardware handles, and AI Candidate B audition.
 - Read [The Frothy Language](/reference/language/) when you want the whole language on one page.
-- Keep the [Word Catalog](/reference/words/) handy for exact signatures.
+- Keep the [Function Catalog](/reference/words/) handy for exact signatures.
 - Check the [Agent and MCP Guide](/agent-guide/) for connecting local AI models to a running board.

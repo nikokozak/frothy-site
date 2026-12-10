@@ -28,7 +28,7 @@ body is text.pack: (http.get: "http://example.com/")
 text.length: body
 ```
 
-Inside a word, a `here` local can hold `Bytes` for the duration of that call without copying anything:
+Inside a function, a `here` local can hold `Bytes` for the duration of that call without copying anything:
 
 ```frothy
 to fetch-size with url [
@@ -53,7 +53,7 @@ If a response comes back longer than 512 bytes, `buffer.set:` fails with `capaci
 
 ## Text
 
-| Word | Result | What it does |
+| Function | Result | What it does |
 | --- | --- | --- |
 | [`text.length`](/reference/words/#text-length) | `Int` | Byte count |
 | [`text.equals?`](/reference/words/#text-equals) | `Bool` | Byte-for-byte comparison |
@@ -72,7 +72,7 @@ text.equals?: greeting, "hello, Frothy"
 
 ## Bytes
 
-| Word | Result | What it does |
+| Function | Result | What it does |
 | --- | --- | --- |
 | [`bytes.from-text`](/reference/words/#bytes-from-text) | `Bytes` | Copy `Text` into temporary `Bytes` |
 | [`bytes.from-byte`](/reference/words/#bytes-from-byte) | `Bytes` | Single-byte slice from `0..255` |
@@ -87,7 +87,7 @@ Up to 8 `Bytes` values (4,096 bytes total) can exist at the same instant. Every 
 
 Because each loop pass frees its `Bytes`, Frothy catches any attempt to store a `Bytes` value into an outer local with `set` and throws `not saved (13)`. Declare it fresh with `here` inside the loop body instead.
 
-You also can't store `Bytes` in top-level variables, `Cells`, or record fields. Consume them immediately, hold them in a `here` local for one word call, copy them into a buffer, or pack them into `Text`:
+You also can't store `Bytes` in top-level variables, `Cells`, or record fields. Consume them immediately, hold them in a `here` local for one function call, copy them into a buffer, or pack them into `Text`:
 
 ```frothy
 make-frame is fn [
@@ -100,11 +100,11 @@ make-frame is fn [
 frame-text is make-frame:
 ```
 
-Output words (`print`, `i2c.write`, `tcp.write`, `http.post`, BLE writes) accept `Text`, `Bytes`, or a buffer interchangeably. Read words (`console.read-line`, `i2c.read`, `tcp.read`, `http.get`, BLE reads) return `Bytes`.
+Output functions (`print`, `i2c.write`, `tcp.write`, `http.post`, BLE writes) accept `Text`, `Bytes`, or a buffer interchangeably. Read functions (`console.read-line`, `i2c.read`, `tcp.read`, `http.get`, BLE reads) return `Bytes`.
 
 ## Buffers
 
-| Word | Result | What it does |
+| Function | Result | What it does |
 | --- | --- | --- |
 | [`buffer.set`](/reference/words/#buffer-set) | `nil` | Replace contents with an `Int`, `Text`, `Bytes`, or buffer |
 | [`buffer.append`](/reference/words/#buffer-append) | `nil` | Append an `Int`, `Text`, `Bytes`, or buffer |
@@ -127,7 +127,7 @@ pad.type:
 command is pad.pack:
 ```
 
-| Word | Result | What it does |
+| Function | Result | What it does |
 | --- | --- | --- |
 | [`pad.reset`](/reference/words/#pad-reset) | `nil` | Clear the PAD |
 | [`pad.emit-byte`](/reference/words/#pad-emit-byte) | `nil` | Append one byte (`0..255`) |

@@ -53,7 +53,7 @@ cell index 9 is past the end (length 2)
 
 A **notice** is different from an error: the form actually finished (it ends with `ok`), but the board has something to flag, such as `save` writing an open hardware handle as `nil` (`notice: saved; handle values stored as nil (100)`), or typing `led.on` without its colon (`notice: word not called (102)`). See [Error and Notice Codes](/errors/) for every status code (`0`–`27`) and notice (`100`+).
 
-Inside your own words, wrap risky calls in `attempt [ ... ] rescue [ ... ]` to catch runtime errors. Ctrl-C interrupts (`error: interrupted (10)`) always break through and can't be caught.
+Inside your own functions, wrap risky calls in `attempt [ ... ] rescue [ ... ]` to catch runtime errors. Ctrl-C interrupts (`error: interrupted (10)`) always break through and can't be caught.
 
 ## Inspecting a live board
 
@@ -61,7 +61,7 @@ Before changing or wiping anything, ask the board what it currently holds:
 
 ```frothy
 words     -- every visible name
-see boot  -- source of one word (or value of a variable)
+see boot  -- source of one function (or value of a variable)
 status    -- firmware release, compatibility hash, line size, integer bounds
 mem       -- usage across every fixed table
 events    -- active timers, GPIO edge watchers, and Wi-Fi handlers
@@ -74,7 +74,7 @@ When a board misbehaves, work down this list before reaching for a wipe:
 1. **Press Ctrl-C** (or click **Interrupt** in the browser editor) to break out of a runaway loop or a long `wait:`.
 2. **Inspect state** with `words`, `see`, `status`, `mem`, and `events`.
 3. **Drop unsaved edits** with `clear` (drops changes since the last `save`, closes handles, cancels events) or `restore` (reloads flash and re-arms saved events).
-4. **Use safe boot on ESP32** if a saved `boot` word locks out the prompt: reset the board and hit Ctrl-C or tap **BOOT** during the 600 ms startup window. Then run `restore`, inspect `see boot`, fix it, and `save`. (On RP2040, hit Ctrl-C while `boot` runs.)
+4. **Use safe boot on ESP32** if a saved `boot` function locks out the prompt: reset the board and hit Ctrl-C or tap **BOOT** during the 600 ms startup window. Then run `restore`, inspect `see boot`, fix it, and `save`. (On RP2040, hit Ctrl-C while `boot` runs.)
 5. **Wipe flash** with `dangerous.wipe` only when you actually want a blank slate.
 
 ## Tool sessions

@@ -16,7 +16,7 @@ The [browser editor](https://app.frothy.dev/editor) connects straight to a board
 
 - **Connect / Interrupt:** Opens the browser's serial picker and verifies the connected board. If a `forever` loop is hogging the prompt, **Interrupt and connect** sends Ctrl-C first. **Interrupt** breaks out of running code without dropping the serial connection.
 - **Run Line / Run File:** **Run Line** (`Cmd/Ctrl+Enter`) sends the selection or the complete form under the cursor. **Run File** resolves local `include` lines and sends the whole file. Running `main.fr` runs `clear` first so you start clean; running any other file loads into the live session as-is.
-- **Browse Words:** Queries the live chip for both user and base words and lets you read any definition via `see`. Live device words also feed autocomplete.
+- **Browse Words:** Queries the live chip for both user and base functions and lets you read any definition via `see`. Live device functions also feed autocomplete.
 - **Pin:** Pins one line or block as a one-click rerun button while you edit definitions elsewhere in the file.
 - **Plot:** Open **Plot** beside **Output** (or click **Plot** next to a `print.value:` line with `Ctrl/Cmd+Alt+P`) to chart incoming numeric lines (`123`, `light:123`, or `light:123 temp:24.5`). Tracks up to 4 signals (4,096 samples each) with live min, max, mean, sample count, **Hold** / **Resume**, and optional gain/offset scaling.
 - **Live Controls:** Click **Tune** on any top-level integer binding (`cutoff is 4500`) or open **Controls** next to **Plot** to attach a slider. Dragging it sends `set <name> to <int>` quietly in RAM without pausing timers. Click **Write to code** on a control card once you like a value to bake it back into your `.fr` source.

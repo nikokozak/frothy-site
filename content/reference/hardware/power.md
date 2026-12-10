@@ -7,7 +7,7 @@ icon: battery-charging
 tags: [power, watchdog, sleep]
 ---
 
-These words handle two separate jobs on ESP32 boards: resetting a board automatically if your loop hangs (`watchdog.*`), and shutting down almost everything to save battery between readings (`sleep.*`).
+These functions handle two separate jobs on ESP32 boards: resetting a board automatically if your loop hangs (`watchdog.*`), and shutting down almost everything to save battery between readings (`sleep.*`).
 
 (Neither module is available on RP2040 yet.)
 
@@ -23,7 +23,7 @@ forever [
 ]
 ```
 
-| Word | Result | What it does |
+| Function | Result | What it does |
 | --- | --- | --- |
 | [`watchdog.arm`](/reference/words/#watchdog-arm) | `nil` | Arm or re-arm the watchdog (`1000..60000` ms) |
 | [`watchdog.feed`](/reference/words/#watchdog-feed) | `nil` | Reset the watchdog countdown |

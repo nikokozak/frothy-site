@@ -1,9 +1,9 @@
 ---
-title: "Word Catalog"
+title: "Function Catalog"
 weight: 2
-description: "Complete lookup catalog for every Frothy language form, prompt command, constant, and hardware word."
+description: "Complete lookup catalog for every Frothy language form, prompt command, constant, and hardware function."
 icon: hash
-tags: [words, built-ins, catalog]
+tags: [functions, words, built-ins, catalog]
 wordCatalog: true
 referenceCatalog: true
 outputs: [HTML, JSON]
@@ -15,7 +15,7 @@ outputs: [HTML, JSON]
 **`is`** *(language)* `name is expr`
 
 At the top level, binds or rebinds a name to a literal, existing name,
-`fn`, `cells`, record value, or word-call result. Inside a block, declares a
+`fn`, `cells`, record value, or function-call result. Inside a block, declares a
 lexical local. Use `set` to update an existing variable after initialization.
 
 **Example**
@@ -31,7 +31,7 @@ demo is fn [ local-value is 42; local-value ]
 <a id="to"></a>
 **`to`** *(language)* `to name with params [ body ]`
 
-Shorthand for binding a top-level word to a `Code` value. Produces the exact
+Shorthand for binding a top-level function to a `Code` value. Produces the exact
 same definition as `name is fn ...`, and is the form `see` prints back.
 
 **Example**
@@ -47,8 +47,8 @@ double: 21
 **`fn`** *(language)* `fn with params [ body ]`
 
 Creates a non-capturing `Code` value for a top-level binding (`name is fn ...`
-is equivalent to `to name ...`). Calls resolve top-level word names; Frothy
-has no dynamic `call` word for a parameter or local holding `Code`.
+is equivalent to `to name ...`). Calls resolve top-level function names; Frothy
+has no dynamic `call` function for a parameter or local holding `Code`.
 
 **Example**
 
@@ -203,7 +203,7 @@ If the body succeeds, its value is the result and the rescue never runs. If
 it fails, the value stack is restored to the start of the attempt, the
 rescue block runs, and its value is the result. Inside the rescue,
 `error.name` and `error.code` describe the caught error. Errors raised by
-called words are catchable in the caller, whereas parse errors happen before
+called functions are catchable in the caller, whereas parse errors happen before
 execution and Ctrl-C interrupts are never catchable.
 
 **Example**
@@ -261,7 +261,7 @@ For GPIO the source is a pin and the edge is `rising`, `falling`, or
 from mechanical switches. The Wi-Fi sources are `wifi.disconnected` and
 `wifi.reconnected`, with no edge. The body runs cooperatively on the main loop
 after the edge, not inside an interrupt handler, so it may freely print, read
-sensors, or call other words.
+sensors, or call other functions.
 
 **Example**
 
@@ -289,8 +289,8 @@ Registers a repeating timer event from inside a definition.
 The body runs cooperatively between steps, so it interleaves with foreground
 work instead of preempting it and waits while a blocking call such as `wait`
 is in progress. Output from an event body arrives as asynchronous `! ` lines at
-the prompt. Each word definition can hold one event body: give each
-registration its own small word. Cancel with `cancel every <same millis>`.
+the prompt. Each function definition can hold one event body: give each
+registration its own small function. Cancel with `cancel every <same millis>`.
 
 **Example**
 
@@ -392,9 +392,9 @@ if false [ 1 ] else [ 2 ]
 <a id="boot"></a>
 **`boot`** *(image)* `boot -> Code|nil`
 
-Runs after restore or power-on when `boot` is defined as a word.
+Runs after restore or power-on when `boot` is defined as a function.
 
-`boot` is an ordinary top-level word with one special rule: after loading your
+`boot` is an ordinary top-level function with one special rule: after loading your
 saved program on power-on or `restore`, if `boot` holds `Code`, the board runs
 it before opening the prompt. Hardware handles don't survive a reset, so use
 `boot` to open peripherals, set pin modes, and register events. Prefer
@@ -440,7 +440,7 @@ one + 41
 
 Writes your definitions to flash storage.
 
-Writes your program (words, top-level variables, records, buffers, and event
+Writes your program (functions, top-level variables, records, buffers, and event
 registrations) atomically to flash so it survives power loss. Nothing persists
 until you run `save`.
 
@@ -451,7 +451,7 @@ hardware inside `boot`.
 
 A variable holding an open peripheral handle is written as `nil` in flash
 (with notice 100) while your live session keeps its handle open and running.
-Inside a word or larger form, `save:` refuses with `prompt only (26)` (see
+Inside a function or larger form, `save:` refuses with `prompt only (26)` (see
 [Image and Persistence](/reference/device/image-and-persistence/)).
 
 **Example**
@@ -480,7 +480,7 @@ restore
 <a id="dangerous-wipe"></a>
 **`dangerous.wipe`** *(persistence)* `dangerous.wipe -> nil`
 
-Erases both live and saved user definitions and returns to the built-in words.
+Erases both live and saved user definitions and returns to the built-in functions.
 
 **Example**
 
@@ -493,7 +493,7 @@ dangerous.wipe
 <a id="words"></a>
 **`words`** *(inspection)* `words`
 
-Lists visible names at the prompt.
+Lists visible names at the prompt. Frothy borrows the term "word" from Forth for named definitions on the chip.
 
 **Example**
 
@@ -506,7 +506,7 @@ words
 <a id="see"></a>
 **`see`** *(inspection)* `see name`
 
-Reconstructs the source of a word or describes a variable's value. After `save` and
+Reconstructs the source of a function or describes a variable's value. After `save` and
 a reboot or `restore`, `see` still recovers parameter names, but comments,
 formatting, and local names don't live in flash (locals show up as `local0`,
 `local1`, and `and`/`or` print as nested `if` forms), so keep your `.fr` files as
@@ -586,7 +586,7 @@ mem code
 **`clear`** *(inspection)* `clear`
 
 Drops every unsaved change since the last `save` without modifying flash:
-saved words and values come back (or just the base image if nothing is saved),
+saved functions and values come back (or just the base image if nothing is saved),
 open handles are closed, and all active events are cancelled.
 
 **Example**
@@ -616,7 +616,7 @@ apply 46524f...
 **`run`** *(wire command)* `run HEX`
 
 Decodes and executes one serialized instruction stream without installing it.
-This is a host-tool protocol command, not a dynamic Code-call word.
+This is a host-tool protocol command, not a dynamic Code-call function.
 
 **Example**
 
@@ -673,7 +673,7 @@ wipe-user
 
 Lists the command names you can type at the prompt, including itself.
 
-`words` lists the words in the image, while `commands` lists the built-in names
+`words` lists the definitions in the image, while `commands` lists the built-in names
 that the prompt handles before evaluating a line.
 
 **Example**
@@ -695,12 +695,12 @@ it opened stay open and keep their pins marked `busy`. `close-handles` releases
 all of them at once so you don't have to close each handle by name or wipe your
 definitions with `wipe-user`.
 
-Your words, top-level variables, and registered events stay intact. Any variable
+Your functions, top-level variables, and registered events stay intact. Any variable
 that held a closed handle still contains the stale handle value (using it raises
 `bad handle (14)`) until you reopen the peripheral.
 
 If the platform can't close a resource, Frothy prints [notice 101](/errors/#notice-101)
-naming the kinds still open. Calling `close-handles:` inside a word or larger
+naming the kinds still open. Calling `close-handles:` inside a function or larger
 form fails with `prompt only (26)`.
 
 **Example**
@@ -1073,7 +1073,7 @@ Sleeps for a nonnegative number of milliseconds while still polling interrupts.
 a long wait is always interruptible. Registered event bodies do not run
 while a `wait` is in progress; they queue up and run right after it returns.
 1 millisecond is the finest resolution `wait` supports; nanosecond-scale
-timing lives in the [signal words](/reference/modules/signals/), which capture
+timing lives in the [signal functions](/reference/modules/signals/), which capture
 and emit edges with dedicated hardware.
 
 **Example**
@@ -1127,8 +1127,8 @@ Deeper: [Timing module](/reference/modules/timing/).
 Reads microseconds since boot, wrapped to the 31-bit integer range.
 
 The wrap period is about 17.9 minutes on the 32-bit runtime, so `micros` is
-for short spans only, such as profiling a word or timing a sensor exchange. For
-sub-microsecond edge timing use the [signal words](/reference/modules/signals/),
+for short spans only, such as profiling a function or timing a sensor exchange. For
+sub-microsecond edge timing use the [signal functions](/reference/modules/signals/),
 which capture and emit with 100-nanosecond hardware quantization.
 
 **Example**
@@ -1595,7 +1595,7 @@ i2c.close: bus
 Reads one byte from a register at a 7-bit I2C address.
 
 Most I2C chips expose a numbered array of registers (the datasheet's
-register map), and this word runs the whole read protocol in one step:
+register map), and this function runs the whole read protocol in one step:
 write the register number, restart, and read the value back. It is usually
 all you need to talk to a sensor without a driver library. The example asks
 an MPU-6050 motion sensor (address `104`) for its `WHO_AM_I` register
@@ -1735,7 +1735,7 @@ pwm.close: led
 
 Returns the byte length of a text value.
 
-Frothy text is a sequence of bytes, and every text word measures and
+Frothy text is a sequence of bytes, and every text function measures and
 indexes in bytes rather than using a separate character type. Plain ASCII is
 one byte per character; multi-byte UTF-8 characters count as their byte
 length.
@@ -2092,7 +2092,7 @@ The call blocks until the response arrives or fails, and because network
 failures raise catchable errors, wrap unattended fetches in
 `attempt`/`rescue`. The response must fit within 4,096 bytes; an oversized
 response returns no partial result. The result is temporary `Bytes` (consume
-or convert it in the same word), and `wifi.connect` must succeed first.
+or convert it in the same function), and `wifi.connect` must succeed first.
 
 **Example**
 
@@ -2787,7 +2787,7 @@ console.info:
 Initializes the compiled BLE roles and waits for radio readiness.
 
 Everything Bluetooth starts here: the radio is off until `ble.on` powers
-it, and every other `ble.*` word fails before it. Which roles wake up is
+it, and every other `ble.*` function fails before it. Which roles wake up is
 decided at flash time because *central* (scan for and connect to other
 devices) and *peripheral* (advertise and accept connections) are firmware
 options rather than runtime choices. The radio costs real RAM while on, so
@@ -2845,7 +2845,7 @@ data (at some power cost), while `0` only listens. `repeats` of `0` reports
 each peer once, and `1` reports every sighting, which is useful when you
 care about RSSI over time. `minimum_rssi` (dBm, e.g. `-90`) discards weaker
 signals. Sightings queue as reports; drain the queue with `ble.scan.next?`
-and read each report with the other `ble.scan.*` words.
+and read each report with the other `ble.scan.*` functions.
 
 **Example**
 
@@ -2875,7 +2875,7 @@ ble.scan.stop:
 
 Selects the next queued report and returns whether one was available.
 
-Scan results follow a cursor model: this word advances to the next queued
+Scan results follow a cursor model: this function advances to the next queued
 report, and `ble.scan.rssi`, `ble.scan.peer`, `ble.scan.flags`, and
 `ble.scan.data` all read from the report currently selected. Loop until
 it returns false to drain the queue.

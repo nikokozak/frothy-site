@@ -29,7 +29,7 @@ A number, index, or left shift went past its allowed bounds. The error prints th
 <a id="code-2"></a>
 **`2 — wrong type`** *(runtime)*
 
-A value has the wrong type for this word or operator (for example, adding a `Text` to an `Int`, or trying to call a variable that doesn't hold `Code`). Pass the type named in the detail line.
+A value has the wrong type for this function or operator (for example, adding a `Text` to an `Int`, or trying to call a variable that doesn't hold `Code`). Pass the type named in the detail line.
 
 ---
 
@@ -64,7 +64,7 @@ An internal evaluation expected a value on the VM stack that wasn't there. Check
 <a id="code-7"></a>
 **`7 — not found`** *(runtime)*
 
-The requested word, variable, or record field doesn't exist. Check `words` for typos or define it first.
+The requested function, variable, or record field doesn't exist. Check `words` for typos or define it first.
 
 ---
 
@@ -112,7 +112,7 @@ At the prompt, a bare `save` stores open peripheral handle variables as `nil` an
 
 Running `set` to store a `Bytes` value into a local also raises code 13, because the next loop pass frees `Bytes` and would leave the local dangling. Bind it with `here` inside the loop body instead.
 
-Calling `save:` inside a word fails earlier with [code 26](#code-26).
+Calling `save:` inside a function fails earlier with [code 26](#code-26).
 
 ---
 
@@ -168,7 +168,7 @@ The remote server sent malformed or unexpected protocol bytes (such as a non-2xx
 <a id="code-21"></a>
 **`21 — ble not ready`** *(bluetooth)*
 
-The BLE stack or prerequisite state isn't up yet. Call `ble.on:` (or install the GATT table / start scanning first) before running this word.
+The BLE stack or prerequisite state isn't up yet. Call `ble.on:` (or install the GATT table / start scanning first) before running this function.
 
 ---
 
@@ -203,7 +203,7 @@ A valid exclusive pin, UART port, PWM channel, or TCP listener is already claime
 <a id="code-26"></a>
 **`26 — prompt only`** *(persistence)*
 
-`save`, `restore`, and `dangerous.wipe` replace the image that running code executes out of, so they refuse to run inside any word, event body, or `boot` routine. This error is catchable with `attempt`/`rescue`. Run the command by itself at the prompt instead.
+`save`, `restore`, and `dangerous.wipe` replace the image that running code executes out of, so they refuse to run inside any function, event body, or `boot` routine. This error is catchable with `attempt`/`rescue`. Run the command by itself at the prompt instead.
 
 ---
 
@@ -231,9 +231,9 @@ Notices flag something worth knowing about a form that still succeeded (the repl
 <a id="notice-102"></a>
 **`102 — word not called`** *(prompt)*
 
-You typed a bare word name (like `led.on`) without a trailing colon, so the prompt displayed the word value without running it. Add the colon to call it: `led.on:`.
+You typed a bare function name (like `led.on`) without a trailing colon, so the prompt displayed the function value without running it. Add the colon to call it: `led.on:`.
 
 <a id="notice-103"></a>
 **`103 — base word replaced`** *(prompt)*
 
-You rebound a name that belonged to a base-image or library word (like `wait is 5`). The new binding takes effect, so watch out if that wasn't intentional. In user mode, `clear` brings the original word back if you haven't saved yet; after `save`, run `wipe-user` and reboot (note that `wipe-user` also clears the rest of your saved program). In library mode (after `install-library`), definitions save immediately and survive `clear` and `wipe-user`, so you need to reinstall the library without the collision and reboot. Defining `boot` never triggers this notice.
+You rebound a name that belonged to a base-image or library function (like `wait is 5`). The new binding takes effect, so watch out if that wasn't intentional. In user mode, `clear` brings the original function back if you haven't saved yet; after `save`, run `wipe-user` and reboot (note that `wipe-user` also clears the rest of your saved program). In library mode (after `install-library`), definitions save immediately and survive `clear` and `wipe-user`, so you need to reinstall the library without the collision and reboot. Defining `boot` never triggers this notice.

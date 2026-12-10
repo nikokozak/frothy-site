@@ -13,7 +13,7 @@
 
   <h2 id="session">A short session</h2>
 
-  <p>With an analog sensor wired to <code>$a0</code>, start by sending a threshold, a word to read the pin, a sampler, and a 100 ms timer:</p>
+  <p>With an analog sensor wired to <code>$a0</code>, start by sending a threshold, a function to read the pin, a sampler, and a 100 ms timer:</p>
 
 <pre><code class="language-frothy">threshold is 50
 
@@ -48,7 +48,7 @@ sensor is fn [
   avg
 ]</code></pre>
 
-  <p>Notice that you did not re-send <code>sample</code> or restart <code>watch</code>. Because Frothy looks up word names dynamically when each call runs, the existing <code>every 100</code> timer keeps calling <code>sample</code>, which picks up the new smoothed <code>sensor</code> on its next 100 ms tick. Once the readings settle, bind <code>boot</code> and commit your definitions to flash at the same prompt:</p>
+  <p>Notice that you did not re-send <code>sample</code> or restart <code>watch</code>. Because Frothy looks up function names dynamically when each call runs, the existing <code>every 100</code> timer keeps calling <code>sample</code>, which picks up the new smoothed <code>sensor</code> on its next 100 ms tick. Once the readings settle, bind <code>boot</code> and commit your definitions to flash at the same prompt:</p>
 
 <pre><code class="language-repl">! sensor:50                   -- next tick uses the new sensor
 ! sensor:49
@@ -58,7 +58,7 @@ ok
 &gt; save                        -- write live definitions to flash
 ok</code></pre>
 
-  <p>Running <code>save</code> writes your definitions atomically so losing power partway through leaves the previous copy intact. When you connect to that board later from any serial terminal at 115200 baud, you can inspect what is currently loaded:</p>
+  <p>Running <code>save</code> writes your definitions atomically so losing power partway through leaves the previous copy intact. When you connect to that board later from any serial terminal at 115200 baud, you can inspect what is currently loaded (Frothy borrows the term "word" from Forth for named definitions on the chip, which is why the listing command is <code>words</code>; across this site, "function" and "word" mean the same thing):</p>
 
 <pre><code class="language-repl">&gt; words                       -- list built-in and saved names
 ... adc.percent threshold sensor sample watch avg boot
@@ -81,16 +81,16 @@ ok</code></pre>
   <p>Top-level integer variables stay live in RAM, and <code>print.value:</code> formats straight to serial without allocating memory, which lets the <a href="https://app.frothy.dev/editor">browser editor ↗</a> attach directly to running code. Clicking <strong>Plot</strong> on a <code>print.value:</code> line charts up to four traces, and clicking <strong>Tune</strong> on <code>threshold is 50</code> gives you a slider that updates the variable in place while timers keep running.</p>
 
   <h3>Pairing a local AI agent</h3>
-  <p>An AI model cannot observe physical hardware directly, so Frothy keeps code proposals separate from flash commits. When you pair a local CLI or MCP client through the browser editor with a project token, the agent can read live words and <strong>Plot</strong> samples, adjust integer controls in RAM, and stage proposed code as <strong>Candidate B</strong> with an inline diff. While your timers keep firing, you can switch between <strong>A</strong> and <strong>B</strong> in RAM to compare what the hardware actually does, then keep or discard the change. Flash commands (<code>save</code>, <code>restore</code>, <code>clear</code>, and wipes) are blocked on agent requests so only you write to flash. Setup details live in the <a href="{{ "agent-guide/" | relURL }}">Agent and MCP Guide</a>, and there is a full walkthrough in <a href="{{ "guide/06-handles-and-ai-audition/" | relURL }}">Handles and AI Audition</a>.</p>
+  <p>An AI model cannot observe physical hardware directly, so Frothy keeps code proposals separate from flash commits. When you pair a local CLI or MCP client through the browser editor with a project token, the agent can read live functions and <strong>Plot</strong> samples, adjust integer controls in RAM, and stage proposed code as <strong>Candidate B</strong> with an inline diff. While your timers keep firing, you can switch between <strong>A</strong> and <strong>B</strong> in RAM to compare what the hardware actually does, then keep or discard the change. Flash commands (<code>save</code>, <code>restore</code>, <code>clear</code>, and wipes) are blocked on agent requests so only you write to flash. Setup details live in the <a href="{{ "agent-guide/" | relURL }}">Agent and MCP Guide</a>, and there is a full walkthrough in <a href="{{ "guide/06-handles-and-ai-audition/" | relURL }}">Handles and AI Audition</a>.</p>
 
   <h3>Standard serial interface</h3>
-  <p>The board speaks plain 115200 8N1 serial, so the browser editor, the <code>frothy</code> CLI, VS Code, <code>screen</code>, <code>tio</code>, or an old RS-232 terminal all talk to the same prompt. Prebuilt firmware covers <a href="{{ "boards/" | relURL }}">seven ESP32 and RP2040 boards</a>, and you can extend the runtime with pure-Frothy libraries or compiled C words via <a href="{{ "reference/ffi/" | relURL }}"><code>lib.toml</code></a>.</p>
+  <p>The board speaks plain 115200 8N1 serial, so the browser editor, the <code>frothy</code> CLI, VS Code, <code>screen</code>, <code>tio</code>, or an old RS-232 terminal all talk to the same prompt. Prebuilt firmware covers <a href="{{ "boards/" | relURL }}">seven ESP32 and RP2040 boards</a>, and you can extend the runtime with pure-Frothy libraries or compiled C functions via <a href="{{ "reference/ffi/" | relURL }}"><code>lib.toml</code></a>.</p>
 
   <hr>
 
   <h2 id="start">Getting started</h2>
 
-  <p><strong>Browser:</strong> If you are on Chrome, Edge, or Opera and want to skip local installation, plug in a supported board with a USB data cable, use the <a href="https://app.frothy.dev/flash">browser flasher ↗</a> (RP2040 boards download a UF2 file), and then connect in the <a href="https://app.frothy.dev/editor">browser editor ↗</a>.</p>
+  <p><strong>Browser editor (recommended):</strong> If you are on Chrome, Edge, or Opera and want to skip local installation, plug in a supported board with a USB data cable, use the <a href="https://app.frothy.dev/flash">browser flasher ↗</a> (RP2040 boards download a UF2 file), and then connect in the <a href="https://app.frothy.dev/editor">browser editor ↗</a>.</p>
 
   <p><strong>Terminal (macOS / Linux):</strong></p>
 

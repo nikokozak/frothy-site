@@ -79,7 +79,7 @@ Open **Plot** in the [browser editor](https://app.frothy.dev/editor) to watch `l
 
 ## Pair a local AI agent and audition Candidate B
 
-An AI model can inspect your live words and **Plot** data, but it cannot look at the LED or judge how the hardware feels on the bench. Frothy keeps the agent working in RAM so you compare changes yourself before anything touches flash:
+An AI model can inspect your live functions and **Plot** data, but it cannot look at the LED or judge how the hardware feels on the bench. Frothy keeps the agent working in RAM so you compare changes yourself before anything touches flash:
 
 1. In the browser editor header, click **Agent**, generate a project-scoped pairing token, and enable **Observe** and **Controls and Candidate B**.
 2. Point a local CLI or MCP client at `tools/frothy-agent/frothy-agent.mjs` (from the `app` repository):
@@ -126,5 +126,5 @@ set led to nil
 You have now covered the full Frothy workflow: live redefinition, events, persistence and safe-boot recovery, **Plot** and **Controls**, `.fr` files, fixed data structures and buffers, hardware handles, and Candidate B audition.
 
 - Explore specific peripherals in [Hardware Modules](/reference/modules/) (I2C, UART, 100 ns digital signals, Wi-Fi/HTTP/TCP, BLE, and deep sleep).
-- Keep the [Word Catalog](/reference/words/) and [Error and Notice Codes](/errors/) handy as lookup references.
-- Practice pure-language patterns in [Exercises](/tutorials/), or add external C drivers with [Libraries and Native C Words](/reference/ffi/).
+- Keep the [Function Catalog](/reference/words/) and [Error and Notice Codes](/errors/) handy as lookup references.
+- Practice pure-language patterns in [Exercises](/tutorials/), or add external C drivers with [Libraries and Native C Functions](/reference/ffi/).

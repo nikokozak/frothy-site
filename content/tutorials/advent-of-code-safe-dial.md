@@ -93,4 +93,4 @@ see dial.hits
 see dial.turns
 ```
 
-Splitting the program into small words (`dial.wrap`, `dial.step`, `dial.solve`) also lets you fix one step at the prompt without rewriting the rest.
+Splitting the program into small functions (`dial.wrap`, `dial.step`, `dial.solve`) also lets you fix one step at the prompt without rewriting the rest.

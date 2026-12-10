@@ -152,7 +152,7 @@ set gatt_rows[0] to service
 set gatt_rows[1] to value
 ```
 
-Each characteristic row belongs to the service row above it, and its row index in `gatt_rows` becomes the attribute ID you pass to server words (`1` in this example).
+Each characteristic row belongs to the service row above it, and its row index in `gatt_rows` becomes the attribute ID you pass to server functions (`1` in this example).
 
 Install the table while the radio is off, seed its initial value, turn BLE on, and start advertising:
 
@@ -227,4 +227,4 @@ ble.gatt.info:
 ble.connection.info: link
 ```
 
-They show requested vs. actual intervals, queue drops, ATT error codes, stack status, and disconnect reasons. Every BLE word signature is listed in the [Word Catalog](/reference/words/#ble-on).
+They show requested vs. actual intervals, queue drops, ATT error codes, stack status, and disconnect reasons. Every BLE function signature is listed in the [Function Catalog](/reference/words/#ble-on).

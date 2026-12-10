@@ -87,6 +87,6 @@ arity = 1
 c_function = "fr_lib_neopixel_show"
 ```
 
-Because the microcontroller has no dynamic plugin loader, `frothy build` compiles those `.c` files directly into the firmware image and generates a native-word table so Frothy code can call them like any built-in word.
+Because the microcontroller has no dynamic plugin loader, `frothy build` compiles those `.c` files directly into the firmware image and generates a native-function table so Frothy code can call them like any built-in function.
 
 Everything generated during a build goes under `.frothy/build/...`. Don't edit files in there by hand, because they get regenerated on the next build.

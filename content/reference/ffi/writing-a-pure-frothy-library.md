@@ -1,7 +1,7 @@
 ---
 title: "Writing a Pure-Frothy Library"
 weight: 2
-description: "Package reusable Frothy words with lib.fr and an optional lib.toml manifest."
+description: "Package reusable Frothy functions with lib.fr and an optional lib.toml manifest."
 tags: [libraries]
 ---
 
@@ -18,7 +18,7 @@ boards  = ["host", "esp32_devkit_v1"]
 `lib.fr`:
 
 ```frothy
--- Attach a servo on a pin. Returns a PWM handle for the other words.
+-- Attach a servo on a pin. Returns a PWM handle for the other functions.
 to servo.attach with pin [ pwm.open: pin, 50 ]
 
 -- Move to an angle from 0 to 180 degrees.

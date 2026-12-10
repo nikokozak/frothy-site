@@ -24,9 +24,9 @@ set bus to nil
 
 Frothy accepts hex (`0x68`) and binary (`0b1101000`) literals directly, so you don't need to convert datasheet addresses into decimal (`104` / `117`).
 
-## Word list
+## Function list
 
-| Word | Result | What it does |
+| Function | Result | What it does |
 | --- | --- | --- |
 | [`i2c.open`](/reference/words/#i2c-open) | `Handle` | Open an I2C controller on `(port, sda, scl, freq_hz)` |
 | [`i2c.write`](/reference/words/#i2c-write) | `nil` | Send `Text`, `Bytes`, or a buffer to a 7-bit address |

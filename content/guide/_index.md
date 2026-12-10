@@ -13,7 +13,7 @@ This six-part walkthrough takes you from a freshly flashed board to using Frothy
 ## What you need
 
 - Any one of the seven [supported boards](/boards/) flashed with Frothy (see [Get Started](/start/) if you haven't flashed yours yet) and a USB data cable.
-- Either desktop Chrome, Edge, or Opera for the [browser editor](https://app.frothy.dev/editor), or the `frothy` CLI in a terminal. Chapters 4 and 6 highlight browser **Plot**, **Controls**, and **Agent** features alongside the equivalent terminal commands.
+- Desktop Chrome, Edge, or Opera for the [browser editor](https://app.frothy.dev/editor) (recommended), or the `frothy` CLI in a terminal. Chapters 4 and 6 highlight browser **Plot**, **Controls**, and **Agent** features alongside the equivalent terminal commands.
 
 You can work through all six chapters with just a bare board and USB cable. Where a step uses an onboard LED (`$led_builtin`), an onboard button (`$boot_button`), or an analog pin (`$a0`), each chapter shows the physical hardware version first and gives an equivalent path for boards that omit that part (`NodeMCU ESP-32S` and `XIAO ESP32C3` have no onboard LED, and RP2040 boards have no `$boot_button`).
 
@@ -26,4 +26,4 @@ You can work through all six chapters with just a bare board and USB cable. Wher
 5. [5. Data, Buffers, and Errors](/guide/05-data-buffers-and-errors/): build a rolling sample recorder with `cells`, `record`, a reusable `buffer:`, `console.read-line:`, and `attempt`/`rescue` while checking live table usage with `mem`.
 6. [6. Handles and AI Audition](/guide/06-handles-and-ai-audition/): drive PWM brightness, handle `notice 100` on `save` by reopening hardware in `boot`, and pair a local AI agent to audition **Candidate B** in RAM.
 
-If you already know the workflow and want a lookup reference instead, jump to the [Manual](/manual/) or the [Word Catalog](/reference/words/). For standalone language puzzles that run without hardware, see [Exercises](/tutorials/).
+If you already know the workflow and want a lookup reference instead, jump to the [Manual](/manual/) or the [Function Catalog](/reference/words/). For standalone language puzzles that run without hardware, see [Exercises](/tutorials/).

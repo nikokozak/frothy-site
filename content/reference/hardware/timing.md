@@ -9,7 +9,7 @@ icon: clock
 tags: [timing, millis, micros]
 ---
 
-The timing words do two jobs: pause a short sequence (`wait`), or read how long the board has been up (`millis`, `micros`). If you want something to run periodically while the prompt stays open, use [Events](/reference/modules/events/) instead.
+The timing functions do two jobs: pause a short sequence (`wait`), or read how long the board has been up (`millis`, `micros`). If you want something to run periodically while the prompt stays open, use [Events](/reference/modules/events/) instead.
 
 ## Pausing with `wait`
 
@@ -34,7 +34,7 @@ elapsed is 0
 set elapsed to finished - started
 ```
 
-| Word | Result | 32-bit wrap period |
+| Function | Result | 32-bit wrap period |
 | --- | --- | --- |
 | [`wait`](/reference/words/#wait) | `nil` | — |
 | [`millis`](/reference/words/#millis) | `Int` | ~12.4 days |
@@ -44,7 +44,7 @@ Because Frothy integers are 31-bit signed values, both clocks wrap when they hit
 
 ## Units and resolution
 
-Durations are plain integers rather than a separate type, and the word dictates the unit: `wait:`, `every`, `after`, and `debounce` all take milliseconds, while anything finer puts the unit right in its name (`pulse.duration-ns`, `trace.delta-ns`).
+Durations are plain integers rather than a separate type, and the function dictates the unit: `wait:`, `every`, `after`, and `debounce` all take milliseconds, while anything finer puts the unit right in its name (`pulse.duration-ns`, `trace.delta-ns`).
 
 1 millisecond is as fine as `wait:` goes. When you need sub-microsecond edge timing (for an ultrasonic pulse or an IR remote, for instance), use [Digital Signals](/reference/modules/signals/), which runs on dedicated peripheral hardware in 100-nanosecond steps.
 

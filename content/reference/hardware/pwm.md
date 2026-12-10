@@ -28,9 +28,9 @@ set channel to nil
 
 On boards whose built-in LED is wired active-low, higher duty numbers look dimmer rather than brighter.
 
-## Word list
+## Function list
 
-| Word | Result | What it does |
+| Function | Result | What it does |
 | --- | --- | --- |
 | [`pwm.open`](/reference/words/#pwm-open) | `Handle` | Open a PWM channel on `(pin, freq_hz)` |
 | [`pwm.write`](/reference/words/#pwm-write) | `nil` | Set duty cycle (`0` through `10000`) |

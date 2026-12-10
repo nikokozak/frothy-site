@@ -271,7 +271,7 @@
       var code = first.match(/`([^`]+)`/);
       if (!code) return;                                   // first cell must be a code-span word
       var name = code[1].trim();
-      if (/^(word|name)$/i.test(name)) return;             // header row
+      if (/^(word|function|name)$/i.test(name)) return;     // header row
       var linkMatch = first.match(/\]\(([^)]+)\)/);
       var permalink = linkMatch ? linkMatch[1] : (document.permalink + "#" + slugify(name));
       var use = cells.length > 1 ? stripMarkdown(cells[cells.length - 1]) : "";
@@ -279,10 +279,10 @@
       entries.push({
         title: name, section: location, location: location, parentTitle: document.title,
         permalink: permalink, summary: use, content: stripMarkdown(cells.join(" ")),
-        detail: "word", kind: "word",
+        detail: "function", kind: "word",
         titleNorm: normalize(name), sectionNorm: normalize(location),
         summaryNorm: normalize(use), contentNorm: normalize(cells.join(" ")),
-        parentTitleNorm: normalize(document.title), detailNorm: "word"
+        parentTitleNorm: normalize(document.title), detailNorm: "function"
       });
     });
 

@@ -1,10 +1,10 @@
 ---
 title: "Build a Calculator"
 weight: 6
-description: "Build a small interactive calculator with top-level state, small words, and swappable operations."
+description: "Build a small interactive calculator with top-level state, small functions, and swappable operations."
 ---
 
-This exercise runs on any connected board or on the local host build without external wiring, so you can focus on top-level variables, small words, and live redefinition.
+This exercise runs on any connected board or on the local host build without external wiring, so you can focus on top-level variables, small functions, and live redefinition.
 
 ## State
 
@@ -24,7 +24,7 @@ see calc.memory
 
 ## Basic operations
 
-Define small words that update `calc.current`:
+Define small functions that update `calc.current`:
 
 ```frothy
 to calc.enter with n [
@@ -110,7 +110,7 @@ calc.recall:
 
 ## Swapping an operation live
 
-Because words are values and calls look up top-level names dynamically, you can bind a name like `calc.op` to one word, call it from `calc.apply`, and rebind `calc.op` later without touching `calc.apply`:
+Because functions are values and calls look up top-level names dynamically, you can bind a name like `calc.op` to one function, call it from `calc.apply`, and rebind `calc.op` later without touching `calc.apply`:
 
 ```frothy
 calc.op is calc.add
@@ -126,14 +126,14 @@ calc.op is calc.mul
 calc.apply: 4
 ```
 
-When `calc.op` changes, `calc.apply` immediately calls the new operation on the next invocation. Calls always name a top-level word, because Frothy does not dynamically invoke a `Code` value stored in a parameter or local.
+When `calc.op` changes, `calc.apply` immediately calls the new operation on the next invocation. Calls always name a top-level function, because Frothy does not dynamically invoke a `Code` value stored in a parameter or local.
 
 ## Save a checkpoint
 
-Once the words behave the way you want, commit them with `save`:
+Once the functions behave the way you want, commit them with `save`:
 
 ```frothy
 save
 ```
 
-After saving, if you experiment with new words or break `calc.div`, running `restore` brings this saved version back.
+After saving, if you experiment with new functions or break `calc.div`, running `restore` brings this saved version back.

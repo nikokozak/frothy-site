@@ -9,7 +9,7 @@ icon: circuit-board
 tags: [board, pins, led]
 ---
 
-Every board boots with the core language, its target-native C words, a small set of named pin constants, and a handful of Frothy source helpers already installed in the base image.
+Every board boots with the core language, its target-native C functions, a small set of named pin constants, and a handful of Frothy source helpers already installed in the base image.
 
 ## Quick look
 
@@ -19,7 +19,7 @@ led.blink: 3, 75
 adc.percent: $a0
 ```
 
-Using the `$` constants instead of raw GPIO numbers lets the same sketch move across boards without rewriting pin numbers every time. The helper words are ordinary Frothy code sitting on top of the native primitives.
+Using the `$` constants instead of raw GPIO numbers lets the same sketch move across boards without rewriting pin numbers every time. The helper functions are ordinary Frothy code sitting on top of the native primitives.
 
 ## Board constants
 
@@ -48,7 +48,7 @@ gpio.input: 4
 
 ## Built-in LED helpers
 
-The `led.*` words automatically respect `$led_active_level`, so `led.on:` actually turns the LED on whether the board wires it active-high or active-low:
+The `led.*` functions automatically respect `$led_active_level`, so `led.on:` actually turns the LED on whether the board wires it active-high or active-low:
 
 ```frothy
 led.on:
@@ -68,11 +68,11 @@ The base source library also defines:
 - [`sign`](/reference/words/#sign): returns `-1`, `0`, or `1`
 - [`random.chance?`](/reference/words/#random-chance) and [`random.percent?`](/reference/words/#random-percent): boolean probability helpers
 
-Because these are regular Frothy words in the base image, you can read their exact source straight off the chip:
+Because these are regular Frothy functions in the base image, you can read their exact source straight off the chip:
 
 ```frothy
 see led.blink
 see adc.percent
 ```
 
-Next up: [GPIO & ADC](/reference/modules/gpio/) for pin modes and analog caveats, or the [Word Catalog](/reference/words/) for every signature.
+Next up: [GPIO & ADC](/reference/modules/gpio/) for pin modes and analog caveats, or the [Function Catalog](/reference/words/) for every signature.

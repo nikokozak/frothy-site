@@ -1,7 +1,7 @@
 ---
 title: "Image and Persistence"
 weight: 2
-description: "Built-in words vs. your saved program, live redefinition, atomic save, restore, dangerous.wipe, boot, and why live handles don't persist."
+description: "Built-in functions vs. your saved program, live redefinition, atomic save, restore, dangerous.wipe, boot, and why live handles don't persist."
 aliases:
   - /reference/image-and-persistence/
   - /reference/snapshot-format/
@@ -10,11 +10,11 @@ aliases:
 tags: [save, restore, boot]
 ---
 
-Frothy splits everything on the board into two halves: the built-in words baked into firmware (the **base image**, rebuilt fresh on every boot) and the definitions you add on top (which `see` labels as your **overlay**). Only your definitions get written to flash.
+Frothy splits everything on the board into two halves: the built-in functions baked into firmware (the **base image**, rebuilt fresh on every boot) and the definitions you add on top (which `see` labels as your **overlay**). Only your definitions get written to flash.
 
-## Built-in words and your definitions
+## Built-in functions and your definitions
 
-The base image holds all built-ins, native C words, board constants (`$led_builtin`, `$a0`, and so on), and the small standard source library (`led.on`, `adc.percent`, etc.). Everything you define after boot lives on top of it:
+The base image holds all built-ins, native C functions, board constants (`$led_builtin`, `$a0`, and so on), and the small standard source library (`led.on`, `adc.percent`, etc.). Everything you define after boot lives on top of it:
 
 ```frothy
 pulse is fn [ led.on: ]
@@ -23,7 +23,7 @@ message is "draft"
 
 Here `pulse` and `message` are your definitions, while `led.on` stays built-in even though your code calls it.
 
-Because calls look up names dynamically, redefining a name updates its value in place. You can even shadow a built-in word if you want to (Frothy warns you with `notice: base word replaced (103)` so you don't do it by accident), and `clear` or `dangerous.wipe` brings the original built-in word right back:
+Because calls look up names dynamically, redefining a name updates its value in place. You can even shadow a built-in function if you want to (Frothy warns you with `notice: base word replaced (103)` so you don't do it by accident), and `clear` or `dangerous.wipe` brings the original built-in function right back:
 
 ```frothy
 see blink
@@ -37,7 +37,7 @@ The first and third `see blink` show the built-in definition; the middle one sho
 
 ## Saving to flash (`save`)
 
-`save` snapshots only your definitions (top-level words, variables, `Text`, `Cells`, records, buffers, and active event registrations) and writes atomically to A/B flash storage, so if power drops halfway through, the previous saved copy stays intact.
+`save` snapshots only your definitions (top-level functions, variables, `Text`, `Cells`, records, buffers, and active event registrations) and writes atomically to A/B flash storage, so if power drops halfway through, the previous saved copy stays intact.
 
 ```frothy
 record Cursor [ x, y ]
@@ -89,7 +89,7 @@ ok
 
 Your live session and your previous saved program both stay intact. Close the resource, set the variable to `nil` (or another durable value), and run `save` again.
 
-All of this only applies to a bare `save` (or `save:`) typed at the prompt. Calling `save:` inside another word, event body, or expression refuses immediately with `error: prompt only (26)`. Because saving replaces the image that running code executes out of, it isn't allowed mid-execution, and the same applies to `restore` and `dangerous.wipe` (the error is catchable with `attempt`/`rescue`; see [code 26](/errors/#code-26)).
+All of this only applies to a bare `save` (or `save:`) typed at the prompt. Calling `save:` inside another function, event body, or expression refuses immediately with `error: prompt only (26)`. Because saving replaces the image that running code executes out of, it isn't allowed mid-execution, and the same applies to `restore` and `dangerous.wipe` (the error is catchable with `attempt`/`rescue`; see [code 26](/errors/#code-26)).
 
 ### Buffers and `save` {#buffers-and-save}
 
@@ -102,7 +102,7 @@ Because flash alternates between A and B banks, an older saved copy stays in the
 ## `restore`, `clear`, and `dangerous.wipe`
 
 - **`restore`** discards unsaved RAM changes and reloads your last saved program from flash (re-arming saved events and running `boot` if defined). If loading fails, the runtime stays in a clean built-in state so you always keep a working prompt.
-- **`clear`** drops every unsaved change since the last `save` (returning to the saved definitions, or the built-in words if nothing is saved), closes open handles, and cancels active events without modifying flash.
+- **`clear`** drops every unsaved change since the last `save` (returning to the saved definitions, or the built-in functions if nothing is saved), closes open handles, and cancels active events without modifying flash.
 - **`dangerous.wipe`** erases both RAM and flash, putting the board back to a factory built-in state.
 
 ```frothy
@@ -124,7 +124,7 @@ session         -- error: not found (7)
 
 ## `boot` and safe-boot recovery
 
-If a top-level word named `boot` is defined after a power-on or `restore`, Frothy runs it automatically before printing the prompt:
+If a top-level function named `boot` is defined after a power-on or `restore`, Frothy runs it automatically before printing the prompt:
 
 ```frothy
 record State [ ready ]
@@ -138,7 +138,7 @@ boot is fn [
 save
 ```
 
-Sooner or later you will save a `boot` word that enters an infinite loop or locks up the board before the prompt ever prints. Recovery depends on the chip:
+Sooner or later you will save a `boot` function that enters an infinite loop or locks up the board before the prompt ever prints. Recovery depends on the chip:
 
 - **ESP32 boards:** Right after reset, the board prints `boot: Ctrl-C or BOOT skips saved code` and waits 600 ms. Tap the **BOOT** button or press Ctrl-C during that window to skip `restore` and `boot` completely and land at a clean base prompt.
 - **RP2040 boards:** There is no 600 ms safe-boot window. Press Ctrl-C while `boot` is running to interrupt it back to the prompt.
@@ -152,13 +152,13 @@ The normal recovery sequence once you break in:
 4. Redefine boot and run save, or run dangerous.wipe to start fresh.
 ```
 
-Watch out for one trap in safe boot: because the board skipped loading your saved program, your live definitions are empty, so if you run `save` right away you will overwrite flash with an empty program. Run `restore` first if you want to keep the rest of your saved words.
+Watch out for one trap in safe boot: because the board skipped loading your saved program, your live definitions are empty, so if you run `save` right away you will overwrite flash with an empty program. Run `restore` first if you want to keep the rest of your saved functions.
 
 ## An image from another release {#an-image-from-another-release}
 
 Every saved image stamps its binary format version and the firmware's `profile_hash` (visible in `status`). A board only loads a saved image when both match exactly. If either changed across a firmware update, the board refuses the old image and reports `other release (27)` at boot and on `restore`.
 
-The `profile_hash` covers the profile's table sizes and features, the slot, type, value, arity, and signature of every base word, the base Frothy library source, and the names and arities of built-in library natives. It doesn't hash the C implementation inside a native or base-word renames. If a firmware update keeps both the format and hash unchanged, your old saves keep working; when either changes, the changelog calls it out.
+The `profile_hash` covers the profile's table sizes and features, the slot, type, value, arity, and signature of every base function, the base Frothy library source, and the names and arities of built-in library natives. It doesn't hash the C implementation inside a native or base-function renames. If a firmware update keeps both the format and hash unchanged, your old saves keep working; when either changes, the changelog calls it out.
 
 When a board rejects an image with `other release (27)`, it leaves the old bytes untouched in flash until you explicitly run `save` or wipe. Re-send your source files first, then run `save`. Running `save` *before* re-sending your source writes an empty overlay over the old one.
 
@@ -168,7 +168,7 @@ Note that the browser flasher performs a full chip erase on ESP32 boards (starti
 
 Frothy v0.1.24 updates the bytecode format to version 3 (for checked bitwise operators) and changes every board's `profile_hash`. There is no automatic migration, so upgrade in this order:
 
-1. Back up your editor project or local `.fr` files first (`see` reconstructs individual words, not full state or project files).
+1. Back up your editor project or local `.fr` files first (`see` reconstructs individual functions, not full state or project files).
 2. Flash v0.1.24.
 3. Reinstall any libraries (`frothy install`).
 4. Send your `.fr` source again.
@@ -191,7 +191,7 @@ That is why saved code can call `gpio.write` after a reboot without storing a C 
 
 ## Persist the recipe, not the handle {#persist-the-recipe-not-the-handle}
 
-Open peripheral handles (PWM, UART, I2C, TCP, trace, pulse) don't survive power loss. Keep the variable initialized to `nil` (or `false`) and put the code that opens the peripheral in a setup word called by `boot`:
+Open peripheral handles (PWM, UART, I2C, TCP, trace, pulse) don't survive power loss. Keep the variable initialized to `nil` (or `false`) and put the code that opens the peripheral in a setup function called by `boot`:
 
 ```frothy
 bus is nil
@@ -205,4 +205,4 @@ boot is fn [
 ]
 ```
 
-You can run `init-hw:` interactively to test your wiring and then run `save` at the prompt. Don't put `save`, `restore`, or `dangerous.wipe` inside a word, because they fail with `error: prompt only (26)`.
+You can run `init-hw:` interactively to test your wiring and then run `save` at the prompt. Don't put `save`, `restore`, or `dangerous.wipe` inside a function, because they fail with `error: prompt only (26)`.

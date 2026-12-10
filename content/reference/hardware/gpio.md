@@ -43,9 +43,9 @@ to button.pressed? with pin [
 
 Modes `0` (input), `1` (output), and `2` (input with pull-up) work on both ESP32 and RP2040. Any other mode number fails with `bad value (3)`.
 
-## Digital words
+## Digital functions
 
-| Word | Result | What it does |
+| Function | Result | What it does |
 | --- | --- | --- |
 | [`gpio.mode`](/reference/words/#gpio-mode) | `nil` | Set mode `0` (input), `1` (output), or `2` (input with pull-up) |
 | [`gpio.write`](/reference/words/#gpio-write) | `nil` | Drive level `0` or `1` |
@@ -56,11 +56,11 @@ Modes `0` (input), `1` (output), and `2` (input with pull-up) work on both ESP32
 | [`gpio.low`](/reference/words/#gpio-low) | `nil` | Write `0` |
 | [`gpio.toggle`](/reference/words/#gpio-toggle) | `nil` | Read the pin and write the opposite level |
 
-The `gpio.*` words always speak raw `0`/`1` electrical levels. The `led.*` helpers flip polarity automatically using `$led_active_level`, so `led.on:` works the same on active-high and active-low LEDs.
+The `gpio.*` functions always speak raw `0`/`1` electrical levels. The `led.*` helpers flip polarity automatically using `$led_active_level`, so `led.on:` works the same on active-high and active-low LEDs.
 
 ## Watching edges
 
-Instead of polling a pin in a loop, register an edge watcher inside a word and call that word once:
+Instead of polling a pin in a loop, register an edge watcher inside a function and call that function once:
 
 ```frothy
 arm-button is fn [
@@ -82,7 +82,7 @@ percent is adc.percent: $a0
 above-half? is adc.above?: $a0, 2047
 ```
 
-| Word | Result | What it does |
+| Function | Result | What it does |
 | --- | --- | --- |
 | [`adc.read`](/reference/words/#adc-read) | `Int` | Raw 12-bit converter count (`0..4095`) |
 | [`adc.above?`](/reference/words/#adc-above) | `Bool` | True when one sample is strictly above the threshold |

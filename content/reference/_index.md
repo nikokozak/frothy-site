@@ -1,14 +1,14 @@
 ---
 title: "Reference"
 weight: 2
-description: "Word catalog, error codes, hardware module references, supported boards, table limits, and CLI/editor references."
+description: "Function catalog, error codes, hardware module references, supported boards, table limits, and CLI/editor references."
 ---
 
 Jump straight here when you already know what you're doing and just need an exact signature, error number, pin constant, or table limit.
 
 ## Catalogs
 
-- [Word Catalog](/reference/words/): searchable list of all 200+ language forms, commands, constants, and module words (also available as JSON at [/reference/words/index.json](/reference/words/index.json)).
+- [Function Catalog](/reference/words/): searchable list of all 200+ language forms, commands, constants, and module functions (also available as JSON at [/reference/words/index.json](/reference/words/index.json)).
 - [Error and Notice Codes](/errors/): every status code (`0`–`27`) and notice code (`100`+), with stable anchors and what to do when you hit one.
 
 ## Hardware and limits

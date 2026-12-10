@@ -28,7 +28,7 @@ Every pin on these boards runs at 3.3 V. Don't feed a 5 V signal into any GPIO o
 
 The browser flasher writes ESP32 boards directly over Web Serial. If the flasher can't talk to the bootloader, put the board into download mode manually (see [If no serial port appears](/start/#if-no-port-appears)).
 
-Right after reset, every ESP32 board prints `boot: Ctrl-C or BOOT skips saved code` and gives you a 600 ms safe-boot window. Press Ctrl-C or tap **BOOT** during that window to bypass your saved program whenever a bad `boot` word locks out the prompt.
+Right after reset, every ESP32 board prints `boot: Ctrl-C or BOOT skips saved code` and gives you a 600 ms safe-boot window. Press Ctrl-C or tap **BOOT** during that window to bypass your saved program whenever a bad `boot` function locks out the prompt.
 
 A few board-specific quirks to know up front:
 
@@ -45,7 +45,7 @@ For RP2040 boards, the flasher downloads a `.uf2` file. Reboot the board into BO
 
 RP2040 boards don't have a 600 ms safe-boot window; press Ctrl-C to break out of a `boot` routine that won't return.
 
-A few modules aren't available on RP2040 yet: `uart.*`, `trace.*`, `pulse.*`, `sleep.*`, `watchdog.*`, and the console-routing words (`console.uart`, `console.default`, `console.info`). The Nano RP2040 Connect has Wi-Fi, HTTP, and TCP, plus BLE scanning and advertising (no BLE connections yet). The XIAO RP2040 has no radio at all. Both RP2040 boards also ship with slightly smaller fixed tables (see [Limits](/limits/)).
+A few modules aren't available on RP2040 yet: `uart.*`, `trace.*`, `pulse.*`, `sleep.*`, `watchdog.*`, and the console-routing functions (`console.uart`, `console.default`, `console.info`). The Nano RP2040 Connect has Wi-Fi, HTTP, and TCP, plus BLE scanning and advertising (no BLE connections yet). The XIAO RP2040 has no radio at all. Both RP2040 boards also ship with slightly smaller fixed tables (see [Limits](/limits/)).
 
 ## Boards that aren't supported
 
