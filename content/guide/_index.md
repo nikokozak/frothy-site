@@ -13,9 +13,11 @@ This six-part walkthrough takes you from a freshly flashed board to using Frothy
 ## What you need
 
 - Any one of the seven [supported boards](/boards/) flashed with Frothy (see [Get Started](/start/) if you haven't flashed yours yet) and a USB data cable.
-- Desktop Chrome, Edge, or Opera for the [browser editor](https://app.frothy.dev/editor) (recommended), or the `frothy` CLI in a terminal. Chapters 4 and 6 highlight browser **Plot**, **Controls**, and **Agent** features alongside the equivalent terminal commands.
+- Either interface below to talk to your board (skim its short tour before Chapter 1 if you are new to it):
+  - **Browser editor (recommended):** open [app.frothy.dev/editor](https://app.frothy.dev/editor) in desktop Chrome, Edge, or Opera. [Using the Browser Editor](/guide/editor/) covers connecting, running a single line vs. a whole block, **Plot**, and **Controls**.
+  - **Terminal & CLI:** run `frothy connect` and `frothy send` (or use any `115200 8N1` serial monitor). [Using the Terminal & CLI](/guide/terminal/) covers inline semicolon blocks, `.fr` files, and Ctrl-C recovery.
 
-You can work through all six chapters with just a bare board and USB cable. Where a step uses an onboard LED (`$led_builtin`), an onboard button (`$boot_button`), or an analog pin (`$a0`), each chapter shows the physical hardware version first and gives an equivalent path for boards that omit that part (`NodeMCU ESP-32S` and `XIAO ESP32C3` have no onboard LED, and RP2040 boards have no `$boot_button`).
+Chapters 4 and 6 highlight browser **Plot**, **Controls**, and **Agent** features alongside the equivalent terminal commands. You can work through all six chapters with just a bare board and USB cable. Where a step uses an onboard LED (`$led_builtin`), an onboard button (`$boot_button`), or an analog pin (`$a0`), each chapter shows the physical hardware version first and gives an equivalent path for boards that omit that part (`NodeMCU ESP-32S` and `XIAO ESP32C3` have no onboard LED, and RP2040 boards have no `$boot_button`).
 
 ## Chapters
 

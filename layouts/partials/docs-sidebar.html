@@ -23,7 +23,11 @@
         <a{{ if eq $cur "/guide/" }} class="cur"{{ end }} href="{{ "guide/" | relURL }}">Guide</a>
         {{- if hasPrefix $cur "/guide/" }}
         <div class="rail-sub">
-          {{- range where $guide.RegularPages.ByWeight "Params.hidden" "!=" true }}
+          {{- $guidePages := where $guide.RegularPages.ByWeight "Params.hidden" "!=" true }}
+          {{- range where $guidePages "Params.companion" true }}
+          <a{{ if eq .RelPermalink $cur }} class="cur"{{ end }} href="{{ .RelPermalink }}">{{ .Title }}</a>
+          {{- end }}
+          {{- range where $guidePages "Params.companion" "!=" true }}
           <a{{ if eq .RelPermalink $cur }} class="cur"{{ end }} href="{{ .RelPermalink }}">{{ .Title }}</a>
           {{- end }}
         </div>

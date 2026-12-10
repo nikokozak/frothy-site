@@ -130,7 +130,7 @@ ask-cmd is fn [
 ]
 ```
 
-Run `ask-cmd:` and type `reset` (in the browser editor, type into the **Input for console.read-line** field underneath **Output** while the board is waiting; in a terminal, type at the prompt and press Enter):
+Run `ask-cmd:` and type `reset` (in the browser editor, expand **Console input** underneath **Output**, type into the `console.read-line input` field, and click **Send input** while the board is waiting; in a terminal, type at the prompt and press Enter):
 
 ```repl
 > ask-cmd:

@@ -12,10 +12,10 @@ Any text editor paired with `frothy send`, or any serial terminal at `115200 8N1
 
 ## Browser editor
 
-The [browser editor](https://app.frothy.dev/editor) connects straight to a board over Web Serial in desktop Chrome, Edge, or Opera (Safari and Firefox don't expose Web Serial).
+The [browser editor](https://app.frothy.dev/editor) connects straight to a board over Web Serial in desktop Chrome, Edge, or Opera (Safari and Firefox don't expose Web Serial). For a visual walkthrough with screenshots, see [Using the Browser Editor](/guide/editor/).
 
 - **Connect / Interrupt:** Opens the browser's serial picker and verifies the connected board. If a `forever` loop is hogging the prompt, **Interrupt and connect** sends Ctrl-C first. **Interrupt** breaks out of running code without dropping the serial connection.
-- **Run Line / Run File:** **Run Line** (`Cmd/Ctrl+Enter`) sends the selection or the complete form under the cursor. **Run File** resolves local `include` lines and sends the whole file. Running `main.fr` runs `clear` first so you start clean; running any other file loads into the live session as-is.
+- **Run Line / Run File:** **Run Line** (`Cmd/Ctrl+Enter`) sends your active text selection if you have one, the whole `[ ... ]` block when your cursor is on its opening or closing line, or just that single line when your cursor is inside a block. Hovering the line-number gutter highlights the exact lines that will run, and clicking `▶` runs them. **Run File** resolves local `include` lines and sends the whole file. Running `main.fr` runs `clear` first so you start clean; running any other file loads into the live session as-is.
 - **Browse Words:** Queries the live chip for both user and base functions and lets you read any definition via `see`. Live device functions also feed autocomplete.
 - **Pin:** Pins one line or block as a one-click rerun button while you edit definitions elsewhere in the file.
 - **Plot:** Open **Plot** beside **Output** (or click **Plot** next to a `print.value:` line with `Ctrl/Cmd+Alt+P`) to chart incoming numeric lines (`123`, `light:123`, or `light:123 temp:24.5`). Tracks up to 4 signals (4,096 samples each) with live min, max, mean, sample count, **Hold** / **Resume**, and optional gain/offset scaling.

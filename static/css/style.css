@@ -178,8 +178,12 @@ hr { border: 0; border-top: 1px solid var(--rule-strong); margin: 20px 0; }
 
 /* Diagrams — monochrome CS-paper line drawings */
 .tech-fig { margin: 16px 0 20px; padding: 12px 14px; border: 1px solid var(--rule-strong); background: var(--bg); }
-.tech-fig svg { display: block; width: 100%; height: auto; }
+.tech-fig svg, .tech-fig img { display: block; width: 100%; height: auto; }
+.tech-fig img { border: 1px solid var(--rule); }
 .tech-fig figcaption { margin-top: 10px; font-size: 13.5px; line-height: 1.45; color: var(--ink-2); }
+.shot-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.shot-pair-item img { display: block; width: 100%; height: auto; border: 1px solid var(--rule); }
+.shot-pair-label { margin: 6px 0 0; font-family: var(--font-mono); font-size: 11.5px; color: var(--ink-2); }
 .svg-lane { font-family: var(--font-serif); font-size: 12.5px; font-style: italic; fill: var(--ink-3); }
 .svg-box-t { font-family: var(--font-mono); font-size: 11.5px; font-weight: 700; fill: var(--ink); }
 .svg-box-s { font-family: var(--font-serif); font-size: 12px; fill: var(--ink-2); }
@@ -275,6 +279,7 @@ mark { background: #ffff99; color: #000000; }
   .rail-toggle { display: inline-block; }
   .raw-column { padding: 16px; }
   .docs-catalog { grid-template-columns: 1fr; }
+  .shot-pair { grid-template-columns: 1fr; }
   .catalog-side { position: static; max-height: none; border-right: 0; padding-right: 0; }
   .catalog-ready:not(.catalog-detail-open) .catalog-main { display: none; }
   .catalog-detail-open .catalog-side { display: none; }

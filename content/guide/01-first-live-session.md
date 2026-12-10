@@ -12,10 +12,10 @@ If your board doesn't have Frothy flashed yet, follow step 1 of [Get Started](/s
 
 ## Connect to the prompt
 
-Pick whichever interface you prefer for this walkthrough:
+Pick whichever interface you prefer for this walkthrough. If you have not used it yet, skim its quick tour first:
 
-- **Browser editor (recommended):** Open [app.frothy.dev/editor](https://app.frothy.dev/editor) in Chrome, Edge, or Opera and click **Connect**. You can run the line or block under your cursor with **Run Line** (`Cmd/Ctrl+Enter`), and break out of running code with **Interrupt**.
-- **Terminal:** Run `frothy connect` (or open any serial terminal at 115200 8N1). Press Enter after each line, and press Ctrl-C to interrupt running code without closing the port.
+- **Browser editor (recommended):** Open [app.frothy.dev/editor](https://app.frothy.dev/editor) in Chrome, Edge, or Opera and click **Connect** ([Using the Browser Editor](/guide/editor/)). Press **Run Line** (`Cmd/Ctrl+Enter`) to send a single line or a whole `[ ... ]` block, and click **Interrupt** to stop running code.
+- **Terminal:** Run `frothy connect` or open any serial terminal at `115200 8N1` ([Using the Terminal & CLI](/guide/terminal/)). Press Enter after each line, and press Ctrl-C on an empty line to stop running code without closing the port.
 
 Start with a quick calculation and two intentional mistakes so you see how the board answers back:
 
@@ -63,7 +63,10 @@ repeat 3 [
 ]
 ```
 
-In the browser editor, place your cursor anywhere on that block and press **Run Line** (`Cmd/Ctrl+Enter`). If you are typing straight into a serial terminal, separate statements on one line with semicolons instead:
+Send the whole `repeat 3` block at once, not one line inside it:
+
+- **In the browser editor:** Put your cursor on the opening line (`repeat 3 [`) or the closing line (`]`), or select all six lines, then press **Run Line** (`Cmd/Ctrl+Enter`) or click the gutter `▶` on that line. Putting your cursor on an inner line like `led.on:` runs only that single line (hover over the line-number gutter to see the green highlight preview before you click, as shown in [Using the Browser Editor](/guide/editor/#running-a-single-line-vs-running-a-whole-block)).
+- **In a terminal:** Send the whole block on one line with semicolons instead (or save it in a `.fr` file and run `frothy send`):
 
 ```frothy
 repeat 3 [ led.on: ; wait: 150 ; led.off: ; wait: 150 ]
@@ -100,6 +103,8 @@ start is fn [
 start:
 ```
 
+In the browser editor, click **Run File** (`Cmd/Ctrl+Shift+Enter`) to send all four forms in order, or run each multi-line block with **Run Line** from its opening line (`beat is fn [` and `start is fn [`). In a terminal, send each block on one line with `;` or put them in a `.fr` file and run `frothy send`.
+
 Look closely at `beat is fn [ ... ]` and `start is fn [ ... ]`. Because functions are values stored under top-level names just like `rate is 500`, zero-parameter definitions use `name is fn [ ... ]`. Always put `every` inside a setup function like `start` rather than running it bare at the prompt.
 
 As soon as `start:` runs, the prompt returns `ok` immediately while the onboard LED begins toggling twice a second and asynchronous `! ` lines appear on the serial line every 500 ms:
@@ -131,7 +136,7 @@ beat is fn [
 ]
 ```
 
-Because `pulse` logs uptime on every call, boards without an onboard LED see the same double-pulse rhythm directly on serial (two `! ms:` lines 100 ms apart, then a pause) even with the `led.*` lines removed.
+Run each of those two blocks as a whole (from its opening line with **Run Line** in the browser editor, not **Run File** on `main.fr`, which runs `clear` first; or on one line with `;` in a terminal). Because `pulse` logs uptime on every call, boards without an onboard LED see the same double-pulse rhythm directly on serial (two `! ms:` lines 100 ms apart, then a pause) even with the `led.*` lines removed.
 
 Frothy resolves top-level function names dynamically on every call, so `every 500` keeps calling `beat` and the heartbeat switches to a double pulse on the next 500 ms tick with no reset and no re-registration.
 

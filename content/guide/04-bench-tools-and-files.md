@@ -32,7 +32,7 @@ watch is fn [ every 100 [ sample: ] ]
 watch:
 ```
 
-If your board has no onboard LED (`NodeMCU ESP-32S` or `XIAO ESP32C3`), omit the `if v > threshold ...` line or print a second trace (`print.value: "high", if v > threshold [ 100 ] else [ 0 ]`) so **Plot** draws both the signal and the threshold state together.
+Send the full snippet with **Run File** (`Cmd/Ctrl+Shift+Enter`) or `frothy send` (or run each definition block from its opening line with **Run Line**). If your board has no onboard LED (`NodeMCU ESP-32S` or `XIAO ESP32C3`), omit the `if v > threshold ...` line or print a second trace (`print.value: "high", if v > threshold [ 100 ] else [ 0 ]`) so **Plot** draws both the signal and the threshold state together.
 
 Because `print.value:` writes `signal:<int>\n` directly to serial without creating `Text` or `Bytes` objects, the timer can run indefinitely without filling memory.
 

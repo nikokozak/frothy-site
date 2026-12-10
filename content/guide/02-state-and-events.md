@@ -100,7 +100,7 @@ ok
 
 Because event bodies cannot capture locals from the function that registered them, routing both events through separate top-level functions (`step:` and `next-mode:`) gives you a useful property: you can redefine `step` while the controller is running without losing `presses` or re-registering either event.
 
-Try adding a fourth "double-tap" mode by updating `next-mode` and `step` live while `every 120` keeps firing:
+Try adding a fourth "double-tap" mode by sending these two updated blocks live while `every 120` keeps firing (in the browser editor, run each whole block from its opening line with **Run Line** rather than **Run File** on `main.fr`, because running `main.fr` sends `clear` first and resets your counters):
 
 ```frothy
 next-mode is fn [

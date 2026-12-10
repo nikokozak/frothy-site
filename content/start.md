@@ -48,8 +48,8 @@ Replace `esp32_devkit_v1` with your board's identifier from [Boards](/boards/). 
 
 ## 2. Open the live prompt
 
-- **Browser editor (recommended):** Open the [browser editor](https://app.frothy.dev/editor), click **Connect**, and select the board.
-- **Terminal:** Run `frothy connect`, or open any serial terminal at `115200 8N1`.
+- **Browser editor (recommended):** Open the [browser editor](https://app.frothy.dev/editor), click **Connect**, and select the board ([Using the Browser Editor](/guide/editor/)).
+- **Terminal:** Run `frothy connect`, or open any serial terminal at `115200 8N1` ([Using the Terminal & CLI](/guide/terminal/)).
 
 Send a quick expression to confirm the connection works:
 
@@ -81,7 +81,7 @@ tick is fn [
 ]
 ```
 
-Because calls look up names dynamically instead of using fixed addresses, the active timer picks up the new `tick` body on its next pass without resetting the board.
+Send that whole block at once: in the browser editor, place your cursor on the opening line (`tick is fn [`) or closing line (`]`) and press **Run Line** (putting your cursor on an inner line runs only that line); in a terminal, send `tick is fn [ led.toggle: ; print.value: "ms", millis: ]` on one line. Because calls look up names dynamically instead of using fixed addresses, the active timer picks up the new `tick` body on its next pass without resetting the board.
 
 ## 4. Inspect, tune, and save
 

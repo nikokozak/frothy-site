@@ -28,6 +28,8 @@ for route in \
   public/flash/index.html \
   public/errors/index.html \
   public/guide/index.html \
+  public/guide/editor/index.html \
+  public/guide/terminal/index.html \
   public/guide/01-first-live-session/index.html \
   public/guide/02-state-and-events/index.html \
   public/guide/03-persistence-and-recovery/index.html \
