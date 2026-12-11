@@ -5,7 +5,7 @@ description: "Solve a rotation puzzle with fixed Cells storage, wrap-around math
 advanced: true
 ---
 
-This puzzle runs on any connected board or on the local host build and works through fixed-size `Cells`, wrap-around math, and inspecting top-level state while debugging.
+This puzzle runs in the [browser editor](https://app.frothy.dev/editor) via **Run in browser**, on any connected board, or on the local host build and works through fixed-size `Cells`, wrap-around math, and inspecting top-level state while debugging.
 
 A dial numbered `0` through `99` starts at `50`, and a list of signed turns moves it left (negative) or right (positive). The goal is to count how many turns land directly on `0`.
 

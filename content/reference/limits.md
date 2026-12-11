@@ -17,7 +17,7 @@ error: capacity exceeded (4)
 note: pending code is full (limit 4178 bytes) -- a save that succeeds frees it
 ```
 
-These numbers match Frothy v0.1.24. Every ESP32 board shares the same limits except for the XIAO ESP32C3's smaller pending-code budget, and both RP2040 boards share the same limits. Run `mem` at the prompt anytime to see how full each table currently is.
+These numbers match Frothy v0.1.24. Every ESP32 board shares the same limits except for the XIAO ESP32C3's smaller pending-code budget, and both RP2040 boards share the same limits. The browser editor's **Run in browser** runtime (`host_browser`) matches the ESP32 core-language limits (`256` user names, `4,178` bytes of pending code, `128` object entries, `32`-element `Cells`, `128` total cell elements, and `24` call depth) with session RAM only and no hardware handles or events. Run `mem` at the prompt anytime to see how full each table currently is.
 
 | Table or limit | ESP32 boards | RP2040 boards |
 | --- | --- | --- |

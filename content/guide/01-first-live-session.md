@@ -8,7 +8,7 @@ description: "Connect to a flashed board, read error carets and notices, pace a 
 
 Before building anything larger, it helps to feel how a Frothy prompt behaves: how you send expressions, what happens when you make a mistake, and how replacing a function updates a timer that is already running.
 
-If your board doesn't have Frothy flashed yet, follow step 1 of [Get Started](/start/) (either the [browser flasher](https://app.frothy.dev/flash) or `frothy flash`), then come back here with the board plugged in over USB.
+If your board doesn't have Frothy flashed yet, follow step 1 of [Get Started](/start/) (either the [browser flasher](https://app.frothy.dev/flash) or `frothy flash`), then come back here with the board plugged in over USB. This chapter uses `led.on:` and `every` timers, which require a physical board rather than the editor's **Run in browser** mode.
 
 ## Connect to the prompt
 

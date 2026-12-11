@@ -12,8 +12,8 @@ You can get a board running Frothy either from a desktop browser with nothing in
 
 ## What you need
 
-- One of the seven [supported boards](/boards/) and a USB data cable (charge-only cables are the most common reason a board never shows up as a serial port).
-- For the browser path (recommended): desktop Chrome, Edge, or Opera on macOS, Linux, or Windows, because Safari and Firefox do not support Web Serial.
+- One of the seven [supported boards](/boards/) and a USB data cable (charge-only cables are the most common reason a board never shows up as a serial port). If you do not have a board yet, jump to [Try without a board](#try-without-a-board) to run core Frothy right in your browser.
+- For flashing and USB serial from the browser (recommended): desktop Chrome, Edge, or Opera on macOS, Linux, or Windows, because Safari and Firefox do not support Web Serial. (Modern browsers with WebAssembly and cross-origin isolation can still use **Run in browser** without a board.)
 - For the terminal path: macOS or Linux with Homebrew, or a source build from [Developer Setup](/reference/toolchain/development/).
 
 ## 1. Flash the board
@@ -121,7 +121,17 @@ Running `save` writes your definitions atomically to flash without rebooting the
 
 ## Try without a board {#try-without-a-board}
 
-If you do not have a microcontroller plugged in yet, you can build and run the local host REPL in a few seconds with only a C compiler (no ESP-IDF or board required):
+If you do not have a microcontroller plugged in yet, you have two ways to try Frothy right away.
+
+### Run in browser (no install)
+
+Open the [browser editor](https://app.frothy.dev/editor) and click **Run in browser**. It runs the Frothy compiler and VM inside your browser tab via WebAssembly and works in modern browsers with cross-origin isolation.
+
+The browser runtime covers the core language, live redefinition, `Cells`, `Text`, records, buffers, **Plot**, **Controls**, and **Browse Words**. That is everything you need for the standalone [Exercises](/tutorials/). Because there is no physical board attached, GPIO, ADC, PWM, I2C, UART, Wi-Fi, BLE, and background events (`every`, `after`, `on`) are unavailable. **Save to Device**, **Try A/B**, and AI **Agent** pairing are also hidden. Running definitions and in-session `save`/`restore` stay in session RAM and clear when you disconnect or reload the page.
+
+### Local C host REPL
+
+If you prefer a terminal, you can build and run the local host REPL in a few seconds with only a C compiler (no ESP-IDF or board required):
 
 ```sh
 git clone https://github.com/nikokozak/frothy

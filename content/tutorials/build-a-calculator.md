@@ -4,7 +4,7 @@ weight: 6
 description: "Build a small interactive calculator with top-level state, small functions, and swappable operations."
 ---
 
-This exercise runs on any connected board or on the local host build without external wiring, so you can focus on top-level variables, small functions, and live redefinition.
+This exercise runs in the [browser editor](https://app.frothy.dev/editor) via **Run in browser**, on any connected board, or on the local host build without external wiring, so you can focus on top-level variables, small functions, and live redefinition.
 
 ## State
 
@@ -136,4 +136,4 @@ Once the functions behave the way you want, commit them with `save`:
 save
 ```
 
-After saving, if you experiment with new functions or break `calc.div`, running `restore` brings this saved version back.
+After saving, if you experiment with new functions or break `calc.div`, running `restore` brings this saved version back. On a board that copy lives in flash across reboots; in **Run in browser** mode it stays in session RAM until you disconnect or reload the page.

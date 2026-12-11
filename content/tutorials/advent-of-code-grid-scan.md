@@ -5,7 +5,7 @@ description: "Walk a 2D grid stored in flattened Cells with bounds checks and ne
 advanced: true
 ---
 
-Because Frothy has flat `Cells` arrays rather than nested arrays, a 2D grid lives in one `Cells` block with a small `(x, y)` indexing helper. In this puzzle each cell holds `1` if it is occupied and `0` if it is empty, and the goal is to count every occupied cell that has fewer than four occupied neighbors.
+This puzzle runs in the [browser editor](https://app.frothy.dev/editor) via **Run in browser**, on any connected board, or on the local host build. Because Frothy has flat `Cells` arrays rather than nested arrays, a 2D grid lives in one `Cells` block with a small `(x, y)` indexing helper. In this puzzle each cell holds `1` if it is occupied and `0` if it is empty, and the goal is to count every occupied cell that has fewer than four occupied neighbors.
 
 ## Input
 

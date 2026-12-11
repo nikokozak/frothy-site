@@ -28,4 +28,4 @@ Chapters 4 and 6 highlight browser **Plot**, **Controls**, and **Agent** feature
 5. [5. Data, Buffers, and Errors](/guide/05-data-buffers-and-errors/): build a rolling sample recorder with `cells`, `record`, a reusable `buffer:`, `console.read-line:`, and `attempt`/`rescue` while checking live table usage with `mem`.
 6. [6. Handles and AI Audition](/guide/06-handles-and-ai-audition/): drive PWM brightness, handle `notice 100` on `save` by reopening hardware in `boot`, and pair a local AI agent to audition **Candidate B** in RAM.
 
-If you already know the workflow and want a lookup reference instead, jump to the [Manual](/manual/) or the [Function Catalog](/reference/words/). For standalone language puzzles that run without hardware, see [Exercises](/tutorials/).
+If you already know the workflow and want a lookup reference instead, jump to the [Manual](/manual/) or the [Function Catalog](/reference/words/). Because the Guide uses board pins, timers, and flash recovery, it expects a connected board; if you do not have hardware plugged in yet, start with [Exercises](/tutorials/) using **Run in browser** in the [browser editor](https://app.frothy.dev/editor).

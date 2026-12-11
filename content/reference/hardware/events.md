@@ -7,7 +7,7 @@ icon: bell-ring
 tags: [events, timers, gpio, wifi]
 ---
 
-Events are how you keep hardware doing things without locking up the serial prompt inside a `forever` loop. Hardware timers and pin interrupts queue up triggers in the background, and Frothy runs your handler code cooperatively on the main loop between steps.
+Events are how you keep hardware doing things without locking up the serial prompt inside a `forever` loop. Hardware timers and pin interrupts queue up triggers in the background, and Frothy runs your handler code cooperatively on the main loop between steps. Because events depend on board timers and pin interrupts, `every`, `after`, and `on` require a physical board and return `unsupported (9)` in the editor's **Run in browser** mode.
 
 ## Registering timers and buttons
 

@@ -37,7 +37,7 @@ The first and third `see blink` show the built-in definition; the middle one sho
 
 ## Saving to flash (`save`)
 
-`save` snapshots only your definitions (top-level functions, variables, `Text`, `Cells`, records, buffers, and active event registrations) and writes atomically to A/B flash storage, so if power drops halfway through, the previous saved copy stays intact.
+`save` snapshots only your definitions (top-level functions, variables, `Text`, `Cells`, records, buffers, and active event registrations) and writes atomically to A/B flash storage, so if power drops halfway through, the previous saved copy stays intact. In the editor's **Run in browser** mode, `save` and `restore` use the same snapshot mechanism inside worker RAM (`storage=volatile`), which compacts pending code memory and lets you checkpoint within a session, but clears when you disconnect or reload the page.
 
 ```frothy
 record Cursor [ x, y ]

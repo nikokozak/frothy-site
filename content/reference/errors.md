@@ -43,7 +43,7 @@ The type is fine, but that specific value isn't valid here (for example, dividin
 <a id="code-4"></a>
 **`4 — capacity exceeded`** *(runtime)*
 
-One of the board's fixed tables, buffers, or line limits filled up. Most code-4 errors include a `note:` line naming the exact store and limit (for example `note: pending code is full (limit 4178 bytes) -- a save that succeeds frees it`, `note: the line limit is <n> bytes`, or `note: buffer is full (limit <n> bytes)`, in which case the old bytes stay untouched). Check `mem` and [Limits](/limits/).
+One of the board's fixed tables, buffers, or line limits filled up. Most code-4 errors include a `note:` line naming the exact store and limit (for example `note: pending code is full (limit 4178 bytes) -- a save that succeeds frees it`, `note: the line limit is <n> bytes`, or `note: buffer is full (limit <n> bytes)`, in which case the old bytes stay untouched). In **Run in browser** mode, typing `save` and running it still compacts pending code memory inside the current session. Check `mem` and [Limits](/limits/).
 
 ---
 
@@ -64,7 +64,7 @@ An internal evaluation expected a value on the VM stack that wasn't there. Check
 <a id="code-7"></a>
 **`7 — not found`** *(runtime)*
 
-The requested function, variable, or record field doesn't exist. Check `words` for typos or define it first.
+The requested function, variable, or record field doesn't exist. Check `words` for typos or define it first. In **Run in browser** mode, board pin constants (`$a0`, `$boot_button`, `$scl`, `$sda`) and peripheral modules (`pwm.*`, `i2c.*`, `uart.*`, `wifi.*`, `ble.*`, `trace.*`, `pulse.*`, `sleep.*`, `watchdog.*`) are omitted because they require a physical board.
 
 ---
 
@@ -78,7 +78,7 @@ The reader, parser, or compiler rejected the source (for example, `==` instead o
 <a id="code-9"></a>
 **`9 — unsupported`** *(device)*
 
-This firmware build or board doesn't support that operation or feature. Check `words` or [Boards](/boards/) to see what your target includes.
+This firmware build or board doesn't support that operation or feature. In **Run in browser** mode, physical GPIO/ADC calls (`led.*`, `gpio.*`, `adc.*`) and background events (`every`, `after`, `on`) return this error because they require a connected board. Check `words` or [Boards](/boards/) to see what your target includes.
 
 ---
 

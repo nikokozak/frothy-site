@@ -6,7 +6,7 @@ companion: true
 description: "A quick tour of the Frothy browser editor: connecting over USB, running a single line versus a whole block, splitting the layout, and using Plot and Controls."
 ---
 
-The [browser editor](https://app.frothy.dev/editor) is the fastest way to work through the Guide because you do not have to install anything locally and multi-line code blocks, live plots, and sliders work out of the box. It requires desktop Chrome, Edge, or Opera because Safari and Firefox do not support Web Serial.
+The [browser editor](https://app.frothy.dev/editor) is the fastest way to work through Frothy because you do not have to install anything locally and multi-line code blocks, live plots, and sliders work out of the box. Connecting to a physical board over USB Web Serial requires desktop Chrome, Edge, or Opera because Safari and Firefox do not support Web Serial. If you do not have a board plugged in, **Run in browser** works in modern browsers that support WebAssembly and cross-origin isolation.
 
 ## Connecting and finding your way around
 
@@ -51,7 +51,17 @@ Hovering over the line-number gutter highlights every line that will run in gree
 Two extra shortcuts save time once your files grow:
 
 - **Right-click any gutter line** to pin that line or block to the pin button in the upper-right corner of the code pane, so you can re-run it with one click while editing elsewhere in the file.
-- **Run File** (`Cmd/Ctrl+Shift+Enter`) sends every form in the active file from top to bottom. Running `main.fr` sends `clear` first so you start from a clean slate; running any other `.fr` file loads into the live session without clearing it.
+- **Run File** (`Cmd/Ctrl+Shift+Enter`) sends every form in the active file from top to bottom. Running `main.fr` runs `wipe-user` first so you start from clean user definitions; running any other `.fr` file layers onto the live session without wiping it.
+
+## Running without a board (Run in browser) {#running-without-a-board}
+
+Click **Run in browser** next to **Connect** to run core Frothy inside a browser Web Worker via WebAssembly. It works in modern browsers with cross-origin isolation and matches standard ESP32 core limits (`4,178` bytes of pending code, `32`-element `Cells`, and `24` call depth; note that the XIAO ESP32C3 has `1,114` pending code bytes). Pure-language sketches and the [Exercises](/tutorials/) run unchanged.
+
+Three details differ from a physical board:
+
+- **Core language only:** GPIO, ADC, PWM, I2C, UART, Wi-Fi, BLE, and background events (`every`, `after`, `on`) require a connected board and report an error in browser mode. Board-only sketches in the **Examples** menu are marked `(board only)`.
+- **Board-only tools are hidden:** **Save to Device**, **Try A/B**, and AI **Agent** pairing stay hidden while the browser runtime is active. **Plot**, **Controls**, **Browse Words**, **Run Line**, **Run File**, and **Interrupt** all work as usual.
+- **Session lifetimes:** Your `.fr` source files autosave in the browser (and to your account if you are signed in). Running definitions and in-session `save`/`restore` snapshots live only in worker RAM, so they clear when you click **Disconnect** or reload the page. **Run File** on `main.fr` sends `wipe-user` first, which clears previous running definitions and any in-session `save` before running the file.
 
 ## Split layout, Plot, Controls, and Agent
 
