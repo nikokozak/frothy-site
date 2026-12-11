@@ -44,3 +44,15 @@ If you are used to sketches built around `setup()` and `loop()`, [Coming from Ar
 - **Flash writes belong to the prompt.** Because saving replaces the image running code executes from, `save`, `restore`, and `dangerous.wipe` refuse to run inside a function or event. That also keeps an agent talking to the board from committing anything to flash on its own.
 - **Safe boot on ESP32.** For 600 ms after reset, tapping **BOOT** or pressing Ctrl-C skips the saved program so a bad `boot` loop cannot lock you out. On RP2040, pressing Ctrl-C interrupts a runaway `boot`.
 - **Plain serial first.** The browser editor, the CLI, the VS Code extension, and any ordinary terminal emulator all talk to the same `115200 8N1` prompt.
+
+## Footprint and codebase
+
+The core runtime in [github.com/nikokozak/frothy](https://github.com/nikokozak/frothy) (`src/`) is about 32,000 lines of C across 25 `.c` files and 24 `.h` files with no external C runtime dependencies beyond standard headers and the target board SDK. If you want to read the kernel end to end, follow `src/tagged.h`, `src/slot.h`, `src/parse.c`, `src/compile.c`, `src/vm.c`, `src/repl.c`, and `src/persist.c`.
+
+Measured prebuilt firmware sizes (which include the target SDK and radio stacks where enabled):
+
+- `seeed_xiao_rp2040` (radio-free): 430 KB UF2
+- `arduino_nano_rp2040_connect` (Wi-Fi + BLE via NINA): 591 KB UF2
+- ESP32 targets with ESP-IDF Wi-Fi and BLE (`esp32_devkit_v1`, `nodemcu_esp32s`, `seeed_xiao_esp32s3`, `seeed_xiao_esp32c3`, `seeed_xiao_esp32c6`): 1.3 to 1.6 MB app binary
+
+Because all runtime tables are statically sized at compile time, you can check exact live memory and heap headroom on any board with `mem` (see [Limits](/limits/) for per-board table sizes).

@@ -43,7 +43,8 @@ Replace `esp32_devkit_v1` with your board's identifier from [Boards](/boards/). 
 
 - Try another USB cable in case the one you have only wires power.
 - Close any other browser tab or serial monitor that might be holding the port.
-- The ESP32 DevKit V1 and NodeMCU ESP-32S use a CP210x or CH340 USB-to-UART chip, which on some machines requires a vendor serial driver before the port appears.
+- On Linux, make sure your user belongs to the serial group (`sudo usermod -aG dialout $USER` on Debian/Ubuntu or `uucp` on Arch/Fedora, then log out and back in).
+- The ESP32 DevKit V1 and NodeMCU ESP-32S use a CP210x or CH340 USB-to-UART chip, which on some systems requires installing the vendor's serial driver before the port appears.
 - If an ESP32 refuses to enter download mode automatically, hold **BOOT**, tap **RESET** (or **EN**), release **BOOT**, and flash again.
 
 ## 2. Open the live prompt
@@ -61,27 +62,34 @@ The board should reply with `5` and `ok`.
 
 ## 3. Start something running, then change it live
 
-Send these four lines. In the browser editor you can click **Run File** or step through with **Run Line** (`Cmd/Ctrl+Enter`); in a terminal, press Enter after each line.
+Send these definitions. In the browser editor you can click **Run File** or step through with **Run Line** (`Cmd/Ctrl+Enter`); in a terminal, press Enter after each line (and write multi-line blocks on one line with `;`).
 
 ```frothy
-rate is 400
-tick is fn [ led.toggle: ]
-blink.start is fn [ every rate [ tick: ] ]
-blink.start:
+step is 1
+count is 0
+tick is fn [
+  set count to count + step
+  print.value: "count", count
+  led.toggle:                 -- omit if no onboard LED
+]
+run is fn [ every 400 [ tick: ] ]
+run:
 ```
 
-If your board has no onboard LED (`$led_builtin` is `nil` on NodeMCU ESP-32S and XIAO ESP32C3), use `print.value: "ms", millis:` in place of `led.toggle:`.
+If your board has no onboard LED (`$led_builtin` is `nil` on NodeMCU ESP-32S and XIAO ESP32C3), omit the `led.toggle:` line; `print.value:` streams live `count:` lines on every board.
 
-The timer now fires every 400 ms while the prompt stays open. While it is still running, send a new `tick` definition:
+The timer now fires every 400 ms while the prompt stays open. While it is still running, send a new `tick` definition that doubles the increment and logs uptime alongside the count:
 
 ```frothy
 tick is fn [
-  led.toggle:
+  set count to count + (step * 2)
+  print.value: "count", count
   print.value: "ms", millis:
+  led.toggle:                 -- omit if no onboard LED
 ]
 ```
 
-Send that whole block at once: in the browser editor, place your cursor on the opening line (`tick is fn [`) or closing line (`]`) and press **Run Line** (putting your cursor on an inner line runs only that line); in a terminal, send `tick is fn [ led.toggle: ; print.value: "ms", millis: ]` on one line. Because calls look up names dynamically instead of using fixed addresses, the active timer picks up the new `tick` body on its next pass without resetting the board.
+Send that whole block at once: in the browser editor, place your cursor on the opening line (`tick is fn [`) or closing line (`]`) and press **Run Line** (putting your cursor on an inner line runs only that line); in a terminal, send `tick is fn [ set count to count + (step * 2) ; print.value: "count", count ; print.value: "ms", millis: ]` on one line (adding `; led.toggle:` if your board has an onboard LED). Because calls look up names dynamically instead of using fixed addresses, the active timer picks up the new `tick` body on its next pass without resetting the board.
 
 ## 4. Inspect, tune, and save
 
@@ -95,21 +103,53 @@ status
 
 Frothy borrows the term "word" from Forth for named definitions on the chip, which is why the listing command is `words` and firmware notices mention words. Elsewhere in this documentation we call them functions, and the two terms mean the same thing.
 
-Notice that `see tick` prints `to tick [ ... ]` even though you typed `tick is fn [ ... ]`. Both forms produce the exact same definition: `name is fn [ ... ]` shows directly that a function is a `Code` value stored under a name (just like `rate is 400`), while `to name with a, b [ ... ]` reads more cleanly when a function takes parameters.
+Notice that `see tick` prints `to tick [ ... ]` even though you typed `tick is fn [ ... ]`. Both forms produce the exact same definition: `name is fn [ ... ]` shows directly that a function is a `Code` value stored under a name (just like `step is 1`), while `to name with a, b [ ... ]` reads more cleanly when a function takes parameters.
 
 To adjust a value live while code is running:
 
-- **In the browser editor:** Click **Tune** on `rate is 400` to add a slider in **Controls** that updates the variable in RAM as you move it, or open **Plot** beside **Output** to graph `print.value:` lines.
-- **In a terminal:** Send `set rate to 150`. Because `every rate` reads `rate` when the timer is registered, re-run `blink.start:` (and cancel the old period with `cancel every 400`) if you want to change the active interval.
+- **In the browser editor:** Click **Tune** on `step is 1` to add a slider in **Controls** that updates `step` in RAM as you move it, or open **Plot** beside **Output** to graph `count` live. Because `tick` reads `step` on every pass, the ramp changes immediately without restarting the timer.
+- **In a terminal:** Send `set step to 5` at the open prompt and watch the `count:` jump change on the next 400 ms tick.
 
 If you want the board to keep your definitions across power cycles, put startup work in a function named `boot` and run `save`:
 
 ```frothy
-boot is fn [ blink.start: ]
+boot is fn [ run: ]
 save
 ```
 
 Running `save` writes your definitions atomically to flash without rebooting the chip. Because saving replaces the running program image, `save`, `restore`, and `dangerous.wipe` only work directly at the prompt and fail inside a function or event.
+
+## Try without a board {#try-without-a-board}
+
+If you do not have a microcontroller plugged in yet, you can build and run the local host REPL in a few seconds with only a C compiler (no ESP-IDF or board required):
+
+```sh
+git clone https://github.com/nikokozak/frothy
+cd frothy
+make host-normal
+./build/host/frothy-host-normal
+```
+
+At the `>` prompt, test live redefinition directly:
+
+```repl
+> bonus is 1
+ok
+> score is fn [ bonus + 2 ]
+ok
+> report is fn [ score: ]
+ok
+> report:
+3
+ok
+> score is fn [ bonus + 4 ]   -- replace score in place
+ok
+> report:                     -- report calls the new score
+5
+ok
+```
+
+All pure-language patterns and the standalone [Exercises](/tutorials/) run in this host binary.
 
 ## Working with `.fr` files and VS Code
 

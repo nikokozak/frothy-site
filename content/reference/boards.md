@@ -10,15 +10,15 @@ guideTopic: true
 
 Frothy ships prebuilt firmware for seven boards. Flash it once from the [browser flasher](https://app.frothy.dev/flash) (or with `frothy flash`), then connect from the [browser editor](https://app.frothy.dev/editor) or any serial terminal.
 
-| Board | Chip | USB interface | `$led_builtin` | Radio |
-| --- | --- | --- | --- | --- |
-| ESP32 DevKit V1 | ESP32 | USB-to-UART bridge | LED pin | Wi-Fi, Bluetooth LE |
-| NodeMCU ESP-32S | ESP32 | USB-to-UART bridge | `nil` | Wi-Fi, Bluetooth LE |
-| Seeed Studio XIAO ESP32C3 | ESP32-C3 | USB Serial/JTAG | `nil` | Wi-Fi, Bluetooth LE |
-| Seeed Studio XIAO ESP32C6 | ESP32-C6 | USB Serial/JTAG | LED pin | Wi-Fi, Bluetooth LE |
-| Seeed Studio XIAO ESP32S3 | ESP32-S3 | USB Serial/JTAG | LED pin | Wi-Fi, Bluetooth LE |
-| Seeed Studio XIAO RP2040 | RP2040 | Native USB | LED pin | none |
-| Arduino Nano RP2040 Connect | RP2040 | Native USB | LED pin | Wi-Fi, Bluetooth LE |
+| Board | CLI board ID | Chip | USB interface | `$led_builtin` | Radio |
+| --- | --- | --- | --- | --- | --- |
+| ESP32 DevKit V1 | `esp32_devkit_v1` | ESP32 | USB-to-UART bridge | LED pin | Wi-Fi, Bluetooth LE |
+| NodeMCU ESP-32S | `nodemcu_esp32s` | ESP32 | USB-to-UART bridge | `nil` | Wi-Fi, Bluetooth LE |
+| Seeed Studio XIAO ESP32C3 | `seeed_xiao_esp32c3` | ESP32-C3 | USB Serial/JTAG | `nil` | Wi-Fi, Bluetooth LE |
+| Seeed Studio XIAO ESP32C6 | `seeed_xiao_esp32c6` | ESP32-C6 | USB Serial/JTAG | LED pin | Wi-Fi, Bluetooth LE |
+| Seeed Studio XIAO ESP32S3 | `seeed_xiao_esp32s3` | ESP32-S3 | USB Serial/JTAG | LED pin | Wi-Fi, Bluetooth LE |
+| Seeed Studio XIAO RP2040 | `seeed_xiao_rp2040` | RP2040 | Native USB | LED pin | none |
+| Arduino Nano RP2040 Connect | `arduino_nano_rp2040_connect` | RP2040 | Native USB | LED pin | Wi-Fi, Bluetooth LE |
 
 Every supported board defines `$a0`, `$sda`, and `$scl`, and all five ESP32 boards also define `$boot_button`. Using those constants instead of hardcoded pin numbers lets the same `.fr` file move between boards unchanged. On boards where `$led_builtin` is `nil`, calling `led.*` raises an error, so you'll need to wire an external LED and resistor to a GPIO pin and drive it with `gpio.write: pin, 1`.
 

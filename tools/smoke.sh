@@ -87,13 +87,15 @@ done
 
 # 3. Stable error-code and notice anchors
 ERRORS_PAGE="public/errors/index.html"
-for ((code = 0; code <= 26; code++)); do
+for ((code = 0; code <= 27; code++)); do
   grep -Eq "id=[\"']?code-${code}[\"'> ]" "$ERRORS_PAGE" || fail "errors page missing code-${code} anchor"
 done
 grep -q 'data-reference-catalog' "$ERRORS_PAGE" || fail "errors page missing catalog shell"
 grep -q 'data-diagnostic-catalog' "$ERRORS_PAGE" || fail "errors page missing diagnostic hook"
 grep -Fq '13 — not saved' "$ERRORS_PAGE" || fail "errors page missing save status"
-grep -Eq "id=[\"']?notice-100[\"'> ]" "$ERRORS_PAGE" || fail "errors page missing notice-100 anchor"
+for ((notice = 100; notice <= 103; notice++)); do
+  grep -Eq "id=[\"']?notice-${notice}[\"'> ]" "$ERRORS_PAGE" || fail "errors page missing notice-${notice} anchor"
+done
 grep -Fq '100 — saved; handle values stored as nil' "$ERRORS_PAGE" || fail "errors page loses notice semantics"
 
 # Contact email must not appear as plain text in source.
@@ -104,9 +106,13 @@ for gone in public/machine public/workshop public/oldfroth; do
   test ! -e "$gone" || fail "removed section still present: $gone"
 done
 
-# 4. Bare-HTML design invariants, mascot, search, and architectural figures
+# 4. Bare-HTML design invariants, mascot, search, metadata, and architectural figures
 grep -q 'Frothy' public/index.html || fail "homepage missing 'Frothy'"
 grep -q 'id=mascot' public/index.html || grep -q 'id="mascot"' public/index.html || fail "homepage missing mascot symbol"
+grep -q 'og:title' public/index.html || fail "homepage missing Open Graph title"
+grep -q 'og:image' public/index.html || fail "homepage missing Open Graph image"
+grep -q 'rel=canonical' public/index.html || grep -q 'rel="canonical"' public/index.html || fail "homepage missing canonical link"
+test -f public/og.png || fail "missing public/og.png"
 grep -q 'data-search-open' public/index.html || fail "homepage missing search button"
 grep -q 'data-search-shell' public/index.html || fail "homepage missing search dialog"
 grep -q 'fig-arch-title' public/index.html || fail "homepage missing architecture diagram"

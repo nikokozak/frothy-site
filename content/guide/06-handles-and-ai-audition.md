@@ -82,14 +82,16 @@ Open **Plot** in the [browser editor](https://app.frothy.dev/editor) to watch `l
 An AI model can inspect your live functions and **Plot** data, but it cannot look at the LED or judge how the hardware feels on the bench. Frothy keeps the agent working in RAM so you compare changes yourself before anything touches flash:
 
 1. In the browser editor header, click **Agent**, generate a project-scoped pairing token, and enable **Observe** and **Controls and Candidate B**.
-2. Point a local CLI or MCP client at `tools/frothy-agent/frothy-agent.mjs` (from the `app` repository):
+2. Download the standalone `frothy-agent.mjs` client (from the **Agent** popover or via `curl`), click **Copy shell exports** so `FROTHY_AGENT_URL` and `FROTHY_AGENT_TOKEN` match your open session, and run it with Node.js:
 
 ```sh
-export FROTHY_AGENT_URL='http://localhost:4000/api/agent/call'
+curl -fsSL https://app.frothy.dev/tools/frothy-agent.mjs -o frothy-agent.mjs
+# Paste the output of "Copy shell exports" from the Agent popover:
+export FROTHY_AGENT_URL='https://app.frothy.dev/api/agent/call'
 export FROTHY_AGENT_TOKEN='<token-from-editor>'
 
-node tools/frothy-agent/frothy-agent.mjs observe
-node tools/frothy-agent/frothy-agent.mjs propose \
+node frothy-agent.mjs observe
+node frothy-agent.mjs propose \
   --summary "Alternating triangle-step envelope" \
   --form 'to voice with s, env [ ((s & 7) * accent) >> 1 ]'
 ```

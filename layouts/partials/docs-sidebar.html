@@ -107,4 +107,12 @@
       </div>
     </nav>
   </details>
+  <script>
+    (function () {
+      if (window.matchMedia && window.matchMedia('(max-width: 780px)').matches) {
+        var d = document.currentScript && document.currentScript.previousElementSibling;
+        if (d && d.tagName === 'DETAILS') d.removeAttribute('open');
+      }
+    })();
+  </script>
 </aside>

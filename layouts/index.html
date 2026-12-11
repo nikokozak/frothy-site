@@ -7,7 +7,7 @@
 
   <p>Ordinary microcontroller workflows rely on a compile-flash-reset loop, which works fine once a program has settled down but gets slow when you are still poking at a sensor or figuring out how an I2C chip behaves on a breadboard. Frothy puts a small compiler and interpreter on the board itself so you can send code over USB serial while the chip keeps running. When you redefine a function, active timers pick up the new version without resetting RAM, and running <code>save</code> commits your definitions to flash. If you pull that same board out of a drawer six months later and connect any serial terminal, <code>words</code> and <code>see boot</code> show you what is running on it.</p>
 
-  <p>You can try it in Chrome or Edge with nothing installed (<a href="https://app.frothy.dev/flash">flash a board ↗</a>, then open the <a href="https://app.frothy.dev/editor">browser editor ↗</a>), follow the <a href="{{ "guide/" | relURL }}">six-part Guide</a>, or read <a href="{{ "reference/language/" | relURL }}">the language manual</a>.</p>
+  <p>You can try it in Chrome or Edge with nothing installed (<a href="https://app.frothy.dev/flash">flash a board ↗</a>, then open the <a href="https://app.frothy.dev/editor">browser editor ↗</a>), follow the <a href="{{ "guide/" | relURL }}">six-part Guide</a>, read <a href="{{ "reference/language/" | relURL }}">the language manual</a>, or browse the <a href="https://github.com/nikokozak/frothy" rel="noopener">source on GitHub ↗</a>.</p>
 
   <hr>
 
@@ -99,7 +99,7 @@ frothy doctor
 frothy flash esp32_devkit_v1
 frothy connect</code></pre>
 
-  <p>Driver notes, troubleshooting, and the VS Code extension are covered in <a href="{{ "start/" | relURL }}">Get Started</a>. If you are used to <code>setup()</code> and <code>loop()</code>, <a href="{{ "coming-from-arduino/" | relURL }}">Coming from Arduino</a> maps those patterns onto Frothy.</p>
+  <p>No board plugged in yet? You can build and run the local host REPL in seconds with only a C compiler (see <a href="{{ "start/#try-without-a-board" | relURL }}">Try without a board</a>). Driver notes, Linux serial permissions, and the VS Code extension are covered in <a href="{{ "start/" | relURL }}">Get Started</a>. If you are used to <code>setup()</code> and <code>loop()</code>, <a href="{{ "coming-from-arduino/" | relURL }}">Coming from Arduino</a> maps those patterns onto Frothy.</p>
 
   <hr>
 

@@ -98,13 +98,13 @@ calc.clear is fn [
 ]
 ```
 
-Running this sequence returns `42`:
+Running this sequence stores `42`, clears the display without erasing memory, and recalls `42` (calling `calc.clear:` instead zeroes both `calc.current` and `calc.memory`):
 
 ```frothy
 calc.enter: 21
 calc.mul: 2
 calc.store:
-calc.clear:
+calc.enter: 0
 calc.recall:
 ```
 

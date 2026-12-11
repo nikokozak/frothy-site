@@ -20,24 +20,30 @@ A local CLI or MCP client talks to a running board through the [browser editor](
 1. Connect your board in the browser editor.
 2. Click **Agent** in the editor header to generate a project-scoped pairing token.
 3. Toggle the permissions you want to grant: **Observe**, **Controls and Candidate B**, and optionally **Board eval**.
-4. Run `tools/frothy-agent/frothy-agent.mjs` from the `app` repository either directly as a CLI or as an MCP stdio server.
+4. Download the standalone zero-dependency Node.js client (`frothy-agent.mjs`) from the **Agent** popover or directly via `curl`:
+
+```sh
+curl -fsSL https://app.frothy.dev/tools/frothy-agent.mjs -o frothy-agent.mjs
+```
 
 ### CLI
 
+Click **Copy shell exports** in the **Agent** popover to paste the exact endpoint URL (`https://app.frothy.dev/api/agent/call` when hosted, or `http://localhost:4000/api/agent/call` when running locally) and one-time pairing token, then run commands directly:
+
 ```sh
-export FROTHY_AGENT_URL='http://localhost:4000/api/agent/call'
+export FROTHY_AGENT_URL='https://app.frothy.dev/api/agent/call'
 export FROTHY_AGENT_TOKEN='<one-time-token-from-editor>'
 
-node tools/frothy-agent/frothy-agent.mjs observe
-node tools/frothy-agent/frothy-agent.mjs set-control cutoff 5200
-node tools/frothy-agent/frothy-agent.mjs propose \
+node frothy-agent.mjs observe
+node frothy-agent.mjs set-control cutoff 5200
+node frothy-agent.mjs propose \
   --summary "Syncopated octave pulse" \
   --form 'to synth-voice with step, env [ (env >> 1) + ((step & 1) * accent) ]'
 ```
 
 ### MCP tools
 
-Copy the **MCP JSON** snippet from the **Agent** popover into your MCP client config and point the script path at your local `app` checkout's `tools/frothy-agent/frothy-agent.mjs`.
+Click **Copy MCP JSON** in the **Agent** popover, paste it into your MCP client config (Claude Desktop, Cursor, or another stdio MCP client), and point the script path in `args` at the absolute path of your downloaded `frothy-agent.mjs`.
 
 | MCP tool | What it does | Persistence |
 | --- | --- | --- |
