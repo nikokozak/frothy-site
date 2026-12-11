@@ -100,7 +100,6 @@ watch:
 `include` runs on your computer inside the browser editor (**Run File**) or the `frothy` CLI before anything reaches the chip. To send `main.fr` from a terminal:
 
 ```sh
-frothy send main.fr --dry-run
 frothy send main.fr
 ```
 

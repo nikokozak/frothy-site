@@ -81,7 +81,7 @@ dial.solve is fn [
 dial.solve:
 ```
 
-On the sample input above, the answer is `2` because `-50` lands on `0`, `+1` steps to `1`, and `-1` lands on `0` again.
+On the sample input above, the answer is `3`: `-50` lands on `0`, `+1` steps to `1`, `-1` lands on `0` again, and `+14`, `-20`, `+6` wrap through `94` back to `0` on the final turn.
 
 ## Debugging in place
 

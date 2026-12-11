@@ -63,7 +63,6 @@ If `frothy` rejects a form on the host side before sending it (for instance, a l
 
 ```sh
 frothy send main.fr
-frothy send main.fr --dry-run
 ```
 
 ## Project and library commands
