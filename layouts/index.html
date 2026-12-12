@@ -3,7 +3,7 @@
 
   <h1 class="raw-h1">Frothy</h1>
   <p class="raw-tagline">A small live language for ESP32 and RP2040 boards, built around devices that can explain themselves.</p>
-  <p class="raw-meta">{{ .Site.Params.frothyRelease }} · MIT License · 7 supported boards · 115200 8N1 USB serial · no host SDK</p>
+  <p class="raw-meta">{{ .Site.Params.frothyRelease }} · MIT License</p>
 
   <p>Ordinary microcontroller workflows rely on a compile-flash-reset loop, which works fine once a program has settled down but gets slow when you are still poking at a sensor or figuring out how an I2C chip behaves on a breadboard. Frothy puts a small compiler and interpreter on the board itself so you can send code over USB serial while the chip keeps running. When you redefine a function, active timers pick up the new version without resetting RAM, and running <code>save</code> commits your definitions to flash. If you pull that same board out of a drawer six months later and connect any serial terminal, <code>words</code> and <code>see boot</code> show you what is running on it.</p>
 
